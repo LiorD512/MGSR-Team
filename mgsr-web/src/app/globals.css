@@ -3229,6 +3229,8 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .brit-room .brit-drawer-actions .primary:hover{filter:brightness(1.1)}
 .brit-room .brit-drawer-actions .ghost{border:1px solid var(--ink);color:var(--ink);background:transparent}
 .brit-room .brit-drawer-actions .ghost:hover{background:var(--gold-soft)}
+.brit-room .brit-drawer-actions .tm{grid-column:1/-1;border:1px solid var(--line);color:var(--ink);background:transparent}
+.brit-room .brit-drawer-actions .tm:hover{border-color:var(--gold-soft);color:var(--gold)}
 .brit-room .brit-drawer-actions button.danger,
 .brit-room .brit-drawer-actions a.danger{border-color:rgba(182,66,53,.4);color:var(--red)}
 .brit-room .brit-drawer-actions button.danger:hover,
