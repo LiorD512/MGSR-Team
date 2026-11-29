@@ -4841,6 +4841,18 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .brit-room .brit-areq-check input{flex:none;width:15px;height:15px;margin:0;accent-color:var(--gold)}
 .brit-room .brit-areq-agerow{display:flex;gap:8px;margin-top:10px}
 .brit-room .brit-areq-hint{display:block;margin-top:8px;font:9.5px/1.4 var(--mono);color:var(--muted)}
+.brit-room .brit-areq-import{border:1px dashed var(--gold-soft);background:var(--paper);padding:14px;margin-bottom:16px}
+.brit-room .brit-areq-import .ih{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.brit-room .brit-areq-import .ih b{font:500 14px/1 var(--display);text-transform:uppercase}
+.brit-room .brit-areq-import .ih small{font:10px/1.5 var(--body);color:var(--muted)}
+.brit-room .brit-areq-importbtn{display:inline-block;cursor:pointer;font:9px/1 var(--mono);text-transform:uppercase;color:var(--ink);background:var(--gold-soft);padding:10px 14px;transition:.15s}
+.brit-room .brit-areq-importbtn:hover{background:var(--gold);color:var(--paper)}
+.brit-room .brit-areq-importbtn.busy{opacity:.6;cursor:progress}
+.brit-room .brit-areq-importmsg{margin-top:12px;padding:10px 12px;font:11px/1.5 var(--body);border:1px solid var(--line)}
+.brit-room .brit-areq-importmsg.ok{border-color:rgba(92,111,74,.5);background:rgba(92,111,74,.08);color:var(--green)}
+.brit-room .brit-areq-importmsg.warn{border-color:rgba(176,122,43,.5);background:rgba(176,122,43,.08);color:var(--amber)}
+.brit-room .brit-areq-importmsg.err{border-color:rgba(182,66,53,.4);background:rgba(182,66,53,.08);color:var(--red)}
+.brit-room .brit-areq-missing{display:block;margin-top:8px;font:9.5px/1.4 var(--mono);text-transform:uppercase;color:var(--red)}
 .brit-room .brit-areq-agerow input{flex:1;border:1px solid var(--line);background:var(--paper);padding:11px 12px;color:var(--ink);font:12px/1 var(--body);outline:none;transition:.15s}
 .brit-room .brit-areq-agerow input:focus{border-color:var(--gold-soft)}
 .brit-room .brit-areq-euchip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:12px 13px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:11px/1 var(--body);transition:.15s}

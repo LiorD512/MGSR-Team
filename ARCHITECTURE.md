@@ -218,7 +218,7 @@ app/src/main/java/com/liordahan/mgsrteam/
 /add_to_shortlist/{tmProfileUrl}  # Add to shortlist from TM URL
 /shortlist                        # Draft/shortlist management
 /contacts                         # Club/agency contacts
-/requests                         # Club requests + matching
+/requests                         # Club requests + matching (Add drawer can import a club requirements document)
 /tasks                            # Agent tasks
 /task_detail/{taskId}             # Single task detail
 /shadow_teams                     # Fantasy formation builder
@@ -295,6 +295,7 @@ Separate Gradle module for HTML scraping via JSoup:
 - Desktop app-shell brand block now removes the eyebrow microcopy near the sidebar logo and renders a single gold BRIT Sport Group wordmark vertically centered with the logo, while preserving the original wordmark size.
 - Desktop app-shell sidebar brand link no longer renders the rounded white framed container behind the BRIT logo/wordmark; only the logo + text remain visible.
 - Desktop app-shell sidebar navigation no longer displays numeric labels beside Dashboard, Club Requirements, or Contacts.
+- **Request import from a document (men):** step 1 of `MenAddRequestDrawer` has an "Import from document" box. The file is uploaded to Storage, `/api/requests/extract-document` returns club + per-position requirements, `lib/requestDocumentImport.ts` maps salary / fee onto the app's option lists (`salaryRanges`, `transferFees`), and the drawer pre-fills positions and requirements. The club is looked up with `searchClubs` (auto-selected only on an unambiguous match, otherwise the agent picks). Salary / fee not stated in the file stay empty and are flagged "fill in manually"; Next stays disabled until they are set. Height is filled even when the file says "preferably"; foot is left/right only when the file says so exclusively (otherwise `any`, with the nuance in the notes). Nothing is saved until the agent reviews and confirms.
 - Dashboard OUR ASSETS cards and roster asset determination use `isPlayerOurAsset`: if `isOurAsset === true` the player is explicitly included; if `isOurAsset === false` the player is explicitly excluded even if their agency matches; if `isOurAsset === undefined` it defaults to matching the BRIT Sport Group Transfermarkt agency profile (`berater/6448`).
 - Dashboard Player Birthdays module rows now open the quick-profile drawer (`.brit-drawer`) upon clicking a player, replicating the exact quick-profile drawer behavior from the Roster screen (`/players`) with facts, OUR ASSET toggle, notes, full profile navigation, and WhatsApp actions.
 - Men player profile hero banner (`.bp-hero`) now renders the player's nationality flag as the background image (monochrome grayscale with dark gradient overlay, matching the club change alerts screen) and replaces the 'CONFIDENTIAL PLAYER DOSSIER' kicker label with the player's nationality in the matching gold monospace typography. The action bar tools now place the Share action at the top between 'View on Transfermarkt' and 'Delete', and removes the redundant 'Prepare for portfolio' button from the bottom action bar.
@@ -463,7 +464,7 @@ Separate Gradle module for HTML scraping via JSoup:
 | `playersYouth.ts` | Youth player data utilities |
 | `api.ts` | Generic API helpers |
 | `marketRadar.ts` | Early Market Radar engine: 35+ league disruption scanner, multilingual classification, 14-day cutoff, auto-translation |
-| `geminiUsage.ts` | Records every server-side Gemini call (tokens, thinking tokens, images, estimated USD, late / failed) as a `[gemini-usage]` log line and in the daily Firestore total `GeminiUsage/{YYYY-MM-DD}` (`byFeature.market-radar / documents-detect / matchday-image / matchday-diagnose`, `byModel`). Estimates use list prices in the file; the real bill is Google Cloud Billing |
+| `geminiUsage.ts` | Records every server-side Gemini call (tokens, thinking tokens, images, estimated USD, late / failed) as a `[gemini-usage]` log line and in the daily Firestore total `GeminiUsage/{YYYY-MM-DD}` (`byFeature.market-radar / documents-detect / matchday-image / matchday-diagnose / request-match / requests-import`, `byModel`). Estimates use list prices in the file; the real bill is Google Cloud Billing |
 | `releases.ts` | Release data processing |
 | `contractFinisherStore.ts` | Contract finisher data store |
 | `returneesStore.ts` | Returnees data store |
@@ -1124,6 +1125,12 @@ Server-side Flashscore search and structured team-page fixture retrieval:
 |-------|---------|
 | `/api/documents/detect` | Gemini AI document type detection |
 | `/api/documents/gps-recompute` | Recompute GPS insights |
+
+### Request Routes (`/api/requests/`)
+
+| Route | Purpose |
+|-------|---------|
+| `/api/requests/extract-document` | POST (Bearer auth). Reads a club requirements file (PDF/PNG/JPG/WEBP) with Gemini 2.5 Flash and returns `{ clubName, clubCountry, positions[], skippedPositions[] }`. Saves nothing. The client first uploads the file to `player_docs/_request_imports/{uid}/…` (avoids the serverless body limit); the route only reads that caller's folder, then deletes the file. Max 14 MB. Logged under Gemini feature `requests-import` |
 
 ### FM Inside Routes (`/api/fminside/`)
 
