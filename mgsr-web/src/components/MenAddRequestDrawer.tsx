@@ -7,6 +7,10 @@
  * multi-position club-request flow: Club → Positions → Requirements (per
  * position) → Review → Done. Creates one ClubRequest per selected position via
  * callRequestsCreate. Men only — women/youth and men-edit keep AddRequestSheet.
+ *
+ * Step 1 also offers "Import from document": a club requirements file (PDF / image) is read by
+ * /api/requests/extract-document and pre-fills club + positions + requirements. Salary and fee are
+ * only filled when the file states them; otherwise the agent is told to fill them in manually.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -18,6 +22,15 @@ import { getCurrentAccountForShortlist } from '@/lib/accounts';
 import { callRequestsCreate, callRequestsUpdate } from '@/lib/callables';
 import { formatHeight, parseMinHeightFromNotes } from '@/lib/matching/height';
 import { appConfig } from '@/lib/appConfig';
+import { ref, uploadBytes } from 'firebase/storage';
+import { storage } from '@/lib/firebase';
+import {
+  clubSearchVariants,
+  mapFeeOption,
+  mapSalaryOption,
+  normalizeClubName,
+  type ExtractedRequestDocument,
+} from '@/lib/requestDocumentImport';
 
 const POSITIONS = appConfig.positions.filterList;
 const SALARY_OPTIONS = appConfig.salaryRanges;
@@ -47,6 +60,21 @@ const DEFAULT_CFG: PositionConfig = {
 };
 
 type Step = 1 | 2 | 3 | 4 | 5;
+
+const IMPORT_MAX_BYTES = 14 * 1024 * 1024;
+const IMPORT_MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+};
+const importMimeType = (file: File): string => {
+  if (Object.values(IMPORT_MIME_BY_EXT).includes(file.type)) return file.type;
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return IMPORT_MIME_BY_EXT[ext] ?? '';
+};
+
+interface ImportInfo {
+  /** Per position: which financial fields the document did not give. */
+  missing: Record<string, { salary: boolean; fee: boolean }>;
+}
 
 export interface MenEditRequest {
   id: string;
@@ -104,11 +132,16 @@ export default function MenAddRequestDrawer({ open, onClose, onSaved, editReques
   const [createdCount, setCreatedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const [importing, setImporting] = useState(false);
+  const [importMsg, setImportMsg] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const [importInfo, setImportInfo] = useState<ImportInfo | null>(null);
+
   const resetAll = useCallback(() => {
     setStep(1);
     setClubQuery(''); setClubResults([]); setClubSearching(false); setSelectedClub(null);
     setSelectedPositions([]); setPositionConfigs({}); setActiveTab('');
     setSaving(false); setProgress({ current: 0, total: 0 }); setCreatedCount(0); setError(null);
+    setImporting(false); setImportMsg(null); setImportInfo(null);
   }, []);
 
   useEffect(() => {
@@ -215,7 +248,110 @@ export default function MenAddRequestDrawer({ open, onClose, onSaved, editReques
     setSelectedClub(club);
     setClubQuery('');
     setClubResults([]);
-    setStep(2);
+    // After a document import the positions are already filled: continue at the requirements.
+    if (importInfo && selectedPositions.length > 0) {
+      setActiveTab((cur) => cur || selectedPositions[0]);
+      setStep(3);
+    } else {
+      setStep(2);
+    }
+  };
+
+  /** Finds the club the document is from. Auto-picks only an unambiguous match. */
+  const resolveImportedClub = async (name: string, country: string | null): Promise<{ club: ClubSearchResult | null; query: string }> => {
+    const target = normalizeClubName(name);
+    const countryNorm = country ? normalizeClubName(country) : '';
+    for (const variant of clubSearchVariants(name)) {
+      let results: ClubSearchResult[] = [];
+      try { results = await searchClubs(variant); } catch { results = []; }
+      if (results.length === 0) continue;
+      let exact = results.filter((r) => normalizeClubName(r.clubName || '') === target);
+      if (exact.length > 1 && countryNorm) {
+        exact = exact.filter((r) => normalizeClubName(r.clubCountry || '') === countryNorm);
+      }
+      if (exact.length === 1) return { club: exact[0], query: variant };
+      if (results.length === 1) return { club: results[0], query: variant };
+      return { club: null, query: variant };
+    }
+    return { club: null, query: name };
+  };
+
+  const applyImport = async (doc: ExtractedRequestDocument) => {
+    const configs: Record<string, PositionConfig> = {};
+    const missing: ImportInfo['missing'] = {};
+    for (const p of doc.positions) {
+      const salary = mapSalaryOption(p.salaryMaxMonthlyEur, SALARY_OPTIONS);
+      const fee = mapFeeOption(p.transferFeeEur, FEE_OPTIONS);
+      const hasAge = !!(p.minAge || p.maxAge);
+      configs[p.position] = {
+        ageDoesntMatter: !hasAge,
+        minAge: p.minAge ? String(p.minAge) : '',
+        maxAge: p.maxAge ? String(p.maxAge) : '',
+        heightDoesntMatter: !p.minHeightCm,
+        minHeight: p.minHeightCm ? String(p.minHeightCm) : '',
+        selectedFoot: p.foot,
+        selectedSalary: salary,
+        selectedFee: fee,
+        euOnly: p.euOnly,
+        notes: p.notes,
+      };
+      missing[p.position] = { salary: !salary, fee: !fee };
+    }
+    const positions = doc.positions.map((p) => p.position);
+    setSelectedPositions(positions);
+    setPositionConfigs(configs);
+    setActiveTab(positions[0] || '');
+    setImportInfo({ missing });
+
+    const notes: string[] = [];
+    if (positions.length > 0) notes.push(t('requests_import_done').replace('{n}', String(positions.length)));
+    if (doc.skippedPositions.length > 0) notes.push(t('requests_import_skipped').replace('{positions}', doc.skippedPositions.join(', ')));
+    const needsFinance = Object.values(missing).some((m) => m.salary || m.fee);
+    if (needsFinance) notes.push(t('requests_import_missing_summary'));
+
+    const { club, query } = doc.clubName ? await resolveImportedClub(doc.clubName, doc.clubCountry) : { club: null, query: '' };
+    if (club) {
+      setSelectedClub(club);
+      setClubQuery('');
+      setClubResults([]);
+      setStep(positions.length > 0 ? 3 : 2);
+      setImportMsg({ kind: needsFinance || doc.skippedPositions.length > 0 ? 'warn' : 'ok', text: notes.join(' ') });
+    } else {
+      setSelectedClub(null);
+      setClubQuery(query || doc.clubName);
+      setStep(1);
+      setImportMsg({
+        kind: 'warn',
+        text: [doc.clubName ? t('requests_import_pick_club').replace('{club}', doc.clubName) : t('requests_import_no_club'), ...notes].join(' '),
+      });
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    if (!user || importing) return;
+    setImportMsg(null);
+    const mimeType = importMimeType(file);
+    if (!mimeType) { setImportMsg({ kind: 'err', text: t('requests_import_unsupported') }); return; }
+    if (file.size > IMPORT_MAX_BYTES) { setImportMsg({ kind: 'err', text: t('requests_import_too_big') }); return; }
+    setImporting(true);
+    try {
+      const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(-80) || 'document';
+      const storagePath = `player_docs/_request_imports/${user.uid}/${Date.now()}-${safeName}`;
+      await uploadBytes(ref(storage, storagePath), file, { contentType: mimeType });
+      const token = await user.getIdToken();
+      const res = await fetch('/api/requests/extract-document', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ storagePath, mimeType }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) throw new Error(data?.error || `Request failed (${res.status})`);
+      await applyImport(data as ExtractedRequestDocument);
+    } catch (err) {
+      setImportMsg({ kind: 'err', text: t('requests_import_failed').replace('{error}', err instanceof Error ? err.message : 'Unknown error') });
+    } finally {
+      setImporting(false);
+    }
   };
 
   const handleCreate = async () => {
@@ -394,6 +530,7 @@ export default function MenAddRequestDrawer({ open, onClose, onSaved, editReques
               <button key={opt} type="button" className={cfg.selectedSalary === opt ? 'on' : ''} onClick={() => updateCfg(pos, { selectedSalary: opt })}>{opt}</button>
             ))}
           </div>
+          {importInfo?.missing[pos]?.salary && !cfg.selectedSalary && <small className="brit-areq-missing">{t('requests_import_missing')}</small>}
         </div>
         {/* Fee */}
         <div className="brit-areq-block">
@@ -405,6 +542,7 @@ export default function MenAddRequestDrawer({ open, onClose, onSaved, editReques
               </button>
             ))}
           </div>
+          {importInfo?.missing[pos]?.fee && !cfg.selectedFee && <small className="brit-areq-missing">{t('requests_import_missing')}</small>}
         </div>
         {/* Notes */}
         <div className="brit-areq-block" style={{ marginBottom: 0 }}>
@@ -441,6 +579,22 @@ export default function MenAddRequestDrawer({ open, onClose, onSaved, editReques
               {step > 1 && <span className="edit">{t('add_player_room_edit')}</span>}
             </button>
             <div className="brit-add-stepbody"><div className="brit-add-stepinner">
+              {!isEditing && (
+                <div className="brit-areq-import">
+                  <div className="ih"><b>{t('requests_import_title')}</b><small>{t('requests_import_hint')}</small></div>
+                  <label className={`brit-areq-importbtn${importing ? ' busy' : ''}`}>
+                    <input
+                      type="file"
+                      style={{ display: 'none' }}
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+                      disabled={importing}
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void handleImportFile(f); }}
+                    />
+                    {importing ? t('requests_import_reading') : t('requests_import_button')}
+                  </label>
+                  {importMsg && <div className={`brit-areq-importmsg ${importMsg.kind}`}>{importMsg.text}</div>}
+                </div>
+              )}
               {selectedClub ? (
                 <div className="brit-areq-club-selected">
                   {selectedClub.clubLogo && <img src={selectedClub.clubLogo} alt="" />}

@@ -17,7 +17,8 @@ export type GeminiFeature =
   | 'documents-detect'
   | 'matchday-image'
   | 'matchday-diagnose'
-  | 'request-match';
+  | 'request-match'
+  | 'requests-import';
 
 /** USD per 1M tokens (text) and per output image. Estimates for the log only. */
 const PRICES: Record<string, { in: number; out: number; image?: number }> = {
