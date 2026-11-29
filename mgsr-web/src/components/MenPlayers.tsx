@@ -1072,6 +1072,11 @@ export default function MenPlayers() {
                 >
                   {t('players_drawer_whatsapp')}
                 </button>
+                {drawer.tmProfile && (
+                  <a className="tm" href={drawer.tmProfile} target="_blank" rel="noopener noreferrer">
+                    {t('player_info_view_on_tm')} ↗
+                  </a>
+                )}
               </div>
             </div>
           </>
