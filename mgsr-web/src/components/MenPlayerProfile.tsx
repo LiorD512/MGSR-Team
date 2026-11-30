@@ -837,6 +837,7 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
             <PlayerNetworkPanel
               playerId={player.id}
               tmProfileUrl={player.tmProfile}
+              playerName={merged.fullName || player.fullName}
               t={t}
               onCount={setNetworkCount}
             />
