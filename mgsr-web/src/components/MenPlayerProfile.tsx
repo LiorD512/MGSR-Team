@@ -28,6 +28,7 @@ import {
 import { formatMarketValue } from '@/lib/releases';
 import type { NoteModel } from '@/lib/noteParser';
 import BritRail from '@/components/BritRail';
+import PlayerNetworkPanel from '@/components/PlayerNetworkPanel';
 import { getCountryDisplayName } from '@/lib/countryTranslations';
 
 interface MergedPlayer {
@@ -227,7 +228,10 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
     hasValidMandate,
   } = props;
 
-  const [tab, setTab] = useState<'overview' | 'performance' | 'documents' | 'notes'>('overview');
+  const [tab, setTab] = useState<'overview' | 'performance' | 'documents' | 'notes' | 'network'>('overview');
+  // Network tab mounts on first open (it fetches Transfermarkt teammates), then stays mounted.
+  const [networkOpened, setNetworkOpened] = useState(false);
+  const [networkCount, setNetworkCount] = useState(0);
 
   const positionsLabel = merged.positions?.filter(Boolean).join(' · ') || '—';
   const clubName = merged.currentClub?.clubName;
@@ -443,6 +447,12 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
           {t('player_info_notes')}
           {sortedNotes.length > 0 && <span className="c">{sortedNotes.length}</span>}
         </button>
+        {player.tmProfile && (
+          <button className={tab === 'network' ? 'active' : ''} onClick={() => { setTab('network'); setNetworkOpened(true); }}>
+            {t('player_tab_network')}
+            {networkCount > 0 && <span className="c">{networkCount}</span>}
+          </button>
+        )}
       </div>
 
       {/* ═══ OVERVIEW ═══ */}
@@ -819,6 +829,20 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
           )}
         </section>
       </div>
+
+      {/* ═══ NETWORK ═══ */}
+      {player.tmProfile && (
+        <div className={`bp-pane${tab === 'network' ? ' show' : ''}`}>
+          {networkOpened && (
+            <PlayerNetworkPanel
+              playerId={player.id}
+              tmProfileUrl={player.tmProfile}
+              t={t}
+              onCount={setNetworkCount}
+            />
+          )}
+        </div>
+      )}
 
       {shareError && <p className="bp-err">{shareError}</p>}
           </div>
