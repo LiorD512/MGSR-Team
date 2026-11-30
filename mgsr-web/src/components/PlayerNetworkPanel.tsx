@@ -24,12 +24,14 @@ interface PlayerNetworkPanelProps {
   /** Firestore id of the player whose profile is open (excluded from results). */
   playerId: string;
   tmProfileUrl?: string;
+  /** Name of the player whose profile is open; used in the WhatsApp message. */
+  playerName?: string;
   t: (k: string) => string;
   /** Reports the number of connections so the tab can show a count. */
   onCount?: (count: number) => void;
 }
 
-export default function PlayerNetworkPanel({ playerId, tmProfileUrl, t, onCount }: PlayerNetworkPanelProps) {
+export default function PlayerNetworkPanel({ playerId, tmProfileUrl, playerName, t, onCount }: PlayerNetworkPanelProps) {
   const [roster, setRoster] = useState<RosterPlayer[] | null>(null);
   const [teammates, setTeammates] = useState<Awaited<ReturnType<typeof getTeammates>> | null>(null);
   const [error, setError] = useState(false);
@@ -96,15 +98,36 @@ export default function PlayerNetworkPanel({ playerId, tmProfileUrl, t, onCount 
       ) : matches.length === 0 ? (
         <div className="bp-empty">{t('shortlist_drawer_no_network')}</div>
       ) : (
-        matches.map((m) => (
-          <Link className="bp-mate" key={m.player.id} href={`/players/${m.player.id}`}>
-            <img src={m.player.profileImage || 'https://via.placeholder.com/40'} alt="" />
-            <div className="mi">
-              <b>{m.player.fullName}</b>
-              <span>{t('shortlist_drawer_played_together').replace('{count}', String(m.matchesPlayedTogether))}</span>
+        matches.map((m) => {
+          // Same pre-written message as the shortlist drawer's "Ask {name}" button.
+          const firstName = (m.player.fullName || '').split(' ')[0] || '';
+          const waText = `Hey ${firstName},\nHope everything is well at your side.\nI need your help with something.\nAny chance you have ${playerName || ''} contact number or some thoughts on him?\nThank you!`;
+          const cleanPhone = m.player.playerPhoneNumber?.replace(/[^0-9+]/g, '');
+          const waHref = cleanPhone
+            ? `https://wa.me/${cleanPhone.replace('+', '')}?text=${encodeURIComponent(waText)}`
+            : null;
+
+          return (
+            <div className="bp-mate" key={m.player.id}>
+              <img src={m.player.profileImage || 'https://via.placeholder.com/40'} alt="" />
+              <Link className="mi" href={`/players/${m.player.id}`}>
+                <b>{m.player.fullName}</b>
+                <span>{t('shortlist_drawer_played_together').replace('{count}', String(m.matchesPlayedTogether))}</span>
+              </Link>
+              {waHref && (
+                <a
+                  className="bp-wa-btn"
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`WhatsApp ${m.player.fullName}`}
+                >
+                  {t('shortlist_drawer_ask_teammate').replace('{name}', firstName || 'Player')}
+                </a>
+              )}
             </div>
-          </Link>
-        ))
+          );
+        })
       )}
     </section>
   );
