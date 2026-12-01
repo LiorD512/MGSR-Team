@@ -138,6 +138,7 @@ interface UpcomingFixture {
    day and then served from localStorage for the rest of that day, so the
    dashboard does not re-scrape on every visit. */
 const NEXT_MATCH_STORE = 'brit-next-match-store-v2';
+const NEXT_MATCH_RETRY_DELAY_MS = 2_000;
 
 /** Flashscore reports kickoff as Asia/Jerusalem wall-clock, so resolve it there
     rather than in the viewer's zone — otherwise the countdown drifts abroad. */
@@ -224,15 +225,28 @@ function loadNextMatch(identity: NextMatchIdentity): Promise<CachedNextMatch> {
   if (identity.club && identity.club !== '—') params.set('club', identity.club);
   if (identity.clubCountry?.trim()) params.set('country', identity.clubCountry);
 
-  const request = fetch(`/api/flashscore/next-match?${params.toString()}`, {
-    cache: 'no-store',
-  })
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`Next match request failed: ${response.status}`);
-      const data = (await response.json()) as { match?: DossierNextMatch | null };
-      return { match: data.match ?? null, error: false };
-    })
-    .catch(() => ({ match: null, error: true }))
+  const attempt = async (): Promise<CachedNextMatch> => {
+    const response = await fetch(`/api/flashscore/next-match?${params.toString()}`, {
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`Next match request failed: ${response.status}`);
+    const data = (await response.json()) as { match?: DossierNextMatch | null };
+    return { match: data.match ?? null, error: false };
+  };
+
+  // One delayed retry: the dashboard fires every asset at once, so a single
+  // throttled upstream call should not hide a fixture for the whole session.
+  const request = attempt()
+    .catch(
+      () =>
+        new Promise<CachedNextMatch>((resolve) => {
+          setTimeout(() => {
+            attempt()
+              .then(resolve)
+              .catch(() => resolve({ match: null, error: true }));
+          }, NEXT_MATCH_RETRY_DELAY_MS);
+        })
+    )
     .then((result) => {
       writeCachedNextMatch(key, result);
       nextMatchRequests.delete(key);

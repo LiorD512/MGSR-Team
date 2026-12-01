@@ -437,12 +437,16 @@ export async function handleFlashscoreNextMatch(
 
   // Walk the query cascade, stopping as soon as one surfaces a viable team.
   let team: FlashscoreSearchResult | null = null;
+  let searchesAnswered = 0;
+  let lastSearchError: unknown = null;
   for (const query of searchQueriesForClub(clubName)) {
     const searchUrl = `${FLASHSCORE_SEARCH}?q=${encodeURIComponent(query)}&lang-id=1&type-ids=2&sport-ids=1&project-id=2&project-type-id=1`;
     let results: FlashscoreSearchResult[];
     try {
       results = JSON.parse(await fetchFlashscore(searchUrl)) as FlashscoreSearchResult[];
-    } catch {
+      searchesAnswered++;
+    } catch (error) {
+      lastSearchError = error;
       continue;
     }
     const ranked = rankTeams(results, clubName, clubCountry);
@@ -450,6 +454,13 @@ export async function handleFlashscoreNextMatch(
       team = ranked[0]!.result;
       break;
     }
+  }
+  // "No such team" and "search unreachable" must not look the same: a miss is a
+  // real answer, but an outage reported as a miss silently hides the fixture.
+  if (!team && searchesAnswered === 0 && lastSearchError) {
+    throw new Error(
+      `Flashscore search unavailable: ${lastSearchError instanceof Error ? lastSearchError.message : String(lastSearchError)}`
+    );
   }
   if (!team) return { match: null };
 
