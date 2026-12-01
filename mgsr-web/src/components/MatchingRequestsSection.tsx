@@ -218,6 +218,19 @@ export default function MatchingRequestsSection({
 
               {isExpanded && (
                 <div className="px-4 pb-4 pt-0 border-t border-mgsr-border">
+                  {request.clubTmProfile?.trim() && (
+                    <a
+                      href={request.clubTmProfile}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 mt-4 text-sm font-medium hover:underline ${isWomen ? 'text-[var(--women-rose)]' : 'text-mgsr-teal'}`}
+                    >
+                      {t('player_info_matching_requests_open_club_tm')}
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                    </a>
+                  )}
                   {offer ? (
                     <div className="pt-4">
                       <p className="text-xs text-mgsr-muted mb-1">{t('player_info_matching_requests_club_feedback')}</p>
