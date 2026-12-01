@@ -195,6 +195,8 @@ export interface MenPlayerProfileProps {
   /** Market tab removed (barely used); these remain optional so the page can
       still pass them harmlessly without a type error. */
   matchingRequestsBlock?: ReactNode;
+  /** Number of club requests matching this player (shown on the Matching Requirements tab). */
+  matchingRequestsCount?: number;
   proposalHistoryBlock?: ReactNode;
   statsPanel: ReactNode;
   fmPanel: ReactNode;
@@ -225,10 +227,10 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
     onPreparePortfolio, fileInput, contactBlock, agentTransferBlock,
     resolvedTransferBanner, statsPanel,
     fmPanel, gpsPanel, similarPanel, highlightsPanel, mandateExpiryLabel, mandateLeagues,
-    hasValidMandate,
+    hasValidMandate, matchingRequestsBlock, matchingRequestsCount = 0,
   } = props;
 
-  const [tab, setTab] = useState<'overview' | 'performance' | 'documents' | 'notes' | 'network'>('overview');
+  const [tab, setTab] = useState<'overview' | 'performance' | 'documents' | 'notes' | 'network' | 'matching'>('overview');
   // Network tab mounts on first open (it fetches Transfermarkt teammates), then stays mounted.
   const [networkOpened, setNetworkOpened] = useState(false);
   const [networkCount, setNetworkCount] = useState(0);
@@ -447,6 +449,12 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
           {t('player_info_notes')}
           {sortedNotes.length > 0 && <span className="c">{sortedNotes.length}</span>}
         </button>
+        {matchingRequestsBlock && (
+          <button className={tab === 'matching' ? 'active' : ''} onClick={() => setTab('matching')}>
+            {t('player_tab_matching')}
+            {matchingRequestsCount > 0 && <span className="c">{matchingRequestsCount}</span>}
+          </button>
+        )}
         {player.tmProfile && (
           <button className={tab === 'network' ? 'active' : ''} onClick={() => { setTab('network'); setNetworkOpened(true); }}>
             {t('player_tab_network')}
@@ -829,6 +837,13 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
           )}
         </section>
       </div>
+
+      {/* ═══ MATCHING REQUIREMENTS ═══ */}
+      {matchingRequestsBlock && (
+        <div className={`bp-pane${tab === 'matching' ? ' show' : ''}`}>
+          <div style={{ maxWidth: 760 }}>{matchingRequestsBlock}</div>
+        </div>
+      )}
 
       {/* ═══ NETWORK ═══ */}
       {player.tmProfile && (

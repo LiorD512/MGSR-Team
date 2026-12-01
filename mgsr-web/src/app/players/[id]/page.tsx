@@ -1551,7 +1551,8 @@ export default function PlayerInfoPage() {
     </div>
   ) : null;
 
-  const matchingRequestsBlockNode = menRosterAnalysisEnabled && player?.tmProfile ? (
+  // Shown in the "Matching Requirements" tab; intentionally not gated by the roster-analysis flag.
+  const matchingRequestsBlockNode = player?.tmProfile ? (
     <MatchingRequestsSection
       matchingRequests={matchingRequests}
       playerProfileUrl={player.tmProfile}
@@ -1668,6 +1669,7 @@ export default function PlayerInfoPage() {
         agentTransferBlock={agentTransferBlockNode}
         resolvedTransferBanner={resolvedTransferBannerNode}
         matchingRequestsBlock={matchingRequestsBlockNode}
+        matchingRequestsCount={matchingRequests.length}
         proposalHistoryBlock={proposalHistoryBlockNode}
         statsPanel={statsPanelNode}
         fmPanel={fmPanelNode}
