@@ -10,10 +10,18 @@ import { adminAuth, getFirebaseAdmin } from '@/lib/firebaseAdmin';
 
 let client: Client | null = null;
 
+/**
+ * Every Turso query is a POST to the same URL, and the body holds the SQL. Next.js 14 patches the global fetch and, in route handlers,
+ * stores such POSTs in the Data Cache "forever" (`export const dynamic = 'force-dynamic'` does not stop it at request time).
+ * Depending on load order a server instance then kept serving an old answer (e.g. a stale feed or an old BLOCKED error).
+ * Always calling fetch with cache: 'no-store' makes every query go to the database.
+ */
+const noStoreFetch = (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: 'no-store' });
+
 export function radarDb(): Client | null {
   const url = process.env.TURSO_URL || process.env.TURSO_DATABASE_URL;
   if (!url) return null;
-  if (!client) client = createClient({ url, authToken: process.env.TURSO_TOKEN || process.env.TURSO_AUTH_TOKEN });
+  if (!client) client = createClient({ url, authToken: process.env.TURSO_TOKEN || process.env.TURSO_AUTH_TOKEN, fetch: noStoreFetch });
   return client;
 }
 
