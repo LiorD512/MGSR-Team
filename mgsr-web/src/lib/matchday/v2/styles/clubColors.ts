@@ -174,7 +174,7 @@ export async function renderClubColors(i: RenderV2Input): Promise<Buffer> {
   ]);
   // Second real photo: duotoned in the OTHER half's colour, behind the wordmark.
   const ghost = await secondSheet(i, {
-    height: 1150, cx: 250, top: 600, flip: true, opacity: 0.88, fadeStart: 78, maxW: 460,
+    height: 1100, cx: 340, top: 620, flip: true, opacity: 1, fadeStart: 78, maxW: 420,
     treatment: { kind: 'duotone', dark: mix(p.away, '#000000', 0.7), light: mix(p.away, '#ffffff', 0.4) },
   });
   const comp: sharp.OverlayOptions[] = [...(ghost ? [{ input: ghost }] : []), { input: behind }, { input: hero }, { input: bar }, { input: front }];

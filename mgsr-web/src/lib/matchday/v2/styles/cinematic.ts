@@ -149,6 +149,10 @@ export async function renderInfernoV3(i: RenderV2Input): Promise<Buffer> {
   }
   const streakLayer = await sharp(Buffer.from(`<svg width="${V2_W}" height="${V2_H}" xmlns="http://www.w3.org/2000/svg">${streaks.join('')}</svg>`)).blur(2.5).png().toBuffer();
 
+  const two = hasSecond(i);
+  // With a second photo the name block drops to the clear band above the fixture
+  // panel so the second player's face is never behind text.
+  const nameY = two ? 1050 : 626;
   const SUR = lines(surname);
   const kickI = compLineFit(f, 860, 'Bebas', 38, 22, 9);
   // Name block sits in FRONT of the hero (legible even where the arm crosses it).
@@ -188,10 +192,10 @@ export async function renderInfernoV3(i: RenderV2Input): Promise<Buffer> {
   const nameFit = (n: string) => fitFontSize(n.toUpperCase(), 250, 'Bebas', 38, 22, 3);
   const info = await textLayer(
     root([
-      ...(gI ? [text(abs(626, 56, { fontFamily: 'Bebas', fontSize: `${gI.size}px`, letterSpacing: '12px', color: '#ffffff', textShadow: '0 2px 14px rgba(0,0,0,0.75)' }), gI.text)] : []),
-      text(abs(gI ? 626 + gI.size + 2 : 626, 52, { fontFamily: 'Anton', fontSize: `${sI.size}px`, letterSpacing: '3px', color: '#ffffff', lineHeight: 1, textShadow: '0 3px 18px rgba(0,0,0,0.8)' }), sI.text),
+      ...(gI ? [text(abs(nameY, 56, { fontFamily: 'Bebas', fontSize: `${gI.size}px`, letterSpacing: '12px', color: '#ffffff', textShadow: '0 2px 14px rgba(0,0,0,0.75)' }), gI.text)] : []),
+      text(abs(gI ? nameY + gI.size + 2 : nameY, 52, { fontFamily: 'Anton', fontSize: `${sI.size}px`, letterSpacing: '3px', color: '#ffffff', lineHeight: 1, textShadow: '0 3px 18px rgba(0,0,0,0.8)' }), sI.text),
       ...(i.squadNumber
-        ? [text(abs((gI ? 626 + gI.size + 2 : 626) + sI.size + 14, 56, { fontFamily: 'Anton', fontSize: '42px', padding: '6px 20px 2px', background: T.titleB, color: T.onAccent, letterSpacing: '3px' }), `#${i.squadNumber}`)]
+        ? [text(abs((gI ? nameY + gI.size + 2 : nameY) + sI.size + 14, 56, { fontFamily: 'Anton', fontSize: '42px', padding: '6px 20px 2px', background: T.titleB, color: T.onAccent, letterSpacing: '3px' }), `#${i.squadNumber}`)]
         : []),
       ...(countdown
         ? [text(abs(1372 - 80, 56, { fontFamily: 'Anton', fontSize: '40px', letterSpacing: '4px', padding: '6px 22px 2px', background: T.accent, color: T.onAccent }), countdown)]
@@ -212,7 +216,7 @@ export async function renderInfernoV3(i: RenderV2Input): Promise<Buffer> {
     { input: embersBack, blend: 'screen' },
     // Second real photo: a fire-relit, darkened figure rising behind the title.
     ...(await (async () => {
-      const g = await secondSheet(i, { height: 1060, cx: 250, top: 380, flip: true, opacity: 0.92, fadeStart: 62, maxW: 460, treatment: { kind: 'relit', tint: T.rim, amount: 0.65, brightness: 0.75 } });
+      const g = await secondSheet(i, { height: 760, cx: 235, top: 610, flip: true, opacity: 0.96, fadeStart: 60, maxW: 440, treatment: { kind: 'relit', tint: T.rim, amount: 0.5, brightness: 0.85 } });
       return g ? [{ input: g }] : [];
     })()),
     { input: title },
@@ -337,7 +341,7 @@ export async function renderFrostV3(i: RenderV2Input): Promise<Buffer> {
     { input: hud },
     // Second real photo: an ice-duotone figure inside the HUD ring.
     ...(await (async () => {
-      const g = await secondSheet(i, { height: 1000, cx: 840, top: 460, flip: true, opacity: 0.6, fadeStart: 74, maxW: 420, treatment: { kind: 'duotone', dark: T.bottom, light: T.accent } });
+      const g = await secondSheet(i, { height: 1080, cx: 850, top: 430, flip: true, opacity: 0.88, fadeStart: 74, maxW: 460, treatment: { kind: 'duotone', dark: T.bottom, light: T.accent } });
       return g ? [{ input: g }] : [];
     })()),
     { input: rim, blend: 'screen' },
@@ -427,12 +431,12 @@ export async function renderPrestigeV3(i: RenderV2Input): Promise<Buffer> {
 
   const comp: sharp.OverlayOptions[] = [
     { input: frame },
+    { input: watermark },
     // Second real photo: a gold duotone portrait receding into the darkness.
     ...(await (async () => {
-      const g = await secondSheet(i, { height: 1240, cx: 290, top: 300, flip: true, opacity: 0.45, fadeStart: 66, maxW: 480, treatment: { kind: 'duotone', dark: '#000000', light: T.gold } });
+      const g = await secondSheet(i, { height: 1240, cx: 290, top: 300, flip: true, opacity: 0.72, fadeStart: 66, maxW: 480, treatment: { kind: 'duotone', dark: '#000000', light: T.gold } });
       return g ? [{ input: g }] : [];
     })()),
-    { input: watermark },
     { input: rim },
     { input: contactShadow(560, 1470, 460) },
     { input: hero },
@@ -481,11 +485,11 @@ export async function renderElectricV3(i: RenderV2Input): Promise<Buffer> {
 
   // RGB-split hero
   const H = 1300;
-  const cx = 610, top = 400;
+  const cx = hasSecond(i) ? 520 : 610, top = 400;
   const pos = (dx: number, dy: number) => (w: number) => ({ left: Math.round(cx - w / 2) + dx, top: top + dy });
   const cut = i.layers.cutAction;
   // all three copies share the same box so the RGB split stays aligned
-  const EW = 700;
+  const EW = hasSecond(i) ? 640 : 700;
   const cyanCopy = cut ? await placeLayer(await tintCutout(cut, CY), H, pos(-15, -3), { maxW: EW }) : await emptySheet();
   const magCopy = cut ? await placeLayer(await tintCutout(cut, MG), H, pos(15, 3), { maxW: EW }) : await emptySheet();
   const hero = await placeLayer(lit, H, pos(0, 0), { mod: { brightness: 1.05, saturation: 1.14 }, fade: true, fadeStart: 94, maxW: EW });
@@ -538,7 +542,7 @@ export async function renderElectricV3(i: RenderV2Input): Promise<Buffer> {
     { input: neon },
     // Second real photo: a neon hologram (duotone, screen-blended) behind the hero.
     ...(await (async () => {
-      const g = await secondSheet(i, { height: 1180, cx: 860, top: 380, flip: true, opacity: 1, fadeStart: 80, maxW: 440, treatment: { kind: 'duotone', dark: '#000000', light: T.cy } });
+      const g = await secondSheet(i, { height: 1180, cx: 870, top: 380, flip: true, opacity: 1, fadeStart: 80, maxW: 460, treatment: { kind: 'duotone', dark: '#000000', light: T.cy } });
       return g ? [{ input: g, blend: 'screen' as const }] : [];
     })()),
     { input: titleCy, left: -7, top: 0, blend: 'screen' },

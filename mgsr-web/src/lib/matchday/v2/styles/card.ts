@@ -58,7 +58,7 @@ export async function renderCard(i: RenderV2Input): Promise<Buffer> {
   // With a second photo the main card slides right and a second card (with
   // the other pose) fans out from behind it on the left.
   const two = hasSecond(i);
-  const CX = two ? 250 : 110, CY = 110, CW = two ? 780 : 860, CH = two ? 1260 : 1330, R = 44, B = 22;
+  const CX = two ? 300 : 110, CY = 110, CW = two ? 730 : 860, CH = two ? 1260 : 1330, R = 44, B = 22;
   const IX = CX + B, IY = CY + B, IW = CW - 2 * B, IH = CH - 2 * B;
   const frame = sheet(
     `<rect x="${CX + 10}" y="${CY + 24}" width="${CW}" height="${CH}" rx="${R}" fill="#000" opacity="0.5"/>` +
@@ -143,7 +143,7 @@ export async function renderCard(i: RenderV2Input): Promise<Buffer> {
         `<linearGradient id="art" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(art1, '#000000', 0.25)}"/><stop offset="1" stop-color="${mix(art2, '#000000', 0.35)}"/></linearGradient>`
     );
     // the other pose sits in the part of the back card that stays visible
-    const s2 = await secondSheet(i, { height: 860, cx: BX + 210, top: BY + 140, maxW: 400, treatment: { kind: 'photo', brightness: 0.88, saturation: 0.95 } });
+    const s2 = await secondSheet(i, { height: 860, cx: BX + 160, top: BY + 120, maxW: 380, treatment: { kind: 'photo', brightness: 0.88, saturation: 0.95 } });
     const s2In = s2 ? await sharp(s2).composite([{ input: sheet(bArt), blend: 'dest-in' }]).png().toBuffer() : null;
     const flat = await sharp(await sharp(back).png().toBuffer()).composite(s2In ? [{ input: s2In }] : []).png().toBuffer();
     fanned = await rotateCanvas(flat, -7);

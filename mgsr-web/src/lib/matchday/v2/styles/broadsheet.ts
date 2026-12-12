@@ -177,7 +177,7 @@ export async function renderBroadsheet(i: RenderV2Input): Promise<Buffer> {
     { input: rules },
     // Second real photo: a second, lighter halftone print layered behind (a photo collage).
     ...(await (async () => {
-      const g = await secondSheet(i, { height: 900, cx: 330, top: 600, flip: true, opacity: 0.42, fadeStart: 86, maxW: 520, treatment: { kind: 'halftone', ink: INK, cell: 6 } });
+      const g = await secondSheet(i, { height: 900, cx: 330, top: 600, flip: true, opacity: 0.62, fadeStart: 86, maxW: 520, treatment: { kind: 'halftone', ink: INK, cell: 6 } });
       return g ? [{ input: g, blend: 'multiply' as const }] : [];
     })()),
     { input: heroSpot, blend: 'multiply' },

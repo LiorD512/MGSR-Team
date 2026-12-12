@@ -75,7 +75,7 @@ export async function renderCinema(i: RenderV2Input): Promise<Buffer> {
       // Billing block
       // Billing block: two fixed rows, each fitted to one line (never wraps into the date).
       ...(() => {
-        const r1 = fitText(`${billing}   ·   ${f.homeTeam.toUpperCase()}   VS   ${f.awayTeam.toUpperCase()}`, 940, 'Bebas', 40, 18, 1);
+        const r1 = fitText(`A BRIT SPORT GROUP PRODUCTION   ·   STARRING ${billing}${i.squadNumber ? `  NO. ${i.squadNumber}` : ''}`, 940, 'Bebas', 40, 18, 1);
         const r2 = fitText(`${(f.venue ?? 'VENUE TBC').toUpperCase()}   ·   KICK-OFF ${timeStr}`, 940, 'Bebas', 36, 18, 1);
         return [
           text(centred(1694, { fontFamily: 'Bebas', fontSize: `${r1.size}px`, letterSpacing: '1px', color: T.sub, opacity: 0.85 }), r1.text),
