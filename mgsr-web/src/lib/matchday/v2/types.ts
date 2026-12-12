@@ -31,7 +31,13 @@ export type MatchdayDesignId =
   | 'street'
   | 'glass'
   | 'ticket'
-  | 'card';
+  | 'card'
+  | 'riso'
+  | 'magazine'
+  | 'neon'
+  | 'retro'
+  | 'sticker'
+  | 'halo';
 
 export type MatchdayFamily = 'graphic' | 'cinematic' | 'legacy';
 
@@ -61,6 +67,12 @@ export const MATCHDAY_DESIGNS: MatchdayDesign[] = [
   { id: 'glass', family: 'graphic', name: 'Glass', blurb: 'Soft gradient orbs + frosted glass cards. Clean, premium, modern.', variants: ['Club glow', 'Sunset', 'Midnight'] },
   { id: 'ticket', family: 'graphic', name: 'Ticket', blurb: 'The poster is the match ticket: perforated stub, real fixture details.', variants: ['Classic', 'VIP black', 'Retro'] },
   { id: 'card', family: 'graphic', name: 'Card', blurb: 'Collector card: foil frame, giant number, club crest, matchup below.', variants: ['Gold', 'Holo', 'Black'] },
+  { id: 'riso', family: 'graphic', name: 'Riso Pop', blurb: 'Two-ink risograph print: halftone photo, misregistered colour, big flat shapes.', variants: ['Pink & Blue', 'Orange & Teal', 'Yellow & Violet'] },
+  { id: 'magazine', family: 'graphic', name: 'Magazine Cover', blurb: 'Glossy sports monthly: giant masthead, headline surname, kick-off sticker.', variants: ['Studio', 'Noir', 'Club colour'] },
+  { id: 'neon', family: 'graphic', name: 'Neon Tube', blurb: 'Glowing neon sign on a dark brick wall, rim-lit player.', variants: ['Pink & Cyan', 'Green & Lime', 'Amber & Red'] },
+  { id: 'retro', family: 'graphic', name: 'Retro 70s', blurb: 'Vintage sports-night poster: sunburst, rainbow rings, chunky extruded title.', variants: ['Sunset', 'Mint', 'Mono'] },
+  { id: 'sticker', family: 'graphic', name: 'Sticker', blurb: 'Die-cut sticker pack: white-outlined player, tilted label stickers, playful pattern.', variants: ['Sunshine', 'Bubblegum', 'Mint'] },
+  { id: 'halo', family: 'graphic', name: 'Halo', blurb: 'Minimal and premium: one big circle, thin rings, the player breaking out.', variants: ['Club colour', 'Paper', 'Night'] },
   // ── Cinematic styles: AI-painted stadium scene behind the real cutout ──
   { id: 'inferno', family: 'cinematic', name: 'Inferno', blurb: 'Fire: low-angle hero, stacked MATCH/DAY, embers & heat streaks.', variants: ['Ember', 'Crimson', 'Blue flame'] },
   { id: 'frost', family: 'cinematic', name: 'Frost', blurb: 'Ice: frosted-glass fixture panel, HUD rings, drifting snow.', variants: ['Ice', 'Arctic', 'Aurora'] },

@@ -28,6 +28,12 @@ import { renderCinema, CINEMA_BRAND } from './styles/cinema';
 import { renderBlueprint, BLUEPRINT_BRAND } from './styles/blueprint';
 import { renderStreet, STREET_BRAND } from './styles/street';
 import { renderGlass, GLASS_BRAND } from './styles/glass';
+import { renderRiso, RISO_BRAND } from './styles/riso';
+import { renderMagazine, MAGAZINE_BRAND } from './styles/magazine';
+import { renderNeon, NEON_BRAND } from './styles/neon';
+import { renderRetro, RETRO_BRAND } from './styles/retro';
+import { renderSticker, STICKER_BRAND } from './styles/sticker';
+import { renderHalo, HALO_BRAND } from './styles/halo';
 import { renderTicket, TICKET_BRAND } from './styles/ticket';
 import { renderCard, CARD_BRAND } from './styles/card';
 
@@ -1028,6 +1034,30 @@ export async function renderV2(input: RenderV2Input): Promise<{ bytes: Buffer; w
     case 'card':
       bytes = await renderCard(input);
       brand = CARD_BRAND;
+      break;
+    case 'riso':
+      bytes = await renderRiso(input);
+      brand = RISO_BRAND;
+      break;
+    case 'magazine':
+      bytes = await renderMagazine(input);
+      brand = MAGAZINE_BRAND;
+      break;
+    case 'neon':
+      bytes = await renderNeon(input);
+      brand = NEON_BRAND;
+      break;
+    case 'retro':
+      bytes = await renderRetro(input);
+      brand = RETRO_BRAND;
+      break;
+    case 'sticker':
+      bytes = await renderSticker(input);
+      brand = STICKER_BRAND;
+      break;
+    case 'halo':
+      bytes = await renderHalo(input);
+      brand = HALO_BRAND;
       break;
     default:
       bytes = await renderMidnight(input);
