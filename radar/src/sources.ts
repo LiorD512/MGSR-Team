@@ -192,7 +192,7 @@ export async function seedSources(db: Db): Promise<{ added: number }> {
         base_interval_min, next_scan_at, provenance, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [
       id, name, 'https://news.google.com/', 'news.google.com', g.country, JSON.stringify([g.lang]), 'AGGREGATOR', 'SEARCH_RSS', 1, 'APPROVED',
-      'Curated seed: native-language search', ts, 'system', 'C', 45, 180, 0, prov, ts, ts]);
+      'Curated seed: native-language search', ts, 'system', 'C', 45, 360, 0, prov, ts, ts]);
     added += r.rowsAffected;
     // keep curated seed queries up to date (never touches sources an admin created or edited elsewhere)
     await run(db, `UPDATE sources SET name = ?, provenance = ? WHERE id = ? AND json_extract(provenance, '$.by') = 'SEED'`, [name, prov, id]);
@@ -207,7 +207,8 @@ export interface SourceRow {
 }
 
 export async function dueSources(db: Db, limit = 100): Promise<SourceRow[]> {
-  return all<SourceRow>(db, `SELECT * FROM sources WHERE status IN ('APPROVED','PROBATION') AND next_scan_at <= ? ORDER BY (tier='A') DESC, (tier='B') DESC, next_scan_at ASC LIMIT ?`, [now(), limit]);
+  // 'BROKEN' sources the system gave up on are retried every 3 days (a manually disabled source stays off)
+  return all<SourceRow>(db, `SELECT * FROM sources WHERE (status IN ('APPROVED','PROBATION') OR (status = 'BROKEN' AND status_changed_by = 'system')) AND next_scan_at <= ? ORDER BY (tier='A') DESC, (tier='B') DESC, next_scan_at ASC LIMIT ?`, [now(), limit]);
 }
 
 export async function recordSourceEvent(db: Db, sourceId: string, kind: string, actor: string, detail?: string) {

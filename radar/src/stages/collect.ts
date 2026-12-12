@@ -28,24 +28,31 @@ const SIGNAL = ['transfer lista', 'ne računa', 'otpis', 'prekomandovan', 'raski
   'kikerült', 'szerződésbontás', 'távozhat', 'kölcsön', 'nepočítá', 'vyřazen', 'ukončení smlouvy', 'hostování', 'nepočíta', 'vyradený', 'rozviazanie', 'hosťovanie', 'jashtë planeve', 'zgjidhje kontrate', 'largohet', 'huazim',
   'out of plans', 'frozen out', 'on loan', 'wants to leave', 'transfer list', 'terminate', 'free agent'];
 
+/** news-search sources read per run (club searches + country searches); ~260 exist and each is due every 6-12 h, so ~90 per 3-hour run covers them */
+const GN_PER_RUN = 90;
 const TIER_W: Record<string, number> = { A: 3, B: 2, C: 1, D: 0 };
 const STATS_SITE = /transfermarkt|fotmob|sofascore|soccerway|worldfootball|besoccer|footystats|soccerdonna|fbref|ogol|zerozero|sportsmole odds|flashscore\.com\/team|^facebook$|^instagram$|^youtube$|^tiktok$|^x$|^twitter$/i;
-export interface CollectStats { sources: number; ok: number; failed: number; items: number; inserted: number; noDate: number; tooOld: number; notFootball: number; duplicates: number; notModified: number }
+export interface CollectStats { sources: number; ok: number; failed: number; items: number; inserted: number; noDate: number; tooOld: number; notFootball: number; duplicates: number; notModified: number; searchesRun?: number; searchesDeferred?: number; blocked?: number }
 
 export async function collect(db: Db, cfg: RadarConfig, http: Http, deadline: number): Promise<CollectStats> {
   const st: CollectStats = { sources: 0, ok: 0, failed: 0, items: 0, inserted: 0, noDate: 0, tooOld: 0, notFootball: 0, duplicates: 0, notModified: 0 };
   const due = await dueSources(db, 500);
   st.sources = due.length;
   clubWords = await clubWordSet(db);
-  // two lanes: news searches all hit news.google.com (one request per 5 s, so they run one by one) while direct outlets run in parallel groups
-  const gn = due.filter((s) => s.host === 'news.google.com'), direct = due.filter((s) => s.host !== 'news.google.com');
-  const lane = async (list: SourceRow[], size: number) => {
+  // two lanes: news searches all hit news.google.com (small RSS answers, one request every few seconds, one by one) while direct outlets run in parallel groups.
+  // Google answers 429 when it gets ~100+ searches in one burst, so a run reads at most `GN_PER_RUN` searches (the most overdue first); the rest keep their
+  // turn for the next run. A 429 stops the lane at once: no source is blamed for it and nothing is retried until the host back-off has passed.
+  const gn = due.filter((s) => s.host === 'news.google.com').slice(0, GN_PER_RUN), direct = due.filter((s) => s.host !== 'news.google.com');
+  st.searchesDeferred = Math.max(0, due.filter((s) => s.host === 'news.google.com').length - gn.length); st.searchesRun = 0; st.blocked = 0;
+  const lane = async (list: SourceRow[], size: number, isGn = false) => {
     for (const group of chunk(list, size)) {
       if (Date.now() > deadline) { log.warn('collect: run budget reached, remaining sources wait for next run'); break; }
+      if (isGn && (await http.isBlocked('news.google.com'))) { st.searchesDeferred = (st.searchesDeferred ?? 0) + list.length - (st.searchesRun ?? 0); log.warn('collect: news.google.com is in back-off - the remaining searches wait for the next run'); break; }
       await Promise.all(group.map((s) => scanSource(db, cfg, http, s, st)));
+      if (isGn) st.searchesRun = (st.searchesRun ?? 0) + group.length;
     }
   };
-  await Promise.all([lane(direct, cfg.http.concurrency), lane(gn, 1)]);
+  await Promise.all([lane(direct, cfg.http.concurrency), lane(gn, 1, true)]);
   return st;
 }
 
@@ -132,16 +139,29 @@ async function scanSource(db: Db, cfg: RadarConfig, http: Http, s: SourceRow, st
       inserted++;
     }
     st.inserted += inserted; st.ok++;
+    if (s.status === 'BROKEN') {
+      await run(db, `UPDATE sources SET status='APPROVED', status_reason='recovered: answers again', status_changed_at=?, status_changed_by='system' WHERE id=? AND status_changed_by='system'`, [now(), s.id]);
+      await recordSourceEvent(db, s.id, 'STATUS_RECOVERED', 'system', 'answered again');
+    }
     await run(db, `UPDATE sources SET last_scan_at=?, last_success_at=?, next_scan_at=?, consecutive_failures=0, last_error=NULL, items_collected=items_collected+?, last_article_at=COALESCE(NULLIF(?,0), last_article_at),
       access_limitation=NULL, items_seen=items_seen+?, items_gated=items_gated+?, updated_at=? WHERE id=?`, [now(), now(), now() + interval, inserted, newest, seen, gated, now(), s.id]);
   } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    // The host refused (429 / 403 / 503 -> back-off) or is already in back-off: that is the HOST's state, not a broken source. Do not count it, do not mark the source
+    // BROKEN; it is simply tried again after the back-off (plus a random spread so 200 sources do not all come back in the same minute).
+    if (/is in back-off|HTTP (429|403|503)\b/.test(msg)) {
+      st.blocked = (st.blocked ?? 0) + 1;
+      const until = (await one<{ blocked_until: number }>(db, 'SELECT blocked_until FROM host_state WHERE host = ?', [s.host]))?.blocked_until ?? 0;
+      await run(db, `UPDATE sources SET last_scan_at=?, next_scan_at=?, last_error=?, updated_at=? WHERE id=?`, [now(), Math.max(until, now()) + 10 * 60_000 + Math.floor(Math.random() * 3 * 3_600_000), msg.slice(0, 300), now(), s.id]);
+      return;
+    }
     st.failed++;
     const fails = s.consecutive_failures + 1;
-    const msg = e instanceof Error ? e.message : String(e);
     const backoff = Math.min(24 * 3_600_000, interval * 2 ** Math.min(fails, 6));
     await run(db, `UPDATE sources SET last_scan_at=?, next_scan_at=?, consecutive_failures=?, last_error=?, updated_at=? WHERE id=?`, [now(), now() + backoff, fails, msg.slice(0, 300), now(), s.id]);
     if (fails >= 5 && s.status !== 'BROKEN') {
-      await run(db, `UPDATE sources SET status='BROKEN', status_reason=?, status_changed_at=?, status_changed_by='system' WHERE id=?`, [`${fails} consecutive failures: ${msg.slice(0, 120)}`, now(), s.id]);
+      // BROKEN sources are retried every 3 days (see dueSources) and come back on their own when they answer again
+      await run(db, `UPDATE sources SET status='BROKEN', status_reason=?, status_changed_at=?, status_changed_by='system', next_scan_at=? WHERE id=?`, [`${fails} consecutive failures: ${msg.slice(0, 120)}`, now(), now() + 3 * 24 * 3_600_000, s.id]);
       await recordSourceEvent(db, s.id, 'STATUS_BROKEN', 'system', msg);
     }
     log.warn(`source ${s.host} failed`, { fails, msg: msg.slice(0, 120) });

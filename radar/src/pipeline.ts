@@ -102,6 +102,11 @@ export async function writeSummary(db: Db, out: Record<string, any>, ms: number)
   // coverage by country: where articles are lost (no articles collected / no transfer story / not identified)
   try {
     const t30 = Date.now() - 30 * 86_400_000;
+    // health: is the AI pipeline actually running, and how many sources are down
+    const lastAi = await one<any>(db, `SELECT started_at, trigger, status FROM run_log WHERE job = 'pipeline' AND summary LIKE '%"analyze"%' ORDER BY id DESC LIMIT 1`);
+    const srcState = await all<any>(db, `SELECT status, COUNT(*) AS n FROM sources GROUP BY status`);
+    const ageD = lastAi ? (Date.now() - Number(lastAi.started_at)) / 86_400_000 : null;
+    L.push(`\n## Health\n- Last AI analysis: ${lastAi ? `${new Date(Number(lastAi.started_at)).toISOString().slice(0, 16).replace('T', ' ')} UTC (${ageD!.toFixed(1)} days ago, ${lastAi.trigger})` : 'never'}${ageD == null || ageD > 4 ? ' **- the scheduled AI run is not running: set the repository variable RADAR_ENABLED=true**' : ''}\n- Sources: ${srcState.map((x: any) => `${x.status} ${x.n}`).join(' · ')}`);
     const cov = await all<any>(db, `SELECT s.country AS country, COUNT(DISTINCT s.id) AS sources,
         (SELECT COUNT(*) FROM articles a WHERE a.country = s.country AND a.published_at >= ?) AS articles,
         (SELECT COUNT(*) FROM articles a WHERE a.country = s.country AND a.published_at >= ? AND a.triage = 1) AS kept,
