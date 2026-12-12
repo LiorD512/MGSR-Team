@@ -241,3 +241,17 @@ Suggested first slice (1-2 sessions): **Phase 0 + Giant Type + Club Colors + Bro
 - Is animated output a must-have or a later bonus?
 - OK to introduce a hosted cutout/segmentation API, or stay Gemini-only?
 - Any styles above you love/hate? Anything else in the reference posters you want copied?
+
+
+---
+
+## 12. V4 (branch `feat/matchday-v4`) - what shipped
+
+- Players sized by torso width (wide poses stay large), Inferno panel edge feathered, cutout debris cleanup, two-photo layouts fixed in every style.
+- Eight new procedural styles (Riso Pop, Magazine Cover, Neon Tube, Retro 70s, Sticker, Halo, Face-off, LED Board) -> 21 styles in six categories.
+- Mobile-first drawer: stepper, sticky actions, category tabs, 1/2-photo example toggle, viewport-sized poster, real streamed progress.
+- Verified in a real (headless) browser at 390 px and 1280 px, EN and HE (RTL layout mirrors correctly).
+
+### Not done / ideas
+- DONE later in V4: local MODNet matting is now the primary cutout (see ARCHITECTURE.md). Still to verify on Vercel: bundle size and cold-start download of the 26 MB model.
+- Real layer parallax in the video export; a Graffiti style; quality checks that measure the rendered poster (player coverage, text overlap) instead of static labels; golden-image tests per style.

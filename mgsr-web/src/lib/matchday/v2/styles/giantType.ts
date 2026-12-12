@@ -198,7 +198,7 @@ export async function renderGiantType(i: RenderV2Input): Promise<Buffer> {
   // Second real photo: a club-colour duotone ghost BEHIND the giant type, so
   // it shows through the outlined rows (ghost → type → hero depth sandwich).
   const ghost = await secondSheet(i, {
-    height: 1560, cx: 800, top: 230, flip: true, opacity: 0.9, fadeStart: 72, maxW: 760,
+    height: 1380, cx: 850, top: 340, flip: true, opacity: 0.95, fadeStart: 72, maxW: 560,
     treatment: { kind: 'duotone', dark: p.ink, light: mix(noir ? base.home : p.home, '#ffffff', 0.62) },
   });
   const comp: sharp.OverlayOptions[] = [

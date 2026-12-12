@@ -14,7 +14,7 @@ import { loadV2Fonts } from './fonts';
 import type { MatchdayDesignId } from './types';
 import type { MatchdayMatchFacts } from '../types';
 import { stampBrand, type BrandOptions } from './kit/brand';
-import { boxScale, isCroppedBottom } from './kit/figure';
+import { boxScale, bodyWidth, isCroppedBottom } from './kit/figure';
 import { renderGiantType, GIANT_TYPE_BRAND } from './styles/giantType';
 import { renderClubColors, CLUB_COLORS_BRAND } from './styles/clubColors';
 import { renderBroadsheet, BROADSHEET_BRAND } from './styles/broadsheet';
@@ -28,6 +28,14 @@ import { renderCinema, CINEMA_BRAND } from './styles/cinema';
 import { renderBlueprint, BLUEPRINT_BRAND } from './styles/blueprint';
 import { renderStreet, STREET_BRAND } from './styles/street';
 import { renderGlass, GLASS_BRAND } from './styles/glass';
+import { renderRiso, RISO_BRAND } from './styles/riso';
+import { renderMagazine, MAGAZINE_BRAND } from './styles/magazine';
+import { renderNeon, NEON_BRAND } from './styles/neon';
+import { renderRetro, RETRO_BRAND } from './styles/retro';
+import { renderSticker, STICKER_BRAND } from './styles/sticker';
+import { renderHalo, HALO_BRAND } from './styles/halo';
+import { renderFaceoff, FACEOFF_BRAND } from './styles/faceoff';
+import { renderLedBoard, LED_BRAND } from './styles/ledboard';
 import { renderTicket, TICKET_BRAND } from './styles/ticket';
 import { renderCard, CARD_BRAND } from './styles/card';
 
@@ -121,9 +129,12 @@ export async function placeLayer(
   let src = buf;
   if (opts?.flip) src = await sharp(buf).flop().png().toBuffer(); // mirror horizontally
   let h = targetH;
+  let bodyFrac = 1; // body width as a fraction of the cutout width
   if (opts?.maxW) {
     const m = await sharp(src).metadata();
-    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW));
+    const bw = await bodyWidth(src);
+    bodyFrac = bw / (m.width ?? 1);
+    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW, bw));
   }
   const s = await scaleH(src, h, opts?.mod);
   let fade = opts?.fade;
@@ -138,6 +149,11 @@ export async function placeLayer(
   }
   const body = fade ? await bottomFade(s.buf, fadeStart) : s.buf;
   const pos = position(s.w, s.h);
+  // Keep the torso on the canvas: only arms / a ball may bleed off an edge.
+  if (opts?.maxW) {
+    const allow = Math.max(0, (s.w - s.w * bodyFrac) / 2);
+    pos.left = Math.max(-allow + 8, Math.min(V2_W - s.w + allow - 8, pos.left));
+  }
   return onCanvas(body, s.w, s.h, pos.left, cropped ? pos.top : pos.top + (targetH - s.h));
 }
 
@@ -1020,6 +1036,38 @@ export async function renderV2(input: RenderV2Input): Promise<{ bytes: Buffer; w
     case 'card':
       bytes = await renderCard(input);
       brand = CARD_BRAND;
+      break;
+    case 'riso':
+      bytes = await renderRiso(input);
+      brand = RISO_BRAND;
+      break;
+    case 'magazine':
+      bytes = await renderMagazine(input);
+      brand = MAGAZINE_BRAND;
+      break;
+    case 'neon':
+      bytes = await renderNeon(input);
+      brand = NEON_BRAND;
+      break;
+    case 'retro':
+      bytes = await renderRetro(input);
+      brand = RETRO_BRAND;
+      break;
+    case 'sticker':
+      bytes = await renderSticker(input);
+      brand = STICKER_BRAND;
+      break;
+    case 'halo':
+      bytes = await renderHalo(input);
+      brand = HALO_BRAND;
+      break;
+    case 'faceoff':
+      bytes = await renderFaceoff(input);
+      brand = FACEOFF_BRAND;
+      break;
+    case 'ledboard':
+      bytes = await renderLedBoard(input);
+      brand = LED_BRAND;
       break;
     default:
       bytes = await renderMidnight(input);

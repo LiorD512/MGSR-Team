@@ -118,8 +118,22 @@ export async function resolveCrests(facts: MatchdayMatchFacts): Promise<{ homeCr
 
 export { GRAPHIC_STYLES, fetchBytes };
 
-export async function generateMatchdayV2(input: MatchdayV2Input): Promise<MatchdayV2Result> {
+/**
+ * Progress stages, in the order the drawer lists them:
+ * 0 fixture · 1 prepare the player (download + cutout) · 2 kit & second pose · 3 scene + render · 4 quality checks.
+ */
+export type MatchdayStage = 0 | 1 | 2 | 3 | 4;
+
+export async function generateMatchdayV2(input: MatchdayV2Input, onStage?: (stage: MatchdayStage) => void): Promise<MatchdayV2Result> {
   const generationId = randomUUID();
+  const stage = (n: MatchdayStage) => {
+    try {
+      onStage?.(n);
+    } catch {
+      /* progress is best-effort and must never break a generation */
+    }
+  };
+  stage(0);
 
   const facts = buildFacts(input);
   const playerBytes = await requirePlayerBytes(input);
@@ -141,6 +155,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     input.design === 'inferno' ||
     input.design === 'frost' ||
     input.design === 'electric';
+  stage(1);
   const layers = await prepareLayers({
     playerPhoto: playerBytes,
     playerPhoto2: player2Bytes,
@@ -158,6 +173,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     );
   }
 
+  stage(2);
   // ── Stage 4: crests (hi-res, cached) ──
   const { homeCrest, awayCrest } = await resolveCrests(facts);
 
@@ -170,6 +186,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
   // thick smoke, graded to the style palette. The player, crests and text are
   // composited ON TOP afterwards, so the face is never generated. Falls back to
   // the deterministic stadium/gradient background when Gemini is unavailable.
+  stage(3);
   const variant = designVariant(input.design, input.remix);
   const scenePalette =
     CINEMATIC_SCENE_WORDS[input.design]?.[variant.index] ?? SCENE_PALETTES[input.design] ?? 'cinematic steel blue';
@@ -198,6 +215,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     sky,
   });
 
+  stage(4);
   // Design memory (reuse existing record shape).
   // Best-effort log. The Firestore client SDK retries a failing write FOREVER
   // (bad rules / offline / wrong project), which used to hang the whole request,
@@ -235,7 +253,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
         }
     : null;
 
-  const qualityChecks = buildChecks(facts, geminiConfigured(), Boolean(layers.cutAction), Boolean(homeCrest), Boolean(awayCrest), layers.kitResult === 'swapped' ? 'swapped' : layers.kitResult === 'failed' ? `failed: ${layers.kitError ?? 'unknown reason'}` : kitBytes ? 'cached' : 'none', rendered.width, rendered.height, layers.preCut ? 'your transparent cutout, used as-is (no AI)' : layers.fromCache ? 'clean transparent cutout (cached — no AI call this run)' : null);
+  const qualityChecks = buildChecks(facts, geminiConfigured(), Boolean(layers.cutAction), Boolean(homeCrest), Boolean(awayCrest), layers.kitResult === 'swapped' ? 'swapped' : layers.kitResult === 'failed' ? `failed: ${layers.kitError ?? 'unknown reason'}` : kitBytes ? 'cached' : 'none', rendered.width, rendered.height, layers.preCut ? 'your transparent cutout, used as-is (no AI)' : layers.fromCache ? 'clean transparent cutout (cached — no AI call this run)' : layers.cutoutMethod === 'matte' ? 'cut out locally from your original photo (no AI repaint)' : layers.cutoutMethod === 'gemini' ? 'AI cutout (local model unavailable)' : null, Boolean(layers.cutoutBoxed));
 
   return {
     generationId,
@@ -257,7 +275,8 @@ function buildChecks(
   kit: string,
   w: number,
   h: number,
-  cutoutNote: string | null = null
+  cutoutNote: string | null = null,
+  boxed = false
 ): MatchdayQualityCheck[] {
   // Report the ACCURATE reason: a missing key vs a transient model failure
   // (rate-limit / overload) are different problems with different fixes.
@@ -268,7 +287,9 @@ function buildChecks(
       : 'cutout unavailable — GEMINI_API_KEY is not set';
   return [
     { id: 'identity', label: 'Real photos (face never generated)', status: 'pass', detail: 'AI used only for cutout / kit' },
-    { id: 'cutout', label: 'Player cutout', status: haveCutout ? 'pass' : 'fail', detail: cutoutDetail },
+    boxed
+      ? { id: 'cutout', label: 'Player cutout', status: 'warn', detail: 'part of the original photo background may remain behind the player — try another photo or upload a transparent PNG' }
+      : { id: 'cutout', label: 'Player cutout', status: haveCutout ? 'pass' : 'fail', detail: cutoutDetail },
     // Keeping the original kit is a normal choice, not a problem — so it passes.
     kit === 'swapped'
       ? { id: 'kit', label: 'Kit', status: 'pass', detail: 'swapped from your kit photo' }

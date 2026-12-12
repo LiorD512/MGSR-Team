@@ -28,6 +28,7 @@ import MatchdayAiCheck from './MatchdayAiCheck';
 import { MATCHDAY_DESIGNS, designVariant, type MatchdayDesignId, type MatchdayV2Result } from '@/lib/matchday/v2/types';
 import { loadPosterImage, playMotion, recordMotionVideo } from '@/lib/matchday/motionClient';
 import type { MatchdaySeed } from './MatchdayGeneratorModal';
+import { MATCHDAY_CATEGORIES, categoryOf } from '@/lib/matchday/categories';
 
 interface Props {
   seed: MatchdaySeed;
@@ -87,6 +88,9 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [remix, setRemix] = useState(0);
   const [hoverDesign, setHoverDesign] = useState<MatchdayDesignId | null>(null);
+  // Style picker: category tab + which example set to show (1 photo / 2 photos).
+  const [cat, setCat] = useState<string>('cinematic');
+  const [photoPick, setPhotoPick] = useState<'one' | 'two' | null>(null);
 
   // Motion (runs in the browser on a <canvas>; see lib/matchday/motionClient.ts).
   const [motionOn, setMotionOn] = useState(false);
@@ -209,7 +213,7 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
     }, 2200);
 
     try {
-      const res = await fetch('/api/matchday/generate-v2', {
+      const res = await fetch('/api/matchday/generate-v2?stream=1', {
         method: 'POST',
         headers: await apiHeaders(),
         body: JSON.stringify({
@@ -229,10 +233,43 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
           remix: remixOverride ?? remix,
         }),
       });
-      const data = (await res.json()) as MatchdayV2Result & { error?: string };
+      let data: (MatchdayV2Result & { error?: string }) | null = null;
+      let failure: string | null = null;
+      if ((res.headers.get('content-type') ?? '').includes('ndjson') && res.body) {
+        // Real progress from the server: one JSON event per line.
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        const handle = (line: string) => {
+          if (!line.trim()) return;
+          const ev = JSON.parse(line) as { type: string; index?: number; data?: MatchdayV2Result; error?: string };
+          if (ev.type === 'stage' && typeof ev.index === 'number') {
+            clearTimer(); // server progress replaces the fallback timer
+            setActiveStep(Math.min(ev.index, PROGRESS_STEPS.length - 1));
+          } else if (ev.type === 'result' && ev.data) data = ev.data;
+          else if (ev.type === 'error') failure = ev.error || t('matchday_error_generic');
+        };
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          let nl: number;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            handle(buf.slice(0, nl));
+            buf = buf.slice(nl + 1);
+          }
+        }
+        handle(buf);
+        if (!data && !failure) failure = t('matchday_error_generic');
+      } else {
+        // Plain JSON (an auth / rate-limit rejection, or an older server).
+        const json = (await res.json()) as MatchdayV2Result & { error?: string };
+        if (!res.ok) failure = json.error || t('matchday_error_generic');
+        else data = json;
+      }
       clearTimer();
-      if (!res.ok) {
-        setError(data.error || t('matchday_error_generic'));
+      if (failure || !data) {
+        setError(failure || t('matchday_error_generic'));
         setPhase('error');
         return;
       }
@@ -367,12 +404,14 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
     }
   };
 
+  const photoMode: 'one' | 'two' = photoPick ?? (playerPhoto2Url ? 'two' : 'one');
   const canGenerate = !assetsLoading && !!playerPhotoUrl && uploading === null;
   const stepIndex = (['assets', 'design', 'generate', 'deliver'] as Step[]).indexOf(step);
 
   const nameParts = seed.playerName.trim().split(/\s+/);
   const firstName = nameParts.slice(0, -1).join(' ') || seed.playerName;
   const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
+  const railLabel = (id: Step) => (id === 'assets' ? t('matchday_v2_tab_assets') : id === 'design' ? t('matchday_v2_tab_design') : id === 'generate' ? t('matchday_v2_tab_generate') : t('matchday_v2_tab_deliver'));
   const railSteps: { id: Step; label: string }[] = [
     { id: 'assets', label: t('matchday_v2_tab_assets') },
     { id: 'design', label: t('matchday_v2_tab_design') },
@@ -394,6 +433,19 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
           <span className="md2-sp" />
           <span className="md2-platform">{seed.club}</span>
           <button className="md2-x" onClick={onClose} aria-label={t('room_close')} disabled={phase === 'running'}>✕</button>
+        </div>
+
+        {/* mobile step indicator (the left rail is hidden on small screens) */}
+        <div className="md2-mstepper" aria-label={t('matchday_step_of').replace('{n}', String(stepIndex + 1)).replace('{total}', '4')}>
+          <div className="bar">
+            {[0, 1, 2, 3].map((k) => (
+              <span key={k} className={k < stepIndex ? 'done' : k === stepIndex ? 'on' : ''} />
+            ))}
+          </div>
+          <p>
+            <b>{t('matchday_step_of').replace('{n}', String(stepIndex + 1)).replace('{total}', '4')}</b>
+            <span>{['assets', 'design', 'generate', 'deliver'].map((id) => railLabel(id as Step)).at(stepIndex)}</span>
+          </p>
         </div>
 
         <div className="md2-shell">
@@ -535,12 +587,12 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
                 if (!sel) return null;
                 const v = hoverDesign ? 0 : designVariant(design, remix).index;
                 const real = v === 0 ? previews?.[sel.id] : undefined;
-                const src = real ?? sampleSrc(sel.id, v);
+                const src = real ?? (photoMode === 'two' && v === 0 ? sampleSrc(sel.id, 'two') : sampleSrc(sel.id, v));
                 const names = sel.variants ?? [];
                 return (
                   <div className="md2-spot">
                     <div className="md2-spot-img" style={{ backgroundImage: `url(${src})` }} role="img" aria-label={`${sel.name} — ${names[v] ?? ''}`}>
-                      <span className={`tag${real ? ' real' : ''}`}>{real ? t('matchday_v3_your_player') : t('matchday_v3_example')}</span>
+                      <span className={`tag${real ? ' real' : ''}`}>{real ? t('matchday_v3_your_player') : `${t('matchday_v3_example')} · ${photoMode === 'two' ? t('matchday_photos_two') : t('matchday_photos_one')}`}</span>
                     </div>
                     <div className="md2-spot-meta">
                       <p className="fam">{sel.family === 'cinematic' ? t('matchday_v3_family_cinematic') : t('matchday_v3_family_graphic')}</p>
@@ -567,14 +619,32 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
                   </div>
                 );
               })()}
-              {(['graphic', 'cinematic'] as const).map((fam) => (
-                <div key={fam} className="md2-family">
-                  <p className="md2-famh">
-                    {fam === 'graphic' ? t('matchday_v3_family_graphic') : t('matchday_v3_family_cinematic')}
-                    <span>{fam === 'graphic' ? t('matchday_v3_family_graphic_note') : t('matchday_v3_family_cinematic_note')}</span>
-                  </p>
+              <div className="md2-photomode" role="radiogroup" aria-label={t('matchday_photos_label')}>
+                <span className="lab">{t('matchday_photos_label')}</span>
+                {(['one', 'two'] as const).map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={photoMode === m}
+                    className={`md2-chip${photoMode === m ? ' on' : ''}`} onClick={() => setPhotoPick(m)}>
+                    {m === 'one' ? t('matchday_photos_one') : t('matchday_photos_two')}
+                  </button>
+                ))}
+              </div>
+              <div className="md2-cats" role="tablist">
+                {MATCHDAY_CATEGORIES.map((c) => {
+                  const hasSel = categoryOf(design) === c.id;
+                  return (
+                    <button key={c.id} type="button" role="tab" aria-selected={cat === c.id}
+                      className={`md2-cat${cat === c.id ? ' on' : ''}${hasSel ? ' has' : ''}`} onClick={() => setCat(c.id)}>
+                      {t(c.nameKey as never)}
+                      <span>{c.designs.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {MATCHDAY_CATEGORIES.filter((c) => c.id === cat).map((c) => (
+                <div key={c.id} className="md2-family">
+                  <p className="md2-catnote">{t(c.noteKey as never)}</p>
                   <div className="md2-styles has-previews">
-                    {MATCHDAY_DESIGNS.filter((d) => d.family === fam).map((d) => (
+                    {c.designs.map((id) => MATCHDAY_DESIGNS.find((d) => d.id === id)).filter((d): d is NonNullable<typeof d> => Boolean(d)).map((d) => (
                       <button
                         key={d.id}
                         type="button"
@@ -592,7 +662,7 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
                         <span className="md2-mk">{t('matchday_v2_selected')}</span>
                         <span
                           className="md2-pv has-img"
-                          style={{ backgroundImage: `url(${previews?.[d.id] ?? sampleSrc(d.id, 0)})` }}
+                          style={{ backgroundImage: `url(${previews?.[d.id] ?? (photoMode === 'two' ? sampleSrc(d.id, 'two') : sampleSrc(d.id, 0))})` }}
                           aria-hidden
                         >
                           {!previews?.[d.id] && <span className="md2-ex">{t('matchday_v3_example')}</span>}
@@ -618,6 +688,10 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
             <>
               <p className="md2-eyebrow">{t('matchday_generate_button')}</p>
               <h1 className="md2-h1">{t('matchday_v2_building')} <span className="g">{t('matchday_v2_scene')}.</span></h1>
+              <div className="md2-genbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((activeStep + 0.5) / PROGRESS_STEPS.length) * 100)}>
+                <span style={{ width: `${Math.round(((activeStep + 0.5) / PROGRESS_STEPS.length) * 100)}%` }} />
+              </div>
+              <p className="md2-genhint">{t('matchday_gen_hint')}</p>
               <ul className="md2-prog" aria-live="polite">
                 {PROGRESS_STEPS.map((s, i) => (
                   <li key={s} className={i < activeStep ? 'done' : i === activeStep ? 'active' : ''}>

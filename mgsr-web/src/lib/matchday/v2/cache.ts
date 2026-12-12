@@ -13,7 +13,7 @@
 import { createHash } from 'crypto';
 import { getFirebaseAdmin, adminBucket } from '@/lib/firebaseAdmin';
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2'; // v2: ignore earlier cutouts that may still contain a box of the original photo
 const MEM_MAX = 24;
 const mem = new Map<string, Buffer>();
 

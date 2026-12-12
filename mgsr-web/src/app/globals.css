@@ -5589,6 +5589,79 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .md2-fld input:focus{outline:none;border-color:var(--gold)}
 .md2-sent{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:6px 0 0}
 
+/* ── Matchday v4: stepper, categories, big poster, sticky actions ───────────── */
+.md2-mstepper{display:none}
+.md2-main{max-width:1120px}
+.md2-photomode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 0}
+.md2-photomode .lab{font:500 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.md2-cats{display:flex;gap:8px;overflow-x:auto;margin:22px 0 0;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.md2-cats::-webkit-scrollbar{display:none}
+.md2-cat{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  font:600 13px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,background .15s}
+.md2-cat span{font:500 10px/1 var(--mono);color:var(--muted);letter-spacing:0}
+.md2-cat:hover{border-color:var(--gold)}
+.md2-cat.has:not(.on){border-color:var(--gold)}
+.md2-cat.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.md2-cat.on span{color:var(--paper);opacity:.7}
+.md2-catnote{font:400 13px/1.5 var(--body);color:var(--muted);margin:0 0 14px}
+.md2-family{margin-top:18px}
+.md2-styles.has-previews{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.md2-genbar{height:6px;background:var(--line);margin:34px 0 0;max-width:540px;overflow:hidden}
+.md2-genbar span{display:block;height:100%;background:var(--gold);transition:width 1.6s ease}
+.md2-genhint{font:400 12px/1.5 var(--body);color:var(--muted);margin:10px 0 0}
+/* Deliver: poster sized to the screen so it is big but never off-screen */
+.md2-result{grid-template-columns:minmax(280px,calc((100vh - 290px) * 9 / 16)) 1fr}
+.md2-result .md2-canvas{width:100%}
+@media(max-width:720px){
+  .md2-topbar{padding:14px 18px}
+  .md2-platform{display:none}
+  .md2-mstepper{display:block;position:sticky;top:0;z-index:5;background:var(--paper);padding:12px 18px 10px;border-bottom:1px solid var(--line)}
+  .md2-mstepper .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .md2-mstepper .bar span{height:4px;background:var(--line)}
+  .md2-mstepper .bar span.done{background:var(--ink)}
+  .md2-mstepper .bar span.on{background:var(--gold)}
+  .md2-mstepper p{display:flex;justify-content:space-between;align-items:baseline;margin:9px 0 0;font:500 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .md2-mstepper p b{color:var(--ink);font-weight:500}
+  .md2-main{padding:24px 18px 110px}
+  .md2-h1{font-size:clamp(34px,11vw,48px)}
+  .md2-arow{gap:14px}
+  .md2-actions{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));gap:14px;
+    background:var(--paper);border-top:1px solid var(--line);flex-direction:row-reverse;justify-content:space-between}
+  .md2-actions .md2-lead{flex:1;justify-content:center;min-height:50px}
+  .md2-spot{padding:12px;gap:12px;grid-template-columns:110px 1fr;align-items:start}
+  .md2-spot-img{max-width:none;margin:0}
+  .md2-spot-meta h3{font-size:20px}
+  .md2-spot-meta .blurb,.md2-spot-meta .note,.md2-spot-two{display:none}
+  .md2-styles.has-previews{grid-template-columns:repeat(2,1fr)}
+  .md2-sc .md2-cap{padding:10px 12px}
+  .md2-sc .md2-cap .d{display:none}
+  .md2-result{grid-template-columns:1fr;gap:20px}
+  .md2-result .md2-canvas{width:min(100%,calc(62vh * 9 / 16));margin:0 auto}
+  .md2-btn{min-height:56px}
+}
+/* The dashboard resets `.brit-room button` (specificity 0,1,1) which beats the single-class
+   drawer buttons (0,1,0): the main CTA rendered as plain text and chips/tabs lost their borders.
+   `button.md2-*` (0,1,1) comes later, so it wins; the stateful two-class rules still win over it. */
+button.md2-lead{background:var(--ink);color:var(--paper);border:1px solid var(--ink);font:500 11px/1 var(--mono)}
+button.md2-chip{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:500 12px/1 var(--body)}
+button.md2-cat{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:600 13px/1 var(--display)}
+button.md2-btn{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:600 14px/1.2 var(--body)}
+button.md2-sc{background:var(--paper)}
+button.md2-text{color:var(--muted);font:500 11px/1 var(--mono)}
+button.md2-text.g{color:var(--gold)}
+@media(min-width:721px){.md2-cats{flex-wrap:wrap;overflow:visible}}
+/* v4 fixes found in a real browser: grid items must be allowed to shrink, or the horizontally
+   scrolling category tabs stretch the whole page wider than the phone. */
+.md2-shell{grid-template-columns:230px minmax(0,1fr)}
+.md2-main{min-width:0}
+@media(max-width:720px){
+  .md2-shell{grid-template-columns:minmax(0,1fr)}
+  .md2-spot-img .tag{font-size:7px;padding:3px 5px;top:6px;left:6px;letter-spacing:.08em}
+  .md2-result .md2-canvas{width:min(100%,calc(50vh * 9 / 16))}
+  /* Download stays reachable while the poster is on screen */
+  .md2-deliver .md2-btn.primary{position:fixed;left:18px;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;z-index:25;box-shadow:0 0 0 14px var(--paper),0 -1px 0 14px var(--line)}
+  .md2-deliver .md2-btns{padding-bottom:0}
+}
 /* ══ Global player search overlay (dashboard header) ═════════════════════════ */
 .brit-gsearch-overlay {
   position: fixed;

@@ -26,18 +26,44 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'design is required' }, { status: 400 });
   }
 
+  const failure = (err: unknown): { error: string; code?: string; status: number } => {
+    if (err instanceof MatchdayError) {
+      const status = err.code === 'NO_MATCH' ? 404 : err.code === 'NO_PLAYER_PHOTO' ? 422 : 502;
+      return { error: err.message, code: err.code, status };
+    }
+    console.error('[matchday v2] generate error:', err);
+    return { error: err instanceof Error ? err.message : 'MATCHDAY generation failed', status: 500 };
+  };
+
+  // Opt-in streaming (`?stream=1`): newline-delimited JSON with real progress events,
+  // then the result (or an error). Streamed responses are not subject to the 4.5 MB
+  // body limit of a normal serverless response. Without the flag nothing changes.
+  if (request.nextUrl.searchParams.get('stream') === '1') {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (o: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+        try {
+          const result = await generateMatchdayV2(body, (index) => send({ type: 'stage', index }));
+          send({ type: 'result', data: result });
+        } catch (err) {
+          const f = failure(err);
+          send({ type: 'error', error: f.error, code: f.code });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+    return new Response(stream, {
+      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+    });
+  }
+
   try {
     const result = await generateMatchdayV2(body);
     return NextResponse.json(result);
   } catch (err) {
-    if (err instanceof MatchdayError) {
-      const status = err.code === 'NO_MATCH' ? 404 : err.code === 'NO_PLAYER_PHOTO' ? 422 : 502;
-      return NextResponse.json({ error: err.message, code: err.code }, { status });
-    }
-    console.error('[matchday v2] generate error:', err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'MATCHDAY generation failed' },
-      { status: 500 }
-    );
+    const f = failure(err);
+    return NextResponse.json({ error: f.error, ...(f.code ? { code: f.code } : {}) }, { status: f.status });
   }
 }
