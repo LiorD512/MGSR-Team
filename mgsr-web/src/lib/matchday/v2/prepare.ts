@@ -14,7 +14,8 @@
 import sharp from 'sharp';
 import { cutoutPlayer, swapKit, CHROMA_KEY, summarizeDiag, type GenDiag } from './gemini';
 import { cutoutKey, getCachedCutout, putCachedCutout } from './cache';
-import { cleanCutout } from './kit/figure';
+import { cleanCutout, isBoxedCutout } from './kit/figure';
+import { matteCutout, cutoutMode } from './kit/matte';
 
 export interface PreparedLayers {
   cutAction: Buffer | null; // transparent PNG (null if cutout failed)
@@ -27,6 +28,10 @@ export interface PreparedLayers {
   preCut?: boolean;
   /** The cutout came from the cutout cache (no Gemini call this run). */
   fromCache?: boolean;
+  /** How the main cutout was produced. */
+  cutoutMethod?: 'matte' | 'gemini' | 'precut' | 'cache' | null;
+  /** The main cutout still looks like it contains a box of the original photo (a warning, never silent). */
+  cutoutBoxed?: boolean;
   /** Why the main cutout failed (real Gemini / keying reason), when it did. */
   cutoutError?: string | null;
   /** Kit swap outcome: 'none' (no kit chosen) · 'swapped' · 'failed' · 'skipped' (pre-cut photo / cached cutout). */
@@ -158,6 +163,49 @@ export async function asTransparentCutout(buf: Buffer): Promise<Buffer | null> {
   }
 }
 
+interface CutResult {
+  cut: Buffer | null;
+  method: 'matte' | 'gemini' | null;
+  boxed: boolean;
+  error: string | null;
+}
+
+/**
+ * One cutout from one source image. Local segmentation first (cuts the player out of the
+ * ORIGINAL pixels, free, ~0.3 s); Gemini's magenta repaint is the fallback. A Gemini result
+ * that still contains a rectangle of the original photo is retried once and, if it stays
+ * boxed, reported as boxed instead of being passed off as clean.
+ */
+async function cutoutFrom(source: Buffer): Promise<CutResult> {
+  const mode = cutoutMode();
+  if (mode !== 'gemini') {
+    const m = await matteCutout(source);
+    if (m && !(await isBoxedCutout(m))) return { cut: m, method: 'matte', boxed: false, error: null };
+    if (mode === 'matte') {
+      return { cut: null, method: null, boxed: false, error: 'The local cutout model is not available or could not find the player (MATCHDAY_CUTOUT=matte).' };
+    }
+  }
+  let lastError: string | null = null;
+  let boxedCut: Buffer | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cd: GenDiag = { errors: [] };
+    const raw = await cutoutPlayer(source, cd);
+    const g = raw ? await keyOutMagenta(raw.bytes) : null;
+    if (g) {
+      if (!(await isBoxedCutout(g))) return { cut: g, method: 'gemini', boxed: false, error: null };
+      boxedCut = g; // background not fully removed: try once more
+      lastError = 'the AI left part of the original background behind the player';
+    } else {
+      lastError = raw
+        ? 'The model answered, but not on a clean magenta background, so the player could not be cut out. Try again, or upload a transparent PNG cutout.'
+        : summarizeDiag(cd) ?? 'the image model returned nothing';
+      break;
+    }
+  }
+  if (boxedCut) return { cut: boxedCut, method: 'gemini', boxed: true, error: lastError };
+  return { cut: null, method: null, boxed: false, error: lastError };
+}
+
 export async function prepareLayers(opts: {
   playerPhoto: Buffer;
   /** Optional SECOND real photo — becomes a real secondary figure. */
@@ -176,9 +224,14 @@ export async function prepareLayers(opts: {
   const key = cutoutKey(opts.playerPhoto, opts.kitPhoto ?? null, opts.squadNumber ?? null, 'main');
   let cutAction: Buffer | null = preCut;
   let fromCache = false;
+  let cutoutMethod: PreparedLayers['cutoutMethod'] = preCut ? 'precut' : null;
+  let cutoutBoxed = false;
   if (!cutAction) {
     cutAction = await getCachedCutout(key);
+    // A cached cutout that still contains a box of the photo is never reused.
+    if (cutAction && (await isBoxedCutout(cutAction))) cutAction = null;
     fromCache = Boolean(cutAction);
+    if (fromCache) cutoutMethod = 'cache';
   }
 
   let cutoutError: string | null = null;
@@ -198,15 +251,14 @@ export async function prepareLayers(opts: {
         kitError = summarizeDiag(kd);
       }
     }
-    // 2) Action cutout → key out magenta → true transparency.
-    const cd: GenDiag = { errors: [] };
-    const cutRaw = await cutoutPlayer(source, cd);
-    cutAction = cutRaw ? await keyOutMagenta(cutRaw.bytes) : null;
-    if (cutAction) await putCachedCutout(key, cutAction);
-    else
-      cutoutError = cutRaw
-        ? 'The model answered, but not on a clean magenta background, so the player could not be cut out. Try again, or upload a transparent PNG cutout.'
-        : summarizeDiag(cd) ?? 'the image model returned nothing';
+    // 2) Cutout of the (possibly kit-swapped) photo: local model first, Gemini as fallback.
+    const r = await cutoutFrom(source);
+    cutAction = r.cut;
+    cutoutMethod = r.method;
+    cutoutBoxed = r.boxed;
+    if (cutAction && !r.boxed) await putCachedCutout(key, cutAction);
+    else if (!cutAction) cutoutError = r.error;
+    else cutoutError = r.error; // boxed: keep as a visible warning
   }
 
   // 3) SECONDARY FIGURE.
@@ -223,16 +275,16 @@ export async function prepareLayers(opts: {
     let src2 = opts.playerPhoto2;
     const preCut2 = await asTransparentCutout(src2);
     let cut2: Buffer | null = preCut2 ?? (await getCachedCutout(key2));
+    if (cut2 && !preCut2 && (await isBoxedCutout(cut2))) cut2 = null;
     if (!cut2) {
       if (opts.kitPhoto) {
         const swapped2 = await swapKit(src2, opts.kitPhoto, opts.squadNumber ?? null);
         if (swapped2) src2 = swapped2.bytes;
       }
-      const d2: GenDiag = { errors: [] };
-      const raw2 = await cutoutPlayer(src2, d2);
-      cut2 = raw2 ? await keyOutMagenta(raw2.bytes) : null;
+      const r2 = await cutoutFrom(src2);
+      cut2 = r2.cut && !r2.boxed ? r2.cut : null;
       if (cut2) await putCachedCutout(key2, cut2);
-      else secondError = raw2 ? 'no clean magenta background' : summarizeDiag(d2);
+      else secondError = r2.cut ? 'the background could not be removed cleanly' : r2.error;
     }
     if (cut2) {
       hero = cut2; // a real second pose
@@ -243,5 +295,5 @@ export async function prepareLayers(opts: {
   // 4) Monochrome backdrop from the primary cutout.
   const backdropMono = cutAction ? await toMono(cutAction) : null;
 
-  return { cutAction, hero, backdropMono, heroIsDistinct, usedGemini: Boolean(cutAction) && !preCut && !fromCache, preCut: Boolean(preCut), fromCache, cutoutError, kitResult, kitError, secondError };
+  return { cutAction, hero, backdropMono, heroIsDistinct, usedGemini: cutoutMethod === 'gemini', preCut: Boolean(preCut), fromCache, cutoutMethod, cutoutBoxed, cutoutError, kitResult, kitError, secondError };
 }

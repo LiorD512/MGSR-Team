@@ -253,5 +253,5 @@ Suggested first slice (1-2 sessions): **Phase 0 + Giant Type + Club Colors + Bro
 - Verified in a real (headless) browser at 390 px and 1280 px, EN and HE (RTL layout mirrors correctly).
 
 ### Not done / ideas
-- Free matting model (MODNet / isnet) to replace the Gemini magenta-key cutout: needs a model download and an ONNX runtime on Vercel; evaluate separately.
+- DONE later in V4: local MODNet matting is now the primary cutout (see ARCHITECTURE.md). Still to verify on Vercel: bundle size and cold-start download of the 26 MB model.
 - Real layer parallax in the video export; a Graffiti style; quality checks that measure the rendered poster (player coverage, text overlap) instead of static labels; golden-image tests per style.

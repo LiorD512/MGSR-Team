@@ -253,7 +253,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input, onStage?: (stag
         }
     : null;
 
-  const qualityChecks = buildChecks(facts, geminiConfigured(), Boolean(layers.cutAction), Boolean(homeCrest), Boolean(awayCrest), layers.kitResult === 'swapped' ? 'swapped' : layers.kitResult === 'failed' ? `failed: ${layers.kitError ?? 'unknown reason'}` : kitBytes ? 'cached' : 'none', rendered.width, rendered.height, layers.preCut ? 'your transparent cutout, used as-is (no AI)' : layers.fromCache ? 'clean transparent cutout (cached — no AI call this run)' : null);
+  const qualityChecks = buildChecks(facts, geminiConfigured(), Boolean(layers.cutAction), Boolean(homeCrest), Boolean(awayCrest), layers.kitResult === 'swapped' ? 'swapped' : layers.kitResult === 'failed' ? `failed: ${layers.kitError ?? 'unknown reason'}` : kitBytes ? 'cached' : 'none', rendered.width, rendered.height, layers.preCut ? 'your transparent cutout, used as-is (no AI)' : layers.fromCache ? 'clean transparent cutout (cached — no AI call this run)' : layers.cutoutMethod === 'matte' ? 'cut out locally from your original photo (no AI repaint)' : layers.cutoutMethod === 'gemini' ? 'AI cutout (local model unavailable)' : null, Boolean(layers.cutoutBoxed));
 
   return {
     generationId,
@@ -275,7 +275,8 @@ function buildChecks(
   kit: string,
   w: number,
   h: number,
-  cutoutNote: string | null = null
+  cutoutNote: string | null = null,
+  boxed = false
 ): MatchdayQualityCheck[] {
   // Report the ACCURATE reason: a missing key vs a transient model failure
   // (rate-limit / overload) are different problems with different fixes.
@@ -286,7 +287,9 @@ function buildChecks(
       : 'cutout unavailable — GEMINI_API_KEY is not set';
   return [
     { id: 'identity', label: 'Real photos (face never generated)', status: 'pass', detail: 'AI used only for cutout / kit' },
-    { id: 'cutout', label: 'Player cutout', status: haveCutout ? 'pass' : 'fail', detail: cutoutDetail },
+    boxed
+      ? { id: 'cutout', label: 'Player cutout', status: 'warn', detail: 'part of the original photo background may remain behind the player — try another photo or upload a transparent PNG' }
+      : { id: 'cutout', label: 'Player cutout', status: haveCutout ? 'pass' : 'fail', detail: cutoutDetail },
     // Keeping the original kit is a normal choice, not a problem — so it passes.
     kit === 'swapped'
       ? { id: 'kit', label: 'Kit', status: 'pass', detail: 'swapped from your kit photo' }

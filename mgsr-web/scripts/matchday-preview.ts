@@ -50,7 +50,8 @@ async function main() {
   const designs = (wanted.length ? wanted : MATCHDAY_DESIGNS.map((d) => d.id)) as MatchdayDesignId[];
   await fs.mkdir(outDir, { recursive: true });
 
-  const cutout = await fs.readFile(path.join(process.cwd(), '..', 'docs/matchday-poc/results/cutout_clean.png'));
+  // PREVIEW_CUTOUT=<png> renders with your own transparent cutout instead of the bundled sample.
+  const cutout = await fs.readFile(process.env.PREVIEW_CUTOUT ?? path.join(process.cwd(), '..', 'docs/matchday-poc/results/cutout_clean.png'));
   // --two: a genuinely different second pose (the POC's orange-bib cutout).
   async function shaped(buf: Buffer, pose: string | null): Promise<Buffer> {
     if (pose === 'half') {

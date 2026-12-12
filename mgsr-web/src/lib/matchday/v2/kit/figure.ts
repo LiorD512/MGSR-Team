@@ -146,3 +146,66 @@ export async function cleanCutout(buf: Buffer): Promise<Buffer> {
     return buf;
   }
 }
+
+/**
+ * True when a "cutout" still contains a rectangle of the ORIGINAL photo (the stands,
+ * the pitch…) because the background removal missed part of it. A real player is
+ * never a solid box, so two signatures give it away:
+ *   1. the top / left / right border of the trimmed cutout is almost fully opaque
+ *      for several rows (a head or an arm only touches an edge for a few pixels);
+ *   2. a very large, perfectly solid rectangle that does not rest on the bottom edge
+ *      (a waist-up photo legitimately has a solid torso, but it touches the bottom).
+ * Measured on real local-model cutouts: border runs are 0 %, a leftover box gives 20-40 %.
+ * Conservative on purpose: when unsure it says false.
+ */
+export async function isBoxedCutout(buf: Buffer): Promise<boolean> {
+  try {
+    const { data, info } = await sharp(buf).ensureAlpha().extractChannel(3).resize({ width: 100 }).raw().toBuffer({ resolveWithObject: true });
+    const w = info.width;
+    const h = info.height;
+    const on = (x: number, y: number) => data[y * w + x] > 128;
+    const rowFrac = (y: number) => {
+      let c = 0;
+      for (let x = 0; x < w; x++) if (on(x, y)) c++;
+      return c / w;
+    };
+    const colFrac = (x: number) => {
+      let c = 0;
+      for (let y = 0; y < h; y++) if (on(x, y)) c++;
+      return c / h;
+    };
+    const run = (n: number, frac: (i: number) => number, from: 'start' | 'end') => {
+      let r = 0;
+      for (let k = 0; k < n; k++) {
+        const i = from === 'start' ? k : n - 1 - k;
+        if (frac(i) >= 0.9) r++;
+        else break;
+      }
+      return r;
+    };
+    if (run(h, rowFrac, 'start') >= Math.max(4, Math.round(h * 0.08))) return true;
+    const side = Math.max(4, Math.round(w * 0.08));
+    if (run(w, colFrac, 'start') >= side || run(w, colFrac, 'end') >= side) return true;
+
+    // Largest solid rectangle (histogram method).
+    const heights = new Array<number>(w).fill(0);
+    let best = { area: 0, width: 0, height: 0, bottom: 0 };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) heights[x] = on(x, y) ? heights[x] + 1 : 0;
+      const stack: number[] = [];
+      for (let x = 0; x <= w; x++) {
+        const cur = x === w ? 0 : heights[x];
+        while (stack.length && heights[stack[stack.length - 1]] >= cur) {
+          const hh = heights[stack.pop()!];
+          const left = stack.length ? stack[stack.length - 1] + 1 : 0;
+          const ww = x - left;
+          if (hh * ww > best.area) best = { area: hh * ww, width: ww, height: hh, bottom: y };
+        }
+        stack.push(x);
+      }
+    }
+    return best.width >= w * 0.62 && best.height >= h * 0.38 && best.bottom < h - 2;
+  } catch {
+    return false;
+  }
+}
