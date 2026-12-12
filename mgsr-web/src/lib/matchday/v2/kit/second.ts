@@ -12,7 +12,7 @@ import { type RenderV2Input, bottomFade, onCanvas } from '../render';
 import { hexToRgb } from './palette';
 import { relightCutout } from './relight';
 import { halftone } from './texture';
-import { boxScale, isCroppedBottom } from './figure';
+import { boxScale, bodyWidth, isCroppedBottom } from './figure';
 
 export type SecondTreatment =
   | { kind: 'photo'; brightness?: number; saturation?: number }
@@ -58,7 +58,7 @@ async function duotone(cut: Buffer, dark: string, light: string): Promise<Buffer
 export async function secondCutout(i: RenderV2Input, height: number, treatment: SecondTreatment, flip = false, opacity = 1, maxW?: number): Promise<Buffer | null> {
   if (!hasSecond(i)) return null;
   const m0 = await sharp(i.layers.hero!).metadata();
-  const h0 = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, height, maxW));
+  const h0 = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, height, maxW, await bodyWidth(i.layers.hero!)));
   let img = await sharp(i.layers.hero!).resize({ height: h0 }).png().toBuffer();
   if (flip) img = await sharp(img).flop().png().toBuffer();
   switch (treatment.kind) {

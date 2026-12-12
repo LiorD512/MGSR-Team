@@ -174,7 +174,9 @@ export async function renderInfernoV3(i: RenderV2Input): Promise<Buffer> {
       `<linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${T.panel}" stop-opacity="0.9"/>` +
       `<stop offset="62%" stop-color="${T.panel}" stop-opacity="0.55"/><stop offset="100%" stop-color="${T.panel}" stop-opacity="0"/></linearGradient>` +
       `<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.8"/></linearGradient></defs>` +
-      `<rect y="1330" width="${V2_W}" height="590" fill="url(#v)"/><rect y="1330" width="760" height="590" fill="url(#p)"/>` +
+      `<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.22" stop-color="#fff" stop-opacity="1"/></linearGradient>` +
+      `<mask id="fm"><rect y="1250" width="${V2_W}" height="670" fill="url(#f)"/></mask>` +
+      `<rect y="1330" width="${V2_W}" height="590" fill="url(#v)"/><rect y="1250" width="760" height="670" fill="url(#p)" mask="url(#fm)"/>` +
       `<rect x="56" y="1352" width="170" height="6" fill="${T.titleB}"/></svg>`
   );
 

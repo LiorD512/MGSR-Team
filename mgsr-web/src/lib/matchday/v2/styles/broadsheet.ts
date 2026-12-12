@@ -8,7 +8,7 @@
  * (the surname + the two clubs) — nothing editorial is invented.
  */
 import sharp from 'sharp';
-import { boxScale, isCroppedBottom } from '../kit/figure';
+import { boxScale, bodyWidth, isCroppedBottom } from '../kit/figure';
 import {
   onCanvas,
   type RenderV2Input,
@@ -102,7 +102,7 @@ export async function renderBroadsheet(i: RenderV2Input): Promise<Buffer> {
     // Work at placed size so the dot pitch is identical across players.
     // Box-fit (max 640 wide, clear of the fixture box) and bottom-anchor.
     const m0 = await sharp(i.layers.cutAction).metadata();
-    const fitH = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, heroH, 640));
+    const fitH = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, heroH, 640, await bodyWidth(i.layers.cutAction)));
     const scaled = await sharp(i.layers.cutAction).resize({ height: fitH }).png().toBuffer();
     const meta = await sharp(scaled).metadata();
     const w = meta.width ?? 1;

@@ -14,7 +14,7 @@ import { loadV2Fonts } from './fonts';
 import type { MatchdayDesignId } from './types';
 import type { MatchdayMatchFacts } from '../types';
 import { stampBrand, type BrandOptions } from './kit/brand';
-import { boxScale, isCroppedBottom } from './kit/figure';
+import { boxScale, bodyWidth, isCroppedBottom } from './kit/figure';
 import { renderGiantType, GIANT_TYPE_BRAND } from './styles/giantType';
 import { renderClubColors, CLUB_COLORS_BRAND } from './styles/clubColors';
 import { renderBroadsheet, BROADSHEET_BRAND } from './styles/broadsheet';
@@ -123,7 +123,7 @@ export async function placeLayer(
   let h = targetH;
   if (opts?.maxW) {
     const m = await sharp(src).metadata();
-    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW));
+    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW, await bodyWidth(src)));
   }
   const s = await scaleH(src, h, opts?.mod);
   let fade = opts?.fade;

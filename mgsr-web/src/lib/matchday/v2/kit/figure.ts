@@ -10,9 +10,37 @@ import sharp from 'sharp';
  * normal full-body photos (identical to the old behaviour), width-limited for
  * wide / waist-up photos.
  */
-export function boxScale(w: number, h: number, targetH: number, maxW?: number): number {
+export function boxScale(w: number, h: number, targetH: number, maxW?: number, bodyW?: number): number {
   const byH = targetH / h;
-  return maxW ? Math.min(byH, maxW / w) : byH;
+  // Width cap applies to the BODY (torso mass), not the bounding box, so
+  // outstretched arms or a ball no longer shrink the whole figure.
+  return maxW ? Math.min(byH, maxW / (bodyW ?? w)) : byH;
+}
+
+/**
+ * Width (in source pixels) of the main body mass: the span holding the middle
+ * 90% of opaque pixels, widened for shoulders. Arms-out poses and balls sit in the
+ * tails and are ignored, but never wider than the bounding box.
+ */
+export async function bodyWidth(buf: Buffer): Promise<number> {
+  const m = await sharp(buf).metadata();
+  const W = m.width ?? 1;
+  const { data, info } = await sharp(buf).ensureAlpha().extractChannel(3).resize({ width: 160 }).raw().toBuffer({ resolveWithObject: true });
+  const col = new Array<number>(info.width).fill(0);
+  let total = 0;
+  for (let y = 0; y < info.height; y++)
+    for (let x = 0; x < info.width; x++) {
+      const a = data[y * info.width + x] > 128 ? 1 : 0;
+      col[x] += a;
+      total += a;
+    }
+  if (!total) return W;
+  let acc = 0, lo = 0, hi = info.width - 1;
+  for (let x = 0; x < info.width; x++) { acc += col[x]; if (acc >= total * 0.07) { lo = x; break; } }
+  acc = 0;
+  for (let x = info.width - 1; x >= 0; x--) { acc += col[x]; if (acc >= total * 0.07) { hi = x; break; } }
+  const span = ((hi - lo + 1) / info.width) * W * 1.3;
+  return Math.max(Math.min(span, W), W * 0.45);
 }
 
 /**

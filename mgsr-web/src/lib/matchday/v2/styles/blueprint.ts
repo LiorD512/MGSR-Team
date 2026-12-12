@@ -10,7 +10,7 @@
  */
 import sharp from 'sharp';
 import { type RenderV2Input, V2_W, V2_H, textLayer, text, onCanvas, bottomFade } from '../render';
-import { boxScale, isCroppedBottom } from '../kit/figure';
+import { boxScale, bodyWidth, isCroppedBottom } from '../kit/figure';
 import { hasSecond, secondSheet } from '../kit/second';
 import { abs, centred, root, sheet, flatten } from '../kit/compose';
 import { grain } from '../kit/texture';
@@ -102,7 +102,7 @@ export async function renderBlueprint(i: RenderV2Input): Promise<Buffer> {
   if (i.layers.cutAction) {
     const two = hasSecond(i);
     const m0 = await sharp(i.layers.cutAction).metadata();
-    const fitH = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, 1180, two ? 600 : 720));
+    const fitH = Math.round((m0.height ?? 1) * boxScale(m0.width ?? 1, m0.height ?? 1, 1180, two ? 600 : 720, await bodyWidth(i.layers.cutAction)));
     const scaled = await sharp(i.layers.cutAction).resize({ height: fitH }).png().toBuffer();
     let fig = await blueprintFigure(scaled, T.duo, T.line);
     const croppedHero = await isCroppedBottom(scaled);
@@ -151,7 +151,7 @@ export async function renderBlueprint(i: RenderV2Input): Promise<Buffer> {
   let viewB: Buffer | null = null;
   if (hasSecond(i)) {
     const m2 = await sharp(i.layers.hero!).metadata();
-    const h2 = Math.round((m2.height ?? 1) * boxScale(m2.width ?? 1, m2.height ?? 1, 820, 380));
+    const h2 = Math.round((m2.height ?? 1) * boxScale(m2.width ?? 1, m2.height ?? 1, 820, 380, await bodyWidth(i.layers.hero!)));
     const s2 = await sharp(i.layers.hero!).resize({ height: h2 }).flop().png().toBuffer();
     const f2 = await blueprintFigure(s2, T.duo, T.line);
     let f2o = await sharp(f2).ensureAlpha().linear([1, 1, 1, 0.6], [0, 0, 0, 0]).png().toBuffer();
