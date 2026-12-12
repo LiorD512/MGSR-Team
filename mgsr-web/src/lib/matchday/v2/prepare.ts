@@ -14,6 +14,7 @@
 import sharp from 'sharp';
 import { cutoutPlayer, swapKit, CHROMA_KEY, summarizeDiag, type GenDiag } from './gemini';
 import { cutoutKey, getCachedCutout, putCachedCutout } from './cache';
+import { cleanCutout } from './kit/figure';
 
 export interface PreparedLayers {
   cutAction: Buffer | null; // transparent PNG (null if cutout failed)
@@ -116,7 +117,8 @@ async function keyOutMagenta(buf: Buffer): Promise<Buffer | null> {
   // magenta-tinted edge pixels is cut away entirely.
   const out = await sharp(data, { raw: { width, height, channels: ch } }).png().toBuffer();
   const eroded = await erodeAlpha(out);
-  return sharp(eroded).trim({ threshold: 1 }).png().toBuffer();
+  const cleaned = await cleanCutout(eroded);
+  return sharp(cleaned).trim({ threshold: 1 }).png().toBuffer();
 }
 
 /** Greyscale a transparent cutout while preserving its alpha, for the backdrop. */
@@ -150,7 +152,7 @@ export async function asTransparentCutout(buf: Buffer): Promise<Buffer | null> {
     // A real cutout has a large see-through area; a photo with a stray alpha
     // channel does not.
     if (total === 0 || clear / total < 0.12) return null;
-    return await sharp(buf).ensureAlpha().trim({ threshold: 1 }).png().toBuffer();
+    return await sharp(await cleanCutout(buf)).ensureAlpha().trim({ threshold: 1 }).png().toBuffer();
   } catch {
     return null;
   }

@@ -67,3 +67,82 @@ export async function isCroppedBottom(buf: Buffer): Promise<boolean> {
   }
   return opaque / (rows * info.width) > 0.32 && longest / info.width > 0.3;
 }
+
+/**
+ * Remove debris from a transparent cutout: stray specks and rectangular
+ * background leftovers that survived the chroma key. The main body (largest
+ * connected region) is always kept, plus any other region that looks like a
+ * real part of the player (a ball or boot: sizeable and not box-shaped).
+ * Never throws; returns the input untouched on any problem or when nothing
+ * needs removing.
+ */
+export async function cleanCutout(buf: Buffer): Promise<Buffer> {
+  try {
+    const meta = await sharp(buf).metadata();
+    const W = meta.width ?? 0;
+    const H = meta.height ?? 0;
+    if (!W || !H) return buf;
+    const gw = 200;
+    const gh = Math.max(1, Math.round((H / W) * gw));
+    const { data } = await sharp(buf).ensureAlpha().extractChannel(3).resize(gw, gh, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+    const label = new Int32Array(gw * gh).fill(0);
+    const comps: { area: number; x0: number; y0: number; x1: number; y1: number }[] = [{ area: 0, x0: 0, y0: 0, x1: 0, y1: 0 }];
+    const stack: number[] = [];
+    for (let s = 0; s < gw * gh; s++) {
+      if (data[s] <= 40 || label[s]) continue;
+      const id = comps.length;
+      const c = { area: 0, x0: gw, y0: gh, x1: 0, y1: 0 };
+      comps.push(c);
+      stack.push(s);
+      label[s] = id;
+      while (stack.length) {
+        const p = stack.pop()!;
+        const x = p % gw, y = (p / gw) | 0;
+        c.area++;
+        if (x < c.x0) c.x0 = x;
+        if (x > c.x1) c.x1 = x;
+        if (y < c.y0) c.y0 = y;
+        if (y > c.y1) c.y1 = y;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+            const q = ny * gw + nx;
+            if (data[q] > 40 && !label[q]) { label[q] = id; stack.push(q); }
+          }
+      }
+    }
+    if (comps.length <= 2) return buf;
+    let main = 1;
+    for (let k = 2; k < comps.length; k++) if (comps[k].area > comps[main].area) main = k;
+    const keep = new Uint8Array(comps.length);
+    keep[main] = 1;
+    for (let k = 1; k < comps.length; k++) {
+      if (k === main) continue;
+      const c = comps[k];
+      const rel = c.area / comps[main].area;
+      const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+      const fill = c.area / (bw * bh);
+      const boxy = fill > 0.9 && bw > 6 && bh > 6;
+      if (rel >= 0.012 && !boxy) keep[k] = 1;
+    }
+    if (keep.every((v, k) => k === 0 || v === 1)) return buf;
+    // Mask at grid resolution, grown by one cell so kept regions keep soft edges.
+    const mask = Buffer.alloc(gw * gh * 4, 255);
+    for (let y = 0; y < gh; y++)
+      for (let x = 0; x < gw; x++) {
+        let on = 0;
+        for (let dy = -1; dy <= 1 && !on; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+            if (keep[label[ny * gw + nx]]) { on = 1; break; }
+          }
+        mask[(y * gw + x) * 4 + 3] = on ? 255 : 0;
+      }
+    const big = await sharp(mask, { raw: { width: gw, height: gh, channels: 4 } }).resize(W, H, { kernel: 'nearest' }).png().toBuffer();
+    return await sharp(buf).ensureAlpha().composite([{ input: big, blend: 'dest-in' }]).png().toBuffer();
+  } catch {
+    return buf;
+  }
+}

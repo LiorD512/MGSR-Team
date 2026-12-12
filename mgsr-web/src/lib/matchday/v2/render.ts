@@ -121,9 +121,12 @@ export async function placeLayer(
   let src = buf;
   if (opts?.flip) src = await sharp(buf).flop().png().toBuffer(); // mirror horizontally
   let h = targetH;
+  let bodyFrac = 1; // body width as a fraction of the cutout width
   if (opts?.maxW) {
     const m = await sharp(src).metadata();
-    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW, await bodyWidth(src)));
+    const bw = await bodyWidth(src);
+    bodyFrac = bw / (m.width ?? 1);
+    h = Math.round((m.height ?? 1) * boxScale(m.width ?? 1, m.height ?? 1, targetH, opts.maxW, bw));
   }
   const s = await scaleH(src, h, opts?.mod);
   let fade = opts?.fade;
@@ -138,6 +141,11 @@ export async function placeLayer(
   }
   const body = fade ? await bottomFade(s.buf, fadeStart) : s.buf;
   const pos = position(s.w, s.h);
+  // Keep the torso on the canvas: only arms / a ball may bleed off an edge.
+  if (opts?.maxW) {
+    const allow = Math.max(0, (s.w - s.w * bodyFrac) / 2);
+    pos.left = Math.max(-allow + 8, Math.min(V2_W - s.w + allow - 8, pos.left));
+  }
   return onCanvas(body, s.w, s.h, pos.left, cropped ? pos.top : pos.top + (targetH - s.h));
 }
 
