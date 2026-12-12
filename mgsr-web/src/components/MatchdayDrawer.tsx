@@ -213,7 +213,7 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
     }, 2200);
 
     try {
-      const res = await fetch('/api/matchday/generate-v2', {
+      const res = await fetch('/api/matchday/generate-v2?stream=1', {
         method: 'POST',
         headers: await apiHeaders(),
         body: JSON.stringify({
@@ -233,10 +233,43 @@ export default function MatchdayDrawer({ seed, onClose }: Props) {
           remix: remixOverride ?? remix,
         }),
       });
-      const data = (await res.json()) as MatchdayV2Result & { error?: string };
+      let data: (MatchdayV2Result & { error?: string }) | null = null;
+      let failure: string | null = null;
+      if ((res.headers.get('content-type') ?? '').includes('ndjson') && res.body) {
+        // Real progress from the server: one JSON event per line.
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        const handle = (line: string) => {
+          if (!line.trim()) return;
+          const ev = JSON.parse(line) as { type: string; index?: number; data?: MatchdayV2Result; error?: string };
+          if (ev.type === 'stage' && typeof ev.index === 'number') {
+            clearTimer(); // server progress replaces the fallback timer
+            setActiveStep(Math.min(ev.index, PROGRESS_STEPS.length - 1));
+          } else if (ev.type === 'result' && ev.data) data = ev.data;
+          else if (ev.type === 'error') failure = ev.error || t('matchday_error_generic');
+        };
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          let nl: number;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            handle(buf.slice(0, nl));
+            buf = buf.slice(nl + 1);
+          }
+        }
+        handle(buf);
+        if (!data && !failure) failure = t('matchday_error_generic');
+      } else {
+        // Plain JSON (an auth / rate-limit rejection, or an older server).
+        const json = (await res.json()) as MatchdayV2Result & { error?: string };
+        if (!res.ok) failure = json.error || t('matchday_error_generic');
+        else data = json;
+      }
       clearTimer();
-      if (!res.ok) {
-        setError(data.error || t('matchday_error_generic'));
+      if (failure || !data) {
+        setError(failure || t('matchday_error_generic'));
         setPhase('error');
         return;
       }

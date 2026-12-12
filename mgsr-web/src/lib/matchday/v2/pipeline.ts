@@ -118,8 +118,22 @@ export async function resolveCrests(facts: MatchdayMatchFacts): Promise<{ homeCr
 
 export { GRAPHIC_STYLES, fetchBytes };
 
-export async function generateMatchdayV2(input: MatchdayV2Input): Promise<MatchdayV2Result> {
+/**
+ * Progress stages, in the order the drawer lists them:
+ * 0 fixture · 1 prepare the player (download + cutout) · 2 kit & second pose · 3 scene + render · 4 quality checks.
+ */
+export type MatchdayStage = 0 | 1 | 2 | 3 | 4;
+
+export async function generateMatchdayV2(input: MatchdayV2Input, onStage?: (stage: MatchdayStage) => void): Promise<MatchdayV2Result> {
   const generationId = randomUUID();
+  const stage = (n: MatchdayStage) => {
+    try {
+      onStage?.(n);
+    } catch {
+      /* progress is best-effort and must never break a generation */
+    }
+  };
+  stage(0);
 
   const facts = buildFacts(input);
   const playerBytes = await requirePlayerBytes(input);
@@ -141,6 +155,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     input.design === 'inferno' ||
     input.design === 'frost' ||
     input.design === 'electric';
+  stage(1);
   const layers = await prepareLayers({
     playerPhoto: playerBytes,
     playerPhoto2: player2Bytes,
@@ -158,6 +173,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     );
   }
 
+  stage(2);
   // ── Stage 4: crests (hi-res, cached) ──
   const { homeCrest, awayCrest } = await resolveCrests(facts);
 
@@ -170,6 +186,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
   // thick smoke, graded to the style palette. The player, crests and text are
   // composited ON TOP afterwards, so the face is never generated. Falls back to
   // the deterministic stadium/gradient background when Gemini is unavailable.
+  stage(3);
   const variant = designVariant(input.design, input.remix);
   const scenePalette =
     CINEMATIC_SCENE_WORDS[input.design]?.[variant.index] ?? SCENE_PALETTES[input.design] ?? 'cinematic steel blue';
@@ -198,6 +215,7 @@ export async function generateMatchdayV2(input: MatchdayV2Input): Promise<Matchd
     sky,
   });
 
+  stage(4);
   // Design memory (reuse existing record shape).
   // Best-effort log. The Firestore client SDK retries a failing write FOREVER
   // (bad rules / offline / wrong project), which used to hang the whole request,

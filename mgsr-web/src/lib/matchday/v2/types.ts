@@ -37,7 +37,9 @@ export type MatchdayDesignId =
   | 'neon'
   | 'retro'
   | 'sticker'
-  | 'halo';
+  | 'halo'
+  | 'faceoff'
+  | 'ledboard';
 
 export type MatchdayFamily = 'graphic' | 'cinematic' | 'legacy';
 
@@ -73,6 +75,8 @@ export const MATCHDAY_DESIGNS: MatchdayDesign[] = [
   { id: 'retro', family: 'graphic', name: 'Retro 70s', blurb: 'Vintage sports-night poster: sunburst, rainbow rings, chunky extruded title.', variants: ['Sunset', 'Mint', 'Mono'] },
   { id: 'sticker', family: 'graphic', name: 'Sticker', blurb: 'Die-cut sticker pack: white-outlined player, tilted label stickers, playful pattern.', variants: ['Sunshine', 'Bubblegum', 'Mint'] },
   { id: 'halo', family: 'graphic', name: 'Halo', blurb: 'Minimal and premium: one big circle, thin rings, the player breaking out.', variants: ['Club colour', 'Paper', 'Night'] },
+  { id: 'faceoff', family: 'graphic', name: 'Face-off', blurb: 'Head-to-head split in both clubs’ colours. Built for two photos, great with one.', variants: ['Slash', 'Steep', 'Mono'] },
+  { id: 'ledboard', family: 'graphic', name: 'LED Board', blurb: 'The poster as a stadium LED wall: lit pixel dots, bloom, amber or red.', variants: ['Full colour', 'Amber', 'Red alert'] },
   // ── Cinematic styles: AI-painted stadium scene behind the real cutout ──
   { id: 'inferno', family: 'cinematic', name: 'Inferno', blurb: 'Fire: low-angle hero, stacked MATCH/DAY, embers & heat streaks.', variants: ['Ember', 'Crimson', 'Blue flame'] },
   { id: 'frost', family: 'cinematic', name: 'Frost', blurb: 'Ice: frosted-glass fixture panel, HUD rings, drifting snow.', variants: ['Ice', 'Arctic', 'Aurora'] },

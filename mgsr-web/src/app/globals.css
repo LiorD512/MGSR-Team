@@ -5610,7 +5610,7 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .md2-genbar span{display:block;height:100%;background:var(--gold);transition:width 1.6s ease}
 .md2-genhint{font:400 12px/1.5 var(--body);color:var(--muted);margin:10px 0 0}
 /* Deliver: poster sized to the screen so it is big but never off-screen */
-.md2-result{grid-template-columns:minmax(300px,calc((100vh - 230px) * 9 / 16)) 1fr}
+.md2-result{grid-template-columns:minmax(280px,calc((100vh - 290px) * 9 / 16)) 1fr}
 .md2-result .md2-canvas{width:100%}
 @media(max-width:720px){
   .md2-topbar{padding:14px 18px}
@@ -5638,6 +5638,29 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .md2-result{grid-template-columns:1fr;gap:20px}
   .md2-result .md2-canvas{width:min(100%,calc(62vh * 9 / 16));margin:0 auto}
   .md2-btn{min-height:56px}
+}
+/* The dashboard resets `.brit-room button` (specificity 0,1,1) which beats the single-class
+   drawer buttons (0,1,0): the main CTA rendered as plain text and chips/tabs lost their borders.
+   `button.md2-*` (0,1,1) comes later, so it wins; the stateful two-class rules still win over it. */
+button.md2-lead{background:var(--ink);color:var(--paper);border:1px solid var(--ink);font:500 11px/1 var(--mono)}
+button.md2-chip{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:500 12px/1 var(--body)}
+button.md2-cat{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:600 13px/1 var(--display)}
+button.md2-btn{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:600 14px/1.2 var(--body)}
+button.md2-sc{background:var(--paper)}
+button.md2-text{color:var(--muted);font:500 11px/1 var(--mono)}
+button.md2-text.g{color:var(--gold)}
+@media(min-width:721px){.md2-cats{flex-wrap:wrap;overflow:visible}}
+/* v4 fixes found in a real browser: grid items must be allowed to shrink, or the horizontally
+   scrolling category tabs stretch the whole page wider than the phone. */
+.md2-shell{grid-template-columns:230px minmax(0,1fr)}
+.md2-main{min-width:0}
+@media(max-width:720px){
+  .md2-shell{grid-template-columns:minmax(0,1fr)}
+  .md2-spot-img .tag{font-size:7px;padding:3px 5px;top:6px;left:6px;letter-spacing:.08em}
+  .md2-result .md2-canvas{width:min(100%,calc(50vh * 9 / 16))}
+  /* Download stays reachable while the poster is on screen */
+  .md2-deliver .md2-btn.primary{position:fixed;left:18px;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;z-index:25;box-shadow:0 0 0 14px var(--paper),0 -1px 0 14px var(--line)}
+  .md2-deliver .md2-btns{padding-bottom:0}
 }
 /* ══ Global player search overlay (dashboard header) ═════════════════════════ */
 .brit-gsearch-overlay {

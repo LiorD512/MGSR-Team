@@ -34,6 +34,8 @@ import { renderNeon, NEON_BRAND } from './styles/neon';
 import { renderRetro, RETRO_BRAND } from './styles/retro';
 import { renderSticker, STICKER_BRAND } from './styles/sticker';
 import { renderHalo, HALO_BRAND } from './styles/halo';
+import { renderFaceoff, FACEOFF_BRAND } from './styles/faceoff';
+import { renderLedBoard, LED_BRAND } from './styles/ledboard';
 import { renderTicket, TICKET_BRAND } from './styles/ticket';
 import { renderCard, CARD_BRAND } from './styles/card';
 
@@ -1058,6 +1060,14 @@ export async function renderV2(input: RenderV2Input): Promise<{ bytes: Buffer; w
     case 'halo':
       bytes = await renderHalo(input);
       brand = HALO_BRAND;
+      break;
+    case 'faceoff':
+      bytes = await renderFaceoff(input);
+      brand = FACEOFF_BRAND;
+      break;
+    case 'ledboard':
+      bytes = await renderLedBoard(input);
+      brand = LED_BRAND;
       break;
     default:
       bytes = await renderMidnight(input);
