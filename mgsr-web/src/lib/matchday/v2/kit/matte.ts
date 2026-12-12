@@ -27,14 +27,24 @@ export function cutoutMode(): CutoutMode {
 }
 
 type Segmenter = (img: unknown) => Promise<unknown>;
+
+/**
+ * Loaded at RUN time on purpose (webpackIgnore): the package is optional. If it is not
+ * installed (e.g. `npm install` was not run yet) the build still compiles, this throws
+ * at call time, and the caller falls back to the Gemini cutout.
+ */
+const TF_MODULE = '@huggingface/transformers';
+async function loadTf(): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return import(/* webpackIgnore: true */ TF_MODULE);
+}
 let segmenter: Promise<Segmenter> | null = null;
 
 async function getSegmenter(): Promise<Segmenter> {
   if (!segmenter) {
     segmenter = (async () => {
-      const tf = await import('@huggingface/transformers');
+      const tf = await loadTf();
       tf.env.cacheDir = process.env.TRANSFORMERS_CACHE || path.join(os.tmpdir(), 'mgsr-hf-cache');
-      const pipe = await (tf.pipeline as unknown as (task: string, model: string, opts: unknown) => Promise<Segmenter>)('background-removal', 'Xenova/modnet', { dtype: 'fp32' });
+      const pipe = (await tf.pipeline('background-removal', 'Xenova/modnet', { dtype: 'fp32' })) as Segmenter;
       return pipe;
     })();
     segmenter.catch(() => {
@@ -54,7 +64,7 @@ export async function matteCutout(photo: Buffer): Promise<Buffer | null> {
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
-    const tf = await import('@huggingface/transformers');
+    const tf = await loadTf();
     const seg = await getSegmenter();
     const input = new tf.RawImage(new Uint8ClampedArray(data), info.width, info.height, 3);
     const out = (await seg(input)) as unknown;
