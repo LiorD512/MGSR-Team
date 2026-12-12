@@ -183,4 +183,16 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
          AND (market_value_eur IS NULL OR market_value_eur < 50000) AND COALESCE(identity_checks, '') NOT LIKE '%"k":"human"%'`,
     ],
   },
+  {
+    // pipeline health: Google rate-limit (429) back-offs were counted as source failures and marked ~200 news / club searches BROKEN.
+    // They are restored (spread over 9 hours so they do not come back as one burst); news searches are read every 6 h instead of every 3 h.
+    id: 9,
+    name: 'restore_rate_limited_sources',
+    sql: [
+      `UPDATE sources SET base_interval_min = 360 WHERE id LIKE 'gn-%' AND base_interval_min < 360`,
+      `UPDATE sources SET status = 'APPROVED', consecutive_failures = 0, status_reason = 'restored: the failures were rate limits (429 / back-off), not the source', status_changed_at = CAST(strftime('%s','now') AS INTEGER) * 1000,
+         next_scan_at = CAST(strftime('%s','now') AS INTEGER) * 1000 + (abs(random()) % 32400000), last_error = NULL
+       WHERE status = 'BROKEN' AND status_changed_by = 'system' AND (host = 'news.google.com' OR last_error LIKE '%back-off%' OR last_error LIKE '%429%' OR status_reason LIKE '%back-off%' OR status_reason LIKE '%429%')`,
+    ],
+  },
 ];

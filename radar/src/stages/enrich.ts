@@ -1,5 +1,5 @@
 import type { Db } from '../db.js';
-import { all, run } from '../db.js';
+import { all, one, run } from '../db.js';
 import type { RadarConfig } from '../config.js';
 import type { Http } from '../http.js';
 import { cleanText } from '../feeds.js';
@@ -60,8 +60,10 @@ export async function readBodies(db: Db, cfg: RadarConfig, http: Http, deadline:
     WHERE state = 'COLLECTED' AND triage = 1 AND body_read = 0 ORDER BY priority DESC, published_at DESC LIMIT ?`, [cfg.pipeline.maxBodyReads]);
   st.candidates = rows.length;
   let gnStreak = 0;
+  const gnBlocked = await one<{ blocked_until: number }>(db, `SELECT blocked_until FROM host_state WHERE host = 'news.google.com'`);
+  if (gnBlocked && gnBlocked.blocked_until > now()) gnStreak = 99; // news.google.com is in back-off: only direct links are read this run
   // 6 at a time: different publishers run in parallel, Http keeps one request per host every few seconds
-  const one = async (r: { id: string; link: string; publisher_url: string | null }) => {
+  const readOne = async (r: { id: string; link: string; publisher_url: string | null }) => {
     if (Date.now() > deadline) return;
     let url = r.publisher_url || r.link;
     try {
@@ -85,6 +87,6 @@ export async function readBodies(db: Db, cfg: RadarConfig, http: Http, deadline:
       if (st.failed <= 5) log.warn('body read failed', { host: hostOf(url), msg: (e as Error).message });
     }
   };
-  for (let i = 0; i < rows.length; i += 6) { if (Date.now() > deadline) break; await Promise.all(rows.slice(i, i + 6).map(one)); }
+  for (let i = 0; i < rows.length; i += 6) { if (Date.now() > deadline) break; await Promise.all(rows.slice(i, i + 6).map(readOne)); }
   return st;
 }

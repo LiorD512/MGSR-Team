@@ -63,8 +63,8 @@ export class Http {
 
   private async raw(url: string, o: { timeoutMs?: number; headers?: Record<string, string>; trackBlocks?: boolean }, host: string, skipRobots = false): Promise<HttpResult> {
     if (!skipRobots && (await this.isBlocked(host))) throw new Error(`host ${host} is in back-off`);
-    // the news-search host serves only small RSS answers: 2.5 s between requests is still gentle; every other host keeps perHostDelayMs
-    await this.slot(host, host === 'news.google.com' ? Math.min(2500, this.cfg.http.perHostDelayMs) : this.cfg.http.perHostDelayMs);
+    // the news-search host serves only small RSS answers: 3.5 s between requests plus a per-run cap (collect.ts) keeps it under Google's limit; every other host keeps perHostDelayMs
+    await this.slot(host, host === 'news.google.com' ? Math.min(3500, this.cfg.http.perHostDelayMs) : this.cfg.http.perHostDelayMs);
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), o.timeoutMs ?? this.cfg.http.timeoutMs);
     try {

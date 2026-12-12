@@ -1,7 +1,8 @@
 import type { Db } from '../db.js';
 import { all, run } from '../db.js';
 import type { RadarConfig } from '../config.js';
-import { hostOf, log, sleep } from '../util.js';
+import { hostOf, log, now, sleep } from '../util.js';
+import { one } from '../db.js';
 
 /**
  * Original sources: most items arrive as news.google.com/rss/articles/<id> redirect links (news-search feeds).
@@ -19,6 +20,8 @@ export async function resolveLinks(db: Db, cfg: RadarConfig, deadline: number): 
   const rows = await all<{ id: string; url: string; outlet: string | null }>(db, `SELECT id, url, outlet FROM reports WHERE publisher_url IS NULL AND url LIKE 'https://news.google.com/%' AND link_attempts < 3
       AND (final = 1 OR player_id IS NOT NULL) ORDER BY published_at DESC LIMIT ?`, [cfg.identify.maxLinkResolvesPerRun]);
   let streak = 0;
+  const blocked = await one<{ blocked_until: number }>(db, `SELECT blocked_until FROM host_state WHERE host = 'news.google.com'`);
+  if (blocked && blocked.blocked_until > now()) { log.warn('google news links: host in back-off - resolved on the next run'); return st; }
   for (const r of rows) {
     if (Date.now() > deadline || streak >= 5) break;
     const u = await googleNewsTarget(r.url).catch(() => null);
