@@ -29,6 +29,7 @@ import { formatMarketValue } from '@/lib/releases';
 import type { NoteModel } from '@/lib/noteParser';
 import BritRail from '@/components/BritRail';
 import PlayerNetworkPanel from '@/components/PlayerNetworkPanel';
+import WindowFocusButton from '@/components/WindowFocusButton';
 import { getCountryDisplayName } from '@/lib/countryTranslations';
 
 interface MergedPlayer {
@@ -332,6 +333,26 @@ export default function MenPlayerProfile(props: MenPlayerProfileProps) {
               </a>
             </>
           )}
+          <WindowFocusButton
+            className="bp-toolbtn"
+            player={{
+              id: player.id,
+              fullName: merged.fullName ?? player.fullName,
+              profileImage: merged.profileImage,
+              positions: merged.positions,
+              marketValue: merged.marketValue,
+              currentClub: merged.currentClub,
+              age: merged.age,
+              contractExpired: merged.contractExpired,
+              tmProfile: merged.tmProfile ?? player.tmProfile,
+              haveMandate: player.haveMandate,
+              interestedInIsrael: player.interestedInIsrael,
+              agentInChargeId: player.agentInChargeId,
+              agentInChargeName: player.agentInChargeName,
+              salaryRange: player.salaryRange,
+              transferFee: player.transferFee,
+            }}
+          />
           <button className="bp-toolbtn primary" onClick={onShare} disabled={sharing}>
             {sharing ? '…' : `↗ ${t('player_info_share')}`}
           </button>

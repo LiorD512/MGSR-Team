@@ -7,7 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePlatform } from '@/contexts/PlatformContext';
 import { db } from '@/lib/firebase';
 import { getAllAccounts, getCurrentAccountForShortlist, type AccountForShortlist } from '@/lib/accounts';
-import { WINDOW_FOCUS_COLLECTION, getSelectableWindows, type Actor, type WindowFocusEntry } from '@/lib/windowFocus';
+import { WINDOW_FOCUS_COLLECTION, getSelectableWindows, normalizeEntry, type Actor, type WindowFocusEntry } from '@/lib/windowFocus';
+import { useFocusIntel } from '@/lib/windowFocusHooks';
 import MenWindowFocus, { type WFPlayer } from '@/components/MenWindowFocus';
 import BritLoader from '@/components/BritLoader';
 
@@ -54,10 +55,12 @@ export default function WindowFocusPage() {
     setEntriesLoading(true);
     const q = query(collection(db, WINDOW_FOCUS_COLLECTION), where('windowId', '==', windowId));
     return onSnapshot(q, (snap) => {
-      setEntries(snap.docs.map((d) => ({ ...(d.data() as Omit<WindowFocusEntry, 'id'>), id: d.id })));
+      setEntries(snap.docs.map((d) => normalizeEntry(d.id, d.data())));
       setEntriesLoading(false);
     }, () => setEntriesLoading(false));
   }, [user, windowId]);
+
+  const intel = useFocusIntel(!!user);
 
   const actor: Actor = useMemo(() => ({ id: me?.id, name: me?.name || user?.email || 'Unknown' }), [me, user]);
 
@@ -72,6 +75,7 @@ export default function WindowFocusPage() {
       players={players}
       accounts={accounts}
       actor={actor}
+      intel={intel}
       loading={playersLoading || entriesLoading}
     />
   );
