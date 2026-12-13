@@ -108,7 +108,7 @@ export default function MenWindowFocus({ windows, windowId, setWindowId, entries
 
   const flash = (m: string) => {
     setToast(m);
-    window.setTimeout(() => setToast(''), 2400);
+    window.setTimeout(() => setToast(""), 4200);
   };
   const run = async (fn: () => Promise<void>, okMsg?: string) => {
     if (busy) return;
@@ -118,7 +118,8 @@ export default function MenWindowFocus({ windows, windowId, setWindowId, entries
       if (okMsg) flash(okMsg);
     } catch (e) {
       console.error('[WindowFocus]', e);
-      flash(t('wf_error'));
+      const code = (e as { code?: string })?.code;
+      flash(code === 'permission-denied' ? t('wf_error_permission') : `${t('wf_error')}${code ? ` (${code})` : ''}`);
     } finally {
       setBusy(false);
     }
@@ -270,7 +271,7 @@ export default function MenWindowFocus({ windows, windowId, setWindowId, entries
               </div>
               <div className="brit-signal">
                 <label>{t('wf_slots')}</label>
-                <strong>{rows.length} / {MAX_FOCUS_SLOTS}</strong>
+                <strong dir="ltr">{rows.length} / {MAX_FOCUS_SLOTS}</strong>
                 <div className="wf-slotbar">{Array.from({ length: MAX_FOCUS_SLOTS }, (_, i) => <i key={i} className={i < rows.length ? 'f' : ''} />)}</div>
               </div>
               <div className="brit-signal">
@@ -360,7 +361,7 @@ export default function MenWindowFocus({ windows, windowId, setWindowId, entries
             <p>{[p?.age && `${p.age}`, p?.currentClub?.clubName].filter(Boolean).join(' · ')}</p>
             <p style={{ marginTop: 3 }}>{t('wf_owner')} · {ownerLabel(e.ownerName)}</p>
           </div>
-          <div className="wf-score"><b>{r.score}</b><small>{t('wf_readiness')}</small></div>
+          <div className="wf-score"><b className={r.score >= 70 ? 'hi' : r.score < 40 ? 'lo' : ''}>{r.score}</b><small>{t('wf_readiness')}</small></div>
         </button>
         <div className="wf-facts">
           <div><label>{t('wf_value')}</label><b>{p?.marketValue || '—'}</b></div>
@@ -573,7 +574,7 @@ function AddModal({ c }: { c: Ctx }) {
         const m = contractMonthsOf(p.contractExpired);
         const why: FocusReason[] = [];
         const hints: string[] = [];
-        if (m != null && m <= 6) { why.push('contract'); hints.push(m <= 0 ? t('wf_sugg_free') : t('wf_sugg_contract').replace('{n}', String(m))); }
+        if (m != null && m <= 6) { why.push('contract'); hints.push(m <= 0 ? t('wf_sugg_free') : m === 1 ? t('wf_sugg_contract_1') : t('wf_sugg_contract').replace('{n}', String(m))); }
         if (!p.haveMandate) { why.push('mandate'); hints.push(t('wf_sugg_mandate')); }
         if (p.interestedInIsrael) { why.push('open_israel'); hints.push(t('wf_sugg_israel')); }
         return { p, m, why, hints, rank: (m != null && m <= 6 ? 0 : 1) + (why.length ? 0 : 5) };
