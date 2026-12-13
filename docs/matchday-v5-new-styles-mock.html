@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Matchday v5 — 9 New Style Mocks</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #15161a;
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: #eee;
+    padding: 40px 24px 80px;
+  }
+  h1 { text-align: center; font-size: 28px; margin-bottom: 6px; }
+  p.sub { text-align: center; color: #999; margin-bottom: 40px; font-size: 14px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 36px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .card-wrap { display: flex; flex-direction: column; align-items: center; }
+  .poster {
+    width: 320px;
+    height: 569px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  }
+  .label { margin-top: 14px; text-align: center; }
+  .label .name { font-weight: 700; font-size: 16px; }
+  .label .blurb { font-size: 12.5px; color: #9a9a9a; margin-top: 4px; max-width: 320px; line-height: 1.4; }
+
+  /* Shared player silhouette placeholder used across mocks */
+  .fig {
+    position: absolute;
+    left: 50%;
+    bottom: 230px;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 300px;
+  }
+  .fig svg { width: 100%; height: 100%; }
+
+  /* ============ 1. RECEIPT ============ */
+  .receipt {
+    background: #f2ecd8;
+    color: #1a1a1a;
+    font-family: 'Courier New', monospace;
+  }
+  .receipt .zig-top, .receipt .zig-bot {
+    position: absolute; left: 0; width: 100%; height: 14px;
+    background: repeating-linear-gradient(135deg, #15161a 0 7px, transparent 7px 14px);
+  }
+  .receipt .zig-top { top: 0; }
+  .receipt .zig-bot { bottom: 0; transform: scaleY(-1); }
+  .receipt .head { text-align: center; padding: 30px 20px 6px; letter-spacing: 3px; font-size: 13px; }
+  .receipt .head .store { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+  .receipt .divider { border-top: 1px dashed #1a1a1a; margin: 10px 18px; }
+  .receipt .fig-zone { position: relative; height: 210px; margin-top: 4px; filter: contrast(1.4) grayscale(1); }
+  .receipt .fig-zone svg { filter: url(#dotmatrix); }
+  .receipt .lines { padding: 10px 20px 0; font-size: 11.5px; line-height: 2; }
+  .receipt .lines .row { display: flex; justify-content: space-between; }
+  .receipt .total { font-size: 15px; font-weight: 700; border-top: 1px dashed #1a1a1a; margin-top: 8px; padding-top: 8px; }
+  .receipt .barcode { height: 36px; margin: 16px 24px 0; background: repeating-linear-gradient(90deg, #1a1a1a 0 2px, transparent 2px 5px, #1a1a1a 5px 6px, transparent 6px 9px); }
+  .receipt .barcode-num { text-align: center; font-size: 10px; letter-spacing: 4px; margin-top: 4px; }
+
+  /* ============ 2. CASE FILE ============ */
+  .casefile { background: #e7e0cb; color: #1c1a14; font-family: 'Georgia', serif; }
+  .casefile .paper-tex { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 10%, rgba(0,0,0,0.08), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(0,0,0,0.1), transparent 60%); }
+  .casefile .stamp {
+    position: absolute; top: 46px; right: 30px; width: 130px; height: 130px;
+    border: 5px solid #a3221b; border-radius: 50%; color: #a3221b;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    transform: rotate(-18deg); font-weight: 800; font-size: 17px; letter-spacing: 2px;
+    opacity: 0.85; font-family: Impact, sans-serif;
+  }
+  .casefile .case-no { position: absolute; top: 24px; left: 26px; font-size: 11px; letter-spacing: 2px; color: #555; }
+  .casefile .photo-clip {
+    position: absolute; left: 50%; top: 190px; transform: translateX(-50%);
+    width: 210px; height: 260px; background: #cfcabb; filter: grayscale(1) contrast(1.15);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  }
+  .casefile .paperclip {
+    position: absolute; left: 50%; top: 178px; transform: translateX(60px) rotate(8deg);
+    width: 26px; height: 58px; border: 4px solid #8a8a8a; border-radius: 14px; background: transparent;
+  }
+  .casefile .redact { height: 15px; background: #1c1a14; margin: 6px 0; border-radius: 1px; }
+  .casefile .field { font-size: 12px; letter-spacing: 0.5px; margin-top: 10px; }
+  .casefile .field b { letter-spacing: 1px; }
+  .casefile .doc { position: absolute; left: 24px; right: 24px; bottom: 26px; padding-top: 10px; border-top: 2px solid #1c1a14; }
+
+  /* ============ 3. PACK PULL ============ */
+  .packpull { background: radial-gradient(ellipse at 50% 35%, #2a0a42 0%, #0b0518 70%); color: #fff; }
+  .packpull .rays { position: absolute; inset: 0; background: conic-gradient(from 0deg, rgba(255,210,90,0.0) 0deg, rgba(255,210,90,0.35) 8deg, rgba(255,210,90,0.0) 16deg, rgba(255,210,90,0.0) 40deg, rgba(255,210,90,0.3) 48deg, rgba(255,210,90,0) 56deg, rgba(255,210,90,0) 90deg, rgba(255,210,90,0.3) 98deg, rgba(255,210,90,0) 106deg, rgba(255,210,90,0) 140deg, rgba(255,210,90,0.3) 148deg, rgba(255,210,90,0) 156deg); mix-blend-mode: screen; opacity: 0.8; }
+  .packpull .foil {
+    position: absolute; top: -40px; left: -60px; width: 220px; height: 420px;
+    background: linear-gradient(135deg, #ffd24a, #ff7ad1 35%, #7ad1ff 60%, #ffd24a 85%);
+    clip-path: polygon(0 0, 100% 0, 60% 100%, 0% 65%);
+    opacity: 0.92; box-shadow: 10px 10px 30px rgba(0,0,0,0.4);
+  }
+  .packpull .rare {
+    position: absolute; top: 30px; right: 22px; background: linear-gradient(135deg,#ffe27a,#ffb020);
+    color: #3a1d00; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 20px;
+    letter-spacing: 1px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); transform: rotate(6deg);
+  }
+  .packpull .brand { text-align: center; padding-top: 26px; font-weight: 800; font-size: 13px; letter-spacing: 6px; color: #ffd24a; text-shadow: 0 0 12px rgba(255,210,74,0.7); }
+  .packpull .stars { text-align: center; color: #ffd24a; letter-spacing: 4px; font-size: 16px; margin-top: 4px; }
+  .packpull .fig-zone { position: relative; height: 290px; margin-top: 18px; filter: drop-shadow(0 0 24px rgba(180,120,255,0.65)); }
+  .packpull .name-plate { position: absolute; bottom: 60px; left: 0; right: 0; text-align: center; }
+  .packpull .name-plate .nm { font-size: 30px; font-weight: 900; letter-spacing: 1px; background: linear-gradient(90deg,#fff,#ffd24a,#fff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .packpull .name-plate .sub { font-size: 11px; color: #c9b8ff; letter-spacing: 3px; margin-top: 4px; }
+
+  /* ============ 4. DEPARTURE BOARD ============ */
+  .departs { background: #0c0d10; color: #ffb703; font-family: 'Courier New', monospace; }
+  .departs .hdr { text-align: center; padding: 26px 0 10px; letter-spacing: 6px; font-size: 13px; color: #8d99ae; border-bottom: 2px solid #22262e; margin: 0 18px; }
+  .departs .board { margin: 16px 18px; }
+  .departs .row { display: flex; gap: 4px; margin-bottom: 7px; align-items: center; }
+  .departs .lbl { width: 56px; font-size: 9px; color: #6c7686; letter-spacing: 1px; }
+  .departs .tiles { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
+  .departs .tile { background: #1a1d23; border: 1px solid #2c313a; border-radius: 2px; width: 17px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .departs .tile.flip { color: #ffb703; text-shadow: 0 0 8px rgba(255,183,3,0.8); position: relative; }
+  .departs .tile.flip::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background: rgba(0,0,0,0.6); }
+  .departs .fig-zone { position: relative; height: 220px; margin-top: 16px; filter: sepia(1) hue-rotate(5deg) saturate(3) brightness(0.9); }
+  .departs .platform { text-align: center; margin-top: 10px; font-size: 11px; color: #ffb703; letter-spacing: 3px; }
+  .departs .platform b { color: #fff; }
+
+  /* ============ 5. VINYL SLEEVE ============ */
+  .vinyl { background: linear-gradient(160deg, #1b1b1f, #2a2a30); color: #f1f1f1; }
+  .vinyl .disc {
+    position: absolute; right: -90px; top: 60px; width: 230px; height: 230px; border-radius: 50%;
+    background: repeating-radial-gradient(circle at center, #090909 0 3px, #1c1c1c 3px 6px);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .vinyl .disc::after { content:''; position:absolute; inset:40%; border-radius:50%; background:#c0392b; box-shadow: inset 0 0 0 3px #7b1d14; }
+  .vinyl .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 20px; background: #0f0f12; border-right: 1px solid #333; }
+  .vinyl .tonearm { position: absolute; top: 20px; right: 14px; width: 70px; height: 70px; border: 3px solid #999; border-radius: 50%; border-bottom-color: transparent; border-left-color: transparent; transform: rotate(45deg); opacity: 0.8; }
+  .vinyl .fig-zone { position: relative; height: 270px; margin: 50px 0 0 30px; filter: grayscale(0.3) contrast(1.1); }
+  .vinyl .sticker { position: absolute; top: 26px; left: 34px; background: #ffd24a; color: #1a1a1a; font-size: 9.5px; font-weight: 800; padding: 4px 9px; transform: rotate(-6deg); border-radius: 2px; letter-spacing: 1px; }
+  .vinyl .tracks { position: absolute; left: 30px; right: 90px; bottom: 30px; font-size: 11px; line-height: 1.9; }
+  .vinyl .tracks .t { display: flex; justify-content: space-between; border-bottom: 1px dotted #555; padding-bottom: 2px; margin-bottom: 4px; }
+  .vinyl .tracks .side { font-weight: 800; color: #ffd24a; letter-spacing: 2px; font-size: 10px; margin-top: 6px; }
+
+  /* ============ 6. WEATHER FORECAST ============ */
+  .weather { background: linear-gradient(180deg, #0a2540 0%, #163a5c 55%, #0a2540 100%); color: #fff; }
+  .weather .radar { position: absolute; inset: 0; opacity: 0.35; background: repeating-conic-gradient(from 0deg, rgba(80,220,255,0.25) 0deg 2deg, transparent 2deg 20deg); border-radius: 0; mix-blend-mode: screen; }
+  .weather .isobars { position: absolute; inset: 0; background: repeating-radial-gradient(circle at 70% 20%, transparent 0 18px, rgba(255,255,255,0.08) 18px 20px); }
+  .weather .hdr { padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .weather .hdr .city { font-weight: 800; letter-spacing: 2px; font-size: 13px; color: #8fd9ff; }
+  .weather .hdr .temp { font-size: 46px; font-weight: 900; line-height: 1; }
+  .weather .hdr .temp span { font-size: 18px; vertical-align: top; }
+  .weather .fig-zone { position: relative; height: 270px; margin-top: 10px; filter: drop-shadow(0 0 20px rgba(80,180,255,0.4)); }
+  .weather .ticker { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); padding: 12px 18px; font-size: 11px; letter-spacing: 1px; backdrop-filter: blur(2px); }
+  .weather .ticker .row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .weather .chance { position: absolute; bottom: 110px; right: 20px; text-align: right; font-size: 11px; color: #cfeeff; }
+  .weather .chance b { display: block; font-size: 22px; color: #fff; }
+
+  /* ============ 7. PRODUCT BOX ============ */
+  .box { background: #e8322c; color: #fff; }
+  .box .panel-top { position: absolute; top: 0; left: 0; right: 0; height: 90px; background: #ffd400; clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); }
+  .box .brand { position: absolute; top: 18px; left: 20px; font-weight: 900; font-size: 20px; color: #1a1a1a; letter-spacing: 0.5px; font-family: Impact, sans-serif; }
+  .box .edition { position: absolute; top: 46px; left: 20px; font-size: 10px; color: #1a1a1a; letter-spacing: 2px; font-weight: 700; }
+  .box .burst {
+    position: absolute; top: 60px; right: 10px; width: 100px; height: 100px;
+    background: #ffd400; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    display: flex; align-items: center; justify-content: center; color: #1a1a1a; font-weight: 800; font-size: 11px; text-align: center; transform: rotate(8deg);
+  }
+  .box .fig-zone { position: relative; height: 290px; margin-top: 70px; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3)); }
+  .box .nutrition { position: absolute; left: 18px; bottom: 90px; width: 120px; background: #fff; color: #1a1a1a; border: 2px solid #1a1a1a; padding: 6px 8px; font-size: 9px; line-height: 1.5; }
+  .box .nutrition .ttl { font-weight: 900; font-size: 11px; border-bottom: 3px solid #1a1a1a; margin-bottom: 3px; }
+  .box .nutrition .r { display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; }
+  .box .barcode2 { position: absolute; right: 16px; bottom: 90px; width: 70px; height: 34px; background: repeating-linear-gradient(90deg, #1a1a1a 0 2px, transparent 2px 4px, #1a1a1a 4px 5px, transparent 5px 7px); }
+  .box .title-panel { position: absolute; left: 0; right: 0; bottom: 0; background: #1a1a1a; padding: 14px 18px 16px; }
+  .box .title-panel .nm { font-weight: 900; font-size: 22px; letter-spacing: 0.5px; }
+  .box .title-panel .sub { font-size: 10px; color: #ffd400; letter-spacing: 2px; margin-top: 2px; }
+
+  /* ============ 8. INVESTIGATION BOARD ============ */
+  .board8 { background: #3b332c; color: #efe8d8; }
+  .board8 .cork { position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.05), transparent 50%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.25), transparent 60%); }
+  .board8 svg.string { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .board8 .pin { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #c0392b; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
+  .board8 .photo-pin {
+    position: absolute; left: 50%; top: 140px; transform: translateX(-50%);
+    width: 190px; height: 230px; background: #d8d2c0; filter: grayscale(1) contrast(1.2) brightness(0.95);
+    border: 6px solid #fff; box-shadow: 0 8px 18px rgba(0,0,0,0.5);
+  }
+  .board8 .tag {
+    position: absolute; background: #efe8d8; color: #1a1a1a; font-size: 9.5px; padding: 5px 8px;
+    font-family: 'Courier New', monospace; letter-spacing: 0.5px; box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  }
+  .board8 .folder-tab { position: absolute; top: 0; left: 24px; background: #c0392b; color: #fff; font-weight: 800; font-size: 10px; letter-spacing: 2px; padding: 6px 14px; border-radius: 0 0 4px 4px; }
+  .board8 .magnify { position: absolute; width: 46px; height: 46px; border: 4px solid #d8d2c0; border-radius: 50%; opacity: 0.85; }
+  .board8 .magnify::after { content:''; position:absolute; bottom:-14px; right:-10px; width:4px; height:20px; background:#d8d2c0; transform: rotate(45deg); }
+
+  /* ============ 9. METRO MAP ============ */
+  .metro { background: #101418; color: #fff; }
+  .metro svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .metro .station { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #101418; border: 3px solid #fff; transform: translate(-50%,-50%); }
+  .metro .station-label { position: absolute; font-size: 9px; letter-spacing: 1px; color: #cfd8e3; white-space: nowrap; }
+  .metro .here {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 8px; font-weight: 800; background: #ffd400; color: #101418; padding: 3px 7px; border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+  .metro .fig-zone { position: relative; height: 230px; margin-top: 26px; filter: brightness(1.05); }
+  .metro .legend { position: absolute; left: 20px; bottom: 26px; right: 20px; background: rgba(255,255,255,0.06); border-radius: 8px; padding: 10px 14px; font-size: 10px; letter-spacing: 1px; line-height: 1.8; }
+  .metro .legend .k { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+
+  /* generic placeholder figure (used inline via SVG below) */
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="dotmatrix">
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+  </filter>
+</svg>
+
+<h1>MATCHDAY v5 — 9 New Style Mocks</h1>
+<p class="sub">Static HTML/CSS approximations for review only — not wired into the render pipeline. Player silhouette is a placeholder shape, not a real cutout.</p>
+
+<div class="grid">
+
+  <!-- 1. RECEIPT -->
+  <div class="card-wrap">
+    <div class="poster receipt">
+      <div class="zig-top"></div>
+      <div class="head">
+        <div class="store">★ MATCH RECEIPT ★</div>
+        FC CLUB UNITED · STADIUM NO.1
+      </div>
+      <div class="divider"></div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300"><use href="#player-fig"/></svg>
+      </div>
+      <div class="lines">
+        <div class="row"><span>MOSES BAWA #57</span><span>STARTER</span></div>
+        <div class="row"><span>HOME</span><span>FK GARLIAVA</span></div>
+        <div class="row"><span>AWAY</span><span>KAUNO ZALGIRIS II</span></div>
+        <div class="row"><span>KICK-OFF</span><span>16:00</span></div>
+        <div class="row"><span>DATE</span><span>FRI 9 OCT</span></div>
+        <div class="total row"><span>TOTAL</span><span>3 PTS</span></div>
+      </div>
+      <div class="barcode"></div>
+      <div class="barcode-num">MGSR · 00057 · 10091600</div>
+      <div class="zig-bot"></div>
+    </div>
+    <div class="label"><div class="name">1 · Match Receipt</div><div class="blurb">Thermal till-printer poster: dot-matrix photo, line-item fixture facts, running total gag, barcode footer.</div></div>
+  </div>
+
+  <!-- 2. CASE FILE -->
+  <div class="card-wrap">
+    <div class="poster casefile">
+      <div class="paper-tex"></div>
+      <div class="case-no">CASE NO. 057-MD / OPEN</div>
+      <div class="stamp">MATCHDAY<br/>CONFIDENTIAL</div>
+      <div class="paperclip"></div>
+      <div class="photo-clip">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+      </div>
+      <div class="doc">
+        <div class="field"><b>SUBJECT:</b> MOSES BAWA, #57</div>
+        <div class="redact" style="width:70%"></div>
+        <div class="field"><b>FIXTURE:</b> FK GARLIAVA v KAUNO ZALGIRIS II</div>
+        <div class="redact" style="width:45%"></div>
+        <div class="field"><b>DATE / TIME:</b> FRI 9 OCT — 16:00</div>
+      </div>
+    </div>
+    <div class="label"><div class="name">2 · The Case File</div><div class="blurb">Legal-dossier look: typewriter serif, rotated red rubber stamp, redaction bars, paperclipped B&W photo.</div></div>
+  </div>
+
+  <!-- 3. PACK PULL -->
+  <div class="card-wrap">
+    <div class="poster packpull">
+      <div class="rays"></div>
+      <div class="foil"></div>
+      <div class="rare">★ RARE PULL</div>
+      <div class="brand">MGSR PACK</div>
+      <div class="stars">★ ★ ★ ★ ★</div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
+      </div>
+      <div class="name-plate">
+        <div class="nm">BAWA</div>
+        <div class="sub">FK GARLIAVA · #57</div>
+      </div>
+    </div>
+    <div class="label"><div class="name">3 · Pack Pull</div><div class="blurb">The moment the foil rips: torn-wrapper diagonal, holo light-burst, rarity stars, pack-art branding.</div></div>
+  </div>
+
+  <!-- 4. DEPARTURE BOARD -->
+  <div class="card-wrap">
+    <div class="poster departs">
+      <div class="hdr">◆ MATCHDAY DEPARTURES ◆</div>
+      <div class="board">
+        <div class="row"><div class="lbl">HOME</div><div class="tiles" id="tiles-home"></div></div>
+        <div class="row"><div class="lbl">AWAY</div><div class="tiles" id="tiles-away"></div></div>
+        <div class="row"><div class="lbl">TIME</div><div class="tiles" id="tiles-time"></div></div>
+      </div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+      </div>
+      <div class="platform">PLATFORM <b>GARLIAVOS STADIONAS</b> · ON TIME</div>
+    </div>
+    <div class="label"><div class="name">4 · Next Departure</div><div class="blurb">Split-flap transit board: flipping mechanical tiles spell the fixture, amber LED glow, "on time" status gag.</div></div>
+  </div>
+
+  <!-- 5. VINYL SLEEVE -->
+  <div class="card-wrap">
+    <div class="poster vinyl">
+      <div class="spine"></div>
+      <div class="disc"></div>
+      <div class="tonearm"></div>
+      <div class="sticker">LIMITED PRESSING</div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+      </div>
+      <div class="tracks">
+        <div class="side">A-SIDE · HOME</div>
+        <div class="t"><span>FK Garliava</span><span>16:00</span></div>
+        <div class="side">B-SIDE · AWAY</div>
+        <div class="t"><span>Kauno Zalgiris II</span><span>Fri 9 Oct</span></div>
+      </div>
+    </div>
+    <div class="label"><div class="name">5 · Matchday LP</div><div class="blurb">Record-sleeve cover: tilted vinyl disc + tonearm, grooved texture, A-side/B-side track-listing fixture facts.</div></div>
+  </div>
+
+  <!-- 6. WEATHER FORECAST -->
+  <div class="card-wrap">
+    <div class="poster weather">
+      <div class="radar"></div>
+      <div class="isobars"></div>
+      <div class="hdr">
+        <div class="city">GARLIAVA · LIVE</div>
+        <div class="temp">57<span>%</span></div>
+      </div>
+      <div class="chance">CHANCE OF A GOAL<b>HIGH</b></div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
+      </div>
+      <div class="ticker">
+        <div class="row"><span>FK GARLIAVA vs KAUNO ZALGIRIS II</span><span>16:00</span></div>
+        <div class="row"><span>GARLIAVOS STADIONAS</span><span>FRI 9 OCT</span></div>
+      </div>
+    </div>
+    <div class="label"><div class="name">6 · Matchday Forecast</div><div class="blurb">TV weather-broadcast layout: radar-swirl background, big forecast numerals, news-style lower-third ticker.</div></div>
+  </div>
+
+  <!-- 7. PRODUCT BOX -->
+  <div class="card-wrap">
+    <div class="poster box">
+      <div class="panel-top"></div>
+      <div class="brand">MGSR™</div>
+      <div class="edition">STARTING XI EDITION</div>
+      <div class="burst">KICK-OFF<br/>16:00</div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+      </div>
+      <div class="nutrition">
+        <div class="ttl">MATCH FACTS</div>
+        <div class="r"><span>Home</span><span>FK Garliava</span></div>
+        <div class="r"><span>Away</span><span>K. Zalgiris II</span></div>
+        <div class="r"><span>Venue</span><span>Garliavos Std.</span></div>
+      </div>
+      <div class="barcode2"></div>
+      <div class="title-panel">
+        <div class="nm">BAWA #57</div>
+        <div class="sub">COLLECT THEM ALL</div>
+      </div>
+    </div>
+    <div class="label"><div class="name">7 · Starting XI Edition</div><div class="blurb">Toy/cereal-box product art: nutrition-facts-style stat panel, barcode, price-tag starburst with kickoff time.</div></div>
+  </div>
+
+  <!-- 8. INVESTIGATION BOARD -->
+  <div class="card-wrap">
+    <div class="poster board8">
+      <div class="cork"></div>
+      <div class="folder-tab">SCOUTING FILE</div>
+      <svg class="string" viewBox="0 0 320 569">
+        <line x1="160" y1="150" x2="40" y2="420" stroke="#c0392b" stroke-width="2"/>
+        <line x1="160" y1="150" x2="280" y2="430" stroke="#c0392b" stroke-width="2"/>
+        <line x1="160" y1="150" x2="60" y2="500" stroke="#c0392b" stroke-width="2"/>
+      </svg>
+      <div class="pin" style="top:136px; left:160px;"></div>
+      <div class="photo-pin">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+      </div>
+      <div class="magnify" style="top:120px; left:30px;"></div>
+      <div class="tag" style="top:420px; left:16px; transform: rotate(-3deg);">HOME: FK GARLIAVA</div>
+      <div class="tag" style="top:430px; left:200px; transform: rotate(4deg);">AWAY: ZALGIRIS II</div>
+      <div class="tag" style="top:500px; left:40px; transform: rotate(-2deg);">KICK-OFF 16:00 · FRI 9 OCT</div>
+    </div>
+    <div class="label"><div class="name">8 · Scouting Dossier</div><div class="blurb">Detective cork-board: red string, push-pins, magnifying glass, typed evidence tags for the fixture facts.</div></div>
+  </div>
+
+  <!-- 9. METRO MAP -->
+  <div class="card-wrap">
+    <div class="poster metro">
+      <svg class="lines" viewBox="0 0 320 569">
+        <path d="M30 460 L120 460 L180 380 L180 260 L240 200" stroke="#ffd400" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M60 200 L140 260 L180 260" stroke="#2ecc71" stroke-width="6" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="station" style="top:460px; left:30px;"></div>
+      <div class="station-label" style="top:470px; left:14px;">COMPETITION</div>
+      <div class="station" style="top:460px; left:120px;"></div>
+      <div class="station-label" style="top:470px; left:104px;">ROUND 13</div>
+      <div class="station" style="top:380px; left:180px;"></div>
+      <div class="station-label" style="top:365px; left:196px;">KICK-OFF 16:00</div>
+      <div class="station" style="top:260px; left:180px;"></div>
+      <div class="here" style="top:260px; left:180px;">YOU ARE HERE</div>
+      <div class="station" style="top:200px; left:60px;"></div>
+      <div class="station-label" style="top:186px; left:16px;">FK GARLIAVA</div>
+      <div class="fig-zone">
+        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
+      </div>
+      <div class="legend">
+        <div><span class="k" style="background:#ffd400"></span>HOME LINE — FK GARLIAVA</div>
+        <div><span class="k" style="background:#2ecc71"></span>AWAY LINE — KAUNO ZALGIRIS II</div>
+      </div>
+    </div>
+    <div class="label"><div class="name">9 · Route to Matchday</div><div class="blurb">Transit-map diagram: club-coloured line segments connect stations (competition, round, kickoff), "you are here" marker on the player.</div></div>
+  </div>
+
+</div>
+
+<!-- shared placeholder figure defs -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="player-fig">
+      <ellipse cx="100" cy="46" rx="26" ry="30" fill="#2b2b2b"/>
+      <path d="M60 110 Q100 70 140 110 L150 230 Q100 250 50 230 Z" fill="#3a3a3a"/>
+      <rect x="55" y="225" width="26" height="70" fill="#2b2b2b"/>
+      <rect x="120" y="225" width="26" height="70" fill="#2b2b2b"/>
+      <circle cx="100" cy="300" r="16" fill="#555"/>
+    </g>
+    <g id="player-fig-light">
+      <ellipse cx="100" cy="46" rx="26" ry="30" fill="#e8e8e8"/>
+      <path d="M60 110 Q100 70 140 110 L150 230 Q100 250 50 230 Z" fill="#f4f4f4"/>
+      <rect x="55" y="225" width="26" height="70" fill="#e0e0e0"/>
+      <rect x="120" y="225" width="26" height="70" fill="#e0e0e0"/>
+      <circle cx="100" cy="300" r="16" fill="#ddd"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+  function flipTiles(id, text) {
+    const el = document.getElementById(id);
+    for (const ch of text) {
+      const t = document.createElement('div');
+      t.className = 'tile' + (Math.random() > 0.6 ? ' flip' : '');
+      t.textContent = ch === ' ' ? '' : ch;
+      el.appendChild(t);
+    }
+  }
+  flipTiles('tiles-home', 'FK GARLIAVA');
+  flipTiles('tiles-away', 'ZALGIRIS II');
+  flipTiles('tiles-time', '16:00 FRI 9 OCT');
+</script>
+
+</body>
+</html>
