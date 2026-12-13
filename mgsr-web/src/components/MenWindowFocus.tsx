@@ -27,6 +27,7 @@ export interface WFPlayer {
   currentClub?: { clubName?: string; clubLogo?: string };
   age?: string;
   contractExpired?: string;
+  tmProfile?: string;
   haveMandate?: boolean;
   interestedInIsrael?: boolean;
 }
@@ -548,6 +549,9 @@ function Drawer({ r, c }: { r: Row; c: Ctx }) {
         ) : (
           <>
             <Link className="wf-btn" href={`/players/${e.playerId}`}>{t('wf_open_profile')}</Link>
+            {p?.tmProfile && /^https?:\/\//.test(p.tmProfile) && (
+              <a className="wf-btn" href={p.tmProfile} target="_blank" rel="noopener noreferrer">{t('shortlist_open_transfermarkt')} ↗</a>
+            )}
             <div className="wf-sp" />
             <button className="wf-btn danger" onClick={() => setRemoving(true)}>{t('wf_remove')}</button>
           </>
