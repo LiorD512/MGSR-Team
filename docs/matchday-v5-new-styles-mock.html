@@ -2,346 +2,189 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Matchday v5 — 9 New Style Mocks (round 3, real pixel treatments)</title>
+<title>Matchday v5 — New Style Mocks (round 4, research-grounded)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0d0e11;
-    font-family: Arial, sans-serif;
-    color: #eee;
-    padding: 40px 24px 100px;
-  }
+  body { background: #0d0e11; font-family: Arial, sans-serif; color: #eee; padding: 40px 24px 100px; }
   h1 { text-align: center; font-size: 26px; margin-bottom: 6px; letter-spacing: 0.5px; }
-  p.sub { text-align: center; color: #9aa0a8; margin-bottom: 10px; font-size: 13.5px; max-width: 780px; margin-left: auto; margin-right: auto; line-height: 1.55; }
-  p.sub2 { text-align: center; color: #6b7280; margin-bottom: 44px; font-size: 12px; }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 40px;
-    max-width: 1500px;
-    margin: 0 auto;
-  }
+  h2.section { text-align: center; font-size: 19px; margin: 70px 0 6px; color: #f0f0f0; }
+  p.sub { text-align: center; color: #9aa0a8; margin-bottom: 10px; font-size: 13.5px; max-width: 820px; margin-left: auto; margin-right: auto; line-height: 1.55; }
+  p.sub2 { text-align: center; color: #6b7280; margin-bottom: 10px; font-size: 12px; max-width: 760px; margin-left: auto; margin-right: auto; line-height: 1.5; }
+  .divider { max-width: 900px; margin: 50px auto 0; border: none; border-top: 1px solid #22242a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 40px; max-width: 1500px; margin: 40px auto 0; }
+  .grid.wide { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
   .card-wrap { display: flex; flex-direction: column; align-items: center; }
-  .poster {
-    width: 320px;
-    height: 569px;
-    position: relative;
-    overflow: hidden;
-    border-radius: 2px;
-    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
-    background: #000;
-  }
-  .label { margin-top: 14px; text-align: center; max-width: 330px; }
+  .poster { width: 320px; height: 569px; position: relative; overflow: hidden; border-radius: 2px; box-shadow: 0 18px 50px rgba(0,0,0,0.6); background: #000; }
+  .poster.big { width: 360px; height: 640px; }
+  .label { margin-top: 14px; text-align: center; max-width: 360px; }
   .label .idx { color: #666; font-size: 11px; letter-spacing: 2px; }
-  .label .name { font-weight: 800; font-size: 17px; margin-top: 2px; }
-  .label .blurb { font-size: 12.5px; color: #9a9a9a; margin-top: 5px; line-height: 1.45; }
-  .label .ref { font-size: 10.5px; color: #5a9fd4; margin-top: 4px; font-style: italic; }
+  .label .name { font-weight: 800; font-size: 18px; margin-top: 2px; }
+  .label .blurb { font-size: 12.5px; color: #9a9a9a; margin-top: 5px; line-height: 1.5; }
+  .label .ref { font-size: 10.5px; color: #5a9fd4; margin-top: 5px; font-style: italic; }
   .label .tech { font-size: 10.5px; color: #6ab04c; margin-top: 3px; }
-
   .photo-base { position: absolute; left: 50%; width: 560px; top: -20px; transform: translateX(-50%); }
+  .fullimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-  /* ============ 1. WOODCUT ============ */
-  .woodcut { background: #e3d4ad; }
-  .woodcut .grain-bg { position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(60,40,10,0.05) 0 1px, transparent 1px 3px); }
-  .woodcut .photo { top: 0; width: 480px; }
+  /* legacy round-3 cards (kept, demoted) */
+  .woodcut { background: #e3d4ad; } .woodcut .photo { top: 0; width: 480px; }
   .woodcut .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-weight: 900; font-size: 44px; letter-spacing: 4px; color: #1c120a; text-transform: uppercase; }
   .woodcut .sub { position: absolute; top: 66px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: 6px; color: #4a3818; }
   .woodcut .plate { position: absolute; left: 0; right: 0; bottom: 0; background: #1c120a; padding: 16px 22px 20px; }
   .woodcut .plate .nm { color: #e3d4ad; font-family: Georgia, serif; font-weight: 900; font-size: 30px; letter-spacing: 1px; }
   .woodcut .plate .meta { color: #b89b5e; font-size: 11px; letter-spacing: 2px; margin-top: 6px; line-height: 1.7; border-top: 1px solid #4a3818; padding-top: 8px; }
   .woodcut .plate .meta b { color: #e3d4ad; }
-
-  /* ============ 2. SOLARIZED DARKROOM ============ */
-  .solar { background: #140505; }
-  .solar .photo { top: 4px; }
-  .solar .crop-marks { position: absolute; inset: 14px; border: 1px solid rgba(255,255,255,0.25); pointer-events: none; }
-  .solar .frame-no { position: absolute; top: 20px; right: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff5a4a; letter-spacing: 2px; }
+  .solar { background: #140505; } .solar .photo { top: 4px; }
   .solar .title { position: absolute; top: 20px; left: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff8a7a; letter-spacing: 3px; }
+  .solar .frame-no { position: absolute; top: 20px; right: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff5a4a; letter-spacing: 2px; }
   .solar .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; font-family: 'Courier New', monospace; }
   .solar .plate .nm { color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 1px; }
   .solar .plate .meta { color: #ff8a7a; font-size: 11px; letter-spacing: 2px; margin-top: 8px; line-height: 1.8; }
-
-  /* ============ 3. CRT TERMINAL ============ */
-  .crt { background: #020d05; }
-  .crt .photo { top: 10px; image-rendering: pixelated; }
+  .crt { background: #020d05; } .crt .photo { top: 10px; image-rendering: pixelated; }
   .crt .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; pointer-events: none; }
-  .crt .rollbar { position: absolute; left: 0; right: 0; height: 40px; background: linear-gradient(0deg, rgba(120,255,160,0.12), transparent); animation: roll 5s linear infinite; pointer-events: none; }
-  @keyframes roll { from { top: -40px; } to { top: 600px; } }
-  .crt .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; }
   .crt .hdr { position: absolute; top: 14px; left: 16px; right: 16px; font-family: 'Courier New', monospace; color: #7dffa0; font-size: 11px; letter-spacing: 2px; display: flex; justify-content: space-between; text-shadow: 0 0 6px rgba(125,255,160,0.8); }
   .crt .term { position: absolute; left: 16px; right: 16px; bottom: 20px; font-family: 'Courier New', monospace; color: #7dffa0; font-size: 12px; line-height: 1.7; text-shadow: 0 0 6px rgba(125,255,160,0.8); background: rgba(0,10,0,0.55); padding: 10px 12px; border: 1px solid rgba(125,255,160,0.3); }
-  .crt .term .cursor { display: inline-block; width: 8px; height: 13px; background: #7dffa0; vertical-align: middle; animation: blink 1s step-end infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  /* ============ 4. STAINED GLASS ============ */
-  .glass9 { background: #0a0a14; }
-  .glass9 .photo { top: 4px; }
-  .glass9 .backlight { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(255,230,150,0.18), transparent 60%); mix-blend-mode: screen; pointer-events: none; }
-  .glass9 .rosette { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 260px; height: 260px; opacity: 0.4; pointer-events: none; }
+  .glass9 { background: #0a0a14; } .glass9 .photo { top: 4px; }
   .glass9 .title { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-weight: 900; font-size: 32px; letter-spacing: 6px; color: #f4e4b0; text-shadow: 0 0 14px rgba(255,220,120,0.6); }
   .glass9 .plate { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; padding: 16px 20px 22px; background: linear-gradient(0deg, rgba(0,0,0,0.75), transparent); }
   .glass9 .plate .nm { color: #f4e4b0; font-family: Georgia, serif; font-weight: 900; font-size: 26px; letter-spacing: 1px; }
   .glass9 .plate .meta { color: #cdb97a; font-size: 10.5px; letter-spacing: 2px; margin-top: 6px; }
-
-  /* ============ 5. MARBLE BUST ============ */
-  .marble { background: linear-gradient(180deg, #1c1c22, #101014); }
-  .marble .photo { top: 48px; width: 520px; }
+  .marble { background: linear-gradient(180deg, #1c1c22, #101014); } .marble .photo { top: 48px; width: 520px; }
   .marble .pedestal { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 260px; height: 100px; background: linear-gradient(180deg, #d8d4c8, #b8b2a0); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0% 100%); }
-  .marble .pedestal::before { content:''; position:absolute; inset:0; background-image: repeating-linear-gradient(70deg, rgba(0,0,0,0.04) 0 2px, transparent 2px 10px); }
-  .marble .engrave { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-family: 'Times New Roman', serif; color: #3a362e; font-size: 10.5px; letter-spacing: 2.5px; line-height: 1.7; }
   .marble .title { position: absolute; top: 22px; left: 0; right: 0; text-align: center; font-family: 'Times New Roman', serif; font-weight: 700; font-size: 28px; letter-spacing: 8px; color: #e8e6df; text-transform: uppercase; }
-  .marble .laurel { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); color: #8a8578; font-size: 10px; letter-spacing: 4px; }
-
-  /* ============ 6. INFRARED ============ */
-  .infrared { background: #000; }
-  .infrared .photo { top: -8px; }
+  .infrared { background: #000; } .infrared .photo { top: -8px; }
   .infrared .title { position: absolute; top: 24px; left: 22px; font-family: Arial, sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 6px; color: #ff3366; }
-  .infrared .reading { position: absolute; top: 24px; right: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff3366; text-align: right; line-height: 1.6; }
   .infrared .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; }
   .infrared .plate .nm { color: #fff; font-family: Arial, sans-serif; font-weight: 900; font-size: 30px; letter-spacing: 1px; }
   .infrared .plate .meta { color: #ff7799; font-size: 10.5px; letter-spacing: 2px; margin-top: 6px; line-height: 1.8; font-family: 'Courier New', monospace; }
-
-  /* ============ 7. ASCII TERMINAL ============ */
-  .ascii { background: #06100a; }
-  .ascii .ascii-art { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 300px; font-family: 'Courier New', monospace; font-size: 5.4px; line-height: 5.9px; color: #3dff7a; white-space: pre; text-shadow: 0 0 4px rgba(61,255,122,0.7); letter-spacing: 0; }
-  .ascii .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 2px); pointer-events: none; }
-  .ascii .term-hdr { position: absolute; top: 12px; left: 14px; right: 14px; font-family: 'Courier New', monospace; color: #3dff7a; font-size: 10px; letter-spacing: 1px; display:flex; justify-content: space-between; }
-  .ascii .term-footer { position: absolute; left: 14px; right: 14px; bottom: 16px; font-family: 'Courier New', monospace; color: #3dff7a; font-size: 11px; line-height: 1.8; background: rgba(0,0,0,0.45); padding: 10px; border: 1px solid rgba(61,255,122,0.35); }
-  .ascii .term-footer .cursor { display:inline-block; width: 7px; height: 12px; background: #3dff7a; animation: blink 1s step-end infinite; vertical-align: middle; }
-
-  /* ============ 8. CYANOTYPE ============ */
-  .cyano { background: #0b2447; }
-  .cyano .photo { top: 4px; }
-  .cyano .border { position: absolute; inset: 16px; border: 2px solid rgba(255,255,255,0.5); pointer-events: none; }
+  .cyano { background: #0b2447; } .cyano .photo { top: 4px; }
   .cyano .title { position: absolute; top: 30px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 23px; letter-spacing: 3px; color: #e8f0ff; }
   .cyano .plate { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-family: Georgia, serif; font-style: italic; color: #cfe0ff; font-size: 12px; letter-spacing: 2px; line-height: 2; }
   .cyano .plate .nm { font-size: 20px; letter-spacing: 1px; color: #fff; display:block; margin-bottom: 4px; }
-
-  /* ============ 9. SHATTERED GLASS ============ */
-  .shatter { background: #070708; }
-  .shatter .title { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-family: Arial, sans-serif; font-weight: 900; font-size: 42px; letter-spacing: 2px; color: #fff; text-shadow: 0 0 20px rgba(140,180,255,0.6); z-index: 5; }
-  .shatter .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; z-index: 5; }
-  .shatter .plate .nm { color: #fff; font-weight: 900; font-size: 26px; letter-spacing: 1px; }
-  .shatter .plate .meta { color: #9ab4ff; font-size: 11px; letter-spacing: 2px; margin-top: 6px; line-height: 1.8; }
 </style>
 </head>
 <body>
 
-<h1>MATCHDAY v5 — 9 New Style Mocks (round 3)</h1>
-<p class="sub">Every poster below (except #9, see its note) uses a real pixel-level transform run against the actual cutout photo with Node/sharp — the same engine class the shipped 29 styles use (halftone dot-screens, duotone + Laplacian edge tracing, LED pixel-sampling) — not a CSS filter approximation. The processing script is throwaway (<code>scripts/_mock_verify.ts</code>, deleted after review) but the math in it is the real technique each final style would ship with.</p>
-<p class="sub2">Static mock for review — not wired into the render pipeline. Typography/plate chrome is still indicative, not final.</p>
+<h1>MATCHDAY v5 — New Style Mocks, Round 4</h1>
+<p class="sub"><b>Research first, then designed.</b> I scanned real poster design across and beyond football — current matchday-poster trends, classic film-title design, Swiss International Typographic Style, and techwear/spec-sheet graphics — then built three original concepts grounded in that research (not copies of it), rendered as real pixel treatments against the actual player cutout. Sources are cited per card; the design decisions are mine.</p>
+
+<h2 class="section">🏆 Primary picks — researched &amp; original</h2>
+<p class="sub2">Each of these traces to a specific, cited design discipline, reworked into a matchday layout no existing style uses.</p>
+
+<div class="grid wide">
+
+  <!-- N1. SPEC SHEET -->
+  <div class="card-wrap">
+    <div class="poster big">
+      <img class="fullimg" src="matchday-v5-assets/n1-specsheet.png" />
+    </div>
+    <div class="label">
+      <div class="idx">NEW · 01</div>
+      <div class="name">Spec Sheet</div>
+      <div class="blurb">The match treated as an engineered product, not a portrait: thin leader-line callouts tag the kit, boots and ball like a tech-pack diagram, a corner doc-number plate, a dimension rule down the margin, and the fixture set as a literal spec table — monospace type, one safety-orange accent, industrial duotone.</div>
+      <div class="tech">Real process: duotone + CLAHE photo (same engine as shipped halftone/duotone styles) + SVG leader-line callouts + spec-table layout</div>
+      <div class="ref">Researched from: techwear/streetwear "spec-sheet" vector systems — diagrams, badge templates, callouts built to read as engineered (<a href="https://studio2am.co/blogs/news/techwear-graphic-design-for-streetwear-merch-six-vector-systems-built-to-read-as-engineered" target="_blank">Studio 2am</a>)</div>
+    </div>
+  </div>
+
+  <!-- N2. CUT-PAPER SILHOUETTE -->
+  <div class="card-wrap">
+    <div class="poster big">
+      <img class="fullimg" src="matchday-v5-assets/n2-cutpaper.png" />
+    </div>
+    <div class="label">
+      <div class="idx">NEW · 02</div>
+      <div class="name">Cut-Paper Silhouette</div>
+      <div class="blurb">One visual idea, trusted completely: the real cutout reduced to a single flat-colour silhouette (your existing silhouette() helper), set against two large flat shapes in genuine tension with it, with giant type that interleaves — "MATCH" sits clear behind the figure, "DAY" is interrupted by the leg and ball exactly where the silhouette crosses it.</div>
+      <div class="tech">Real process: alpha-channel silhouette fill (reused kit helper) + flat SVG geometry + layered composite order for the type/figure interleave</div>
+      <div class="ref">Researched from: Saul Bass's title-sequence technique — reduction to a single bold silhouette, hand-built interplay between type and shape (<a href="https://en.wikipedia.org/wiki/Saul_Bass" target="_blank">Wikipedia</a>, <a href="https://www.artofthetitle.com/title/anatomy-of-a-murder/" target="_blank">Art of the Title</a>)</div>
+    </div>
+  </div>
+
+  <!-- N3. SWISS GRID -->
+  <div class="card-wrap">
+    <div class="poster big">
+      <img class="fullimg" src="matchday-v5-assets/n3-swissgrid.png" />
+    </div>
+    <div class="label">
+      <div class="idx">NEW · 03</div>
+      <div class="name">Swiss Grid</div>
+      <div class="blurb">A visible modular grid as the actual layout law, not decoration: the photo sits duotoned inside one grid cell (never full-bleed), fixture facts run as a strict two-line label/value table, one signal red against black and off-white paper — objective, confident, the opposite of every "loud" style already shipped.</div>
+      <div class="tech">Real process: duotone + CLAHE photo cropped into a measured grid cell + hairline grid overlay + table typography</div>
+      <div class="ref">Researched from: Swiss / International Typographic Style — grid as structure, one accent colour, type carrying the hierarchy (<a href="https://docs.mew.design/blog/swiss-design-style/" target="_blank">mew.design</a>, <a href="https://posterhouse.org/wp-content/uploads/2019/10/PH_Exh_Swiss_Archive_interactive_Final.pdf" target="_blank">Poster House</a>)</div>
+    </div>
+  </div>
+
+</div>
+
+<hr class="divider" />
+
+<h2 class="section">Secondary set — round 3, real pixel filters</h2>
+<p class="sub2">Kept from the previous pass for completeness. These are genuine pixel-level photo treatments (not CSS filters) but weren't traced to a documented real-world poster trend the way the three above are — treat them as a lower-confidence long tail, not the headline answer to this round.</p>
 
 <div class="grid">
 
-  <!-- 1. WOODCUT -->
   <div class="card-wrap">
     <div class="poster woodcut">
-      <div class="grain-bg"></div>
       <img class="photo-base photo" src="matchday-v5-assets/1-woodcut.png" />
-      <div class="title">MATCHDAY</div>
-      <div class="sub">· WOODBLOCK EDITION ·</div>
-      <div class="plate">
-        <div class="nm">BAWA #57</div>
-        <div class="meta"><b>HOME</b> FK GARLIAVA &nbsp; <b>AWAY</b> KAUNO ZALGIRIS II<br/><b>KICK-OFF</b> 16:00 &nbsp; FRI 9 OCT</div>
-      </div>
+      <div class="title">MATCHDAY</div><div class="sub">· WOODBLOCK EDITION ·</div>
+      <div class="plate"><div class="nm">BAWA #57</div><div class="meta"><b>HOME</b> FK GARLIAVA &nbsp; <b>AWAY</b> KAUNO ZALGIRIS II<br/><b>KICK-OFF</b> 16:00 &nbsp; FRI 9 OCT</div></div>
     </div>
-    <div class="label"><div class="idx">01</div><div class="name">Woodcut Print</div><div class="blurb">Real bilevel engraving: tone is encoded as hatch-line DENSITY (true woodcut technique), not grey shading — cross-hatching kicks in for the darkest zones, ink or bare paper only.</div><div class="tech">Pixel process: posterize to ink/paper + tone-driven hatch spacing + cross-hatch pass</div><div class="ref">Ref: sōsaku-hanga sports prints, expressionist woodcuts</div></div>
+    <div class="label"><div class="idx">04</div><div class="name">Woodcut Print</div><div class="blurb">Bilevel engraving: tone encoded as hatch-line density, cross-hatch in shadow.</div></div>
   </div>
 
-  <!-- 2. SOLARIZED DARKROOM -->
   <div class="card-wrap">
     <div class="poster solar">
       <img class="photo-base photo" src="matchday-v5-assets/2-solarized.png" />
-      <div class="crop-marks"></div>
-      <div class="title">PROOF SHEET</div>
-      <div class="frame-no">FRAME 0057A</div>
-      <div class="plate">
-        <div class="nm">BAWA</div>
-        <div class="meta">FK GARLIAVA v KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT · GARLIAVOS STADIONAS</div>
-      </div>
+      <div class="title">PROOF SHEET</div><div class="frame-no">FRAME 0057A</div>
+      <div class="plate"><div class="nm">BAWA</div><div class="meta">FK GARLIAVA v KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT</div></div>
     </div>
-    <div class="label"><div class="idx">02</div><div class="name">Solarized Darkroom</div><div class="blurb">A real Sabattier tone-reversal curve (double-bend: up, down, up) so mid-tones literally swap order, with a bright "Mackie line" where the curve crosses itself — the actual darkroom tell.</div><div class="tech">Pixel process: W-shaped tone curve inversion + boundary highlight line</div><div class="ref">Ref: Man Ray solarised portraits, analogue contact sheets</div></div>
+    <div class="label"><div class="idx">05</div><div class="name">Solarized Darkroom</div><div class="blurb">Real Sabattier tone-curve inversion, W-shaped curve + Mackie line.</div></div>
   </div>
 
-  <!-- 3. CRT TERMINAL -->
   <div class="card-wrap">
     <div class="poster crt">
       <img class="photo-base photo" src="matchday-v5-assets/3-crt.png" />
-      <div class="rollbar"></div>
       <div class="scanlines"></div>
-      <div class="vignette"></div>
       <div class="hdr"><span>SYS://SCOUT.FEED</span><span>REC ●</span></div>
-      <div class="term">&gt; LOAD PLAYER 057_BAWA.DAT<br/>&gt; HOME: FK_GARLIAVA<br/>&gt; AWAY: KAUNO_ZALGIRIS_II<br/>&gt; KICKOFF 16:00 09-10<span class="cursor"></span></div>
+      <div class="term">&gt; LOAD PLAYER 057_BAWA.DAT<br/>&gt; KICKOFF 16:00 09-10</div>
     </div>
-    <div class="label"><div class="idx">03</div><div class="name">CRT Terminal</div><div class="blurb">Genuine low-res block pixelation (8px cells averaged, not a filter) + a hard 3-level phosphor threshold + a real dark scanline every third row — deliberately chunky, old-monitor resolution.</div><div class="tech">Pixel process: block-average downsample + 3-level threshold + scanline blackout</div><div class="ref">Ref: amber/green CRT security monitors, 80s computer sci-fi</div></div>
+    <div class="label"><div class="idx">06</div><div class="name">CRT Terminal</div><div class="blurb">Block-pixelated, 3-level phosphor threshold, scanline blackout.</div></div>
   </div>
 
-  <!-- 4. STAINED GLASS -->
   <div class="card-wrap">
     <div class="poster glass9">
-      <svg class="rosette" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="#f4e4b0" stroke-width="2"/><g stroke="#f4e4b0" stroke-width="1.5"><line x1="100" y1="10" x2="100" y2="190"/><line x1="10" y1="100" x2="190" y2="100"/><line x1="37" y1="37" x2="163" y2="163"/><line x1="163" y1="37" x2="37" y2="163"/></g></svg>
       <img class="photo-base photo" src="matchday-v5-assets/4-glass.png" />
-      <div class="backlight"></div>
       <div class="title">MATCHDAY</div>
-      <div class="plate">
-        <div class="nm">BAWA #57</div>
-        <div class="meta">FK GARLIAVA · KAUNO ZALGIRIS II · 16:00</div>
-      </div>
+      <div class="plate"><div class="nm">BAWA #57</div><div class="meta">FK GARLIAVA · KAUNO ZALGIRIS II · 16:00</div></div>
     </div>
-    <div class="label"><div class="idx">04</div><div class="name">Stained Glass</div><div class="blurb">A true Voronoi panel fracture: ~70 random cell seeds, every pixel assigned to its nearest seed and filled with that cell's average colour, with real black leading drawn at cell boundaries.</div><div class="tech">Pixel process: Voronoi cell quantization + boundary-distance leading + per-cell saturation boost</div><div class="ref">Ref: cathedral rose windows, Tiffany figural glass</div></div>
+    <div class="label"><div class="idx">07</div><div class="name">Stained Glass</div><div class="blurb">True Voronoi panel fracture with black leading.</div></div>
   </div>
 
-  <!-- 5. MARBLE BUST -->
   <div class="card-wrap">
     <div class="poster marble">
       <div class="title">MATCHDAY</div>
-      <div class="laurel">◆ MMXXV ◆</div>
       <img class="photo-base photo" src="matchday-v5-assets/5-marble.png" />
       <div class="pedestal"></div>
-      <div class="engrave">B · AWA · No.LVII<br/>HOME FK GARLIAVA · AWAY KAUNO ZALGIRIS II</div>
     </div>
-    <div class="label"><div class="idx">05</div><div class="name">Marble Bust</div><div class="blurb">Three stacked real passes: a narrow lifted stone tone-range (marble never goes near-black), a Laplacian-edge specular pass screened on top as the carved highlight, and hand-walked vein crack polylines with a dark core + light halo.</div><div class="tech">Pixel process: compressed tone range + screened Laplacian specular + procedural vein polylines</div><div class="ref">Ref: classical Greco-Roman statuary, museum plinths</div></div>
+    <div class="label"><div class="idx">08</div><div class="name">Marble Bust</div><div class="blurb">Carved-stone tone + specular pass + procedural vein cracks.</div></div>
   </div>
 
-  <!-- 6. INFRARED -->
   <div class="card-wrap">
     <div class="poster infrared">
       <img class="photo-base photo" src="matchday-v5-assets/6-infrared.png" />
       <div class="title">IR·057</div>
-      <div class="reading">38.2°C<br/>FILTER: R72</div>
-      <div class="plate">
-        <div class="nm">BAWA</div>
-        <div class="meta">FK GARLIAVA / KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT</div>
-      </div>
+      <div class="plate"><div class="nm">BAWA</div><div class="meta">FK GARLIAVA / KAUNO ZALGIRIS II</div></div>
     </div>
-    <div class="label"><div class="idx">06</div><div class="name">Infrared Film</div><div class="blurb">A green-biased channel remap (real IR-film channel swap, not a tint) with a gamma lift so skin glows luminous white, plus an actual blurred bright-pixel bloom mask for halation around hot edges.</div><div class="tech">Pixel process: luminance channel remap + gamma lift + bright-pixel bloom blur</div><div class="ref">Ref: Kodak Aerochrome "wood effect" IR photography</div></div>
+    <div class="label"><div class="idx">09</div><div class="name">Infrared Film</div><div class="blurb">Channel remap + gamma lift + bloom halation.</div></div>
   </div>
 
-  <!-- 7. ASCII TERMINAL -->
-  <div class="card-wrap">
-    <div class="poster ascii">
-      <div class="term-hdr"><span>SCOUT://ASCII_RENDER</span><span>057</span></div>
-      <pre class="ascii-art" id="ascii-target">                                  -##%@%*#
-                                %@@@@@@@@@@%
-                              *@@@@%#%%%%%%@@+
-                              @@#*--###-*=.:*%
-                              @#+*+-==:-==-.-
-                              -##%%@*@@%@@#:#:
-                              =@#+-=---=*.+=:=
-                               =%%%##%@@%@#*#
-                                *%%#+#-**--**
-                                 #%##***++++:@+%:
-                              =@#*##%%####+#-#@%:=*+:+=-=
-                            -::%@%*#%@@@%@*+#@%+-===++==--%.
-                        .-:::::::#%##@@@@@*@@@+--+===+==--%##-
-                      -%.-::::--:-:%@@@@%#%@#-----+===++==-@##.
-                     %*%:-=-------=-------=----=-=+*++++=-:@%%#
-                    %%%*@-==------:.=-+====------=-::++=++-%@@##*
-                    %@@%%#-=::--::-=-===-=-=:-----==-+:+=+=:@@@**#
-                   #+%%@@@-=+=-:----===:=+-=-:----=-=+-+-++=%@@#*##
-                   @*#@##@@-===----:#=@%%-*%##+@-%:%@#:===+==@@@%###
-                  ##%%#%@@@-====-:%@=-@@@=%%%-==:-:=-#:-+:-+=@@@@@%*-
-                 #*%%@@@@@ @=--=--:+:=-%+*-%*===---=----*+.++.%@@#*#=.
-                *+%@@@@@@  @#*--=:====--:+====:-======--:+:++++%%###=.
-               **#*###%%    *#%===-==+==++++=::=-=====-=-+--+-@%%###*=
-             *##%##%%%      %#%=+-:..=*+===+=::+====++-=-=====%%###%#=
-           #*###%###%*       -:=:::-+*++=++=-:+=+=-=++-=-+-==+@%####-=
-          #**##%%###         +:::-+==+++=---===========+-===+=+%%%#-*
-         #%%%%%####          --:+++==++--=========-===-======:-%%#:*
-     +*@%###%###%            -=-::-==+====-=+======+==+++=====-%*=+-
-   -+%-==+%%#@               ::::--:::===--=========+++++====.%%#==
- :*@%+*#-:*                   +=-::::---=-===-=====+==+===+--+**==#
-%=-=.:--*                     ++++=::--==-=+==----===*===-=+=+#%#:
-  @@@%%@*                     *.:=+++--=+=+++--===-===+=-=+@#%**#*.
-                             -::---:..-==+==+:-=====+===-:#.%%+*@@
-                              @#-::-:.=====++=-++==-==+==-=-:#
-                              %%%@%::==--==-+-..==--====*%*##%
-                              %%*@. *@-=@@%%@%@@@@@@%#@%%*%*=
-                             %%%..*:-=.%%%@%+*#=##%%@%%%@@%%@
-                             %%%%##%##@.#%%@@##%###=#%###%+%
-                            %@*#++#%##*##+=%@@@@#**=##%=#*%%
-                           *#%++****++:@*+*%@@@@@@@@+***#-*%
-                           @#%=+***##+.=-%#%@@@*@%%%%@@@@@-*
-                            *=-##**##=:+=+@@@@@@=-@@%%@**+*
-                            #-+#*#*#*--*++@@@@#@+%@##-:@%%
-                            #*+##**#=-+*#  %@@@@*@@@%=%%=
-                            %++#+*#++**#  #%%@@@@@%@%%%=
-                            #*%##=%%#*#   %%%##%@@@@@%%
-                            #*##%%%*+*    %%%%%%###@%%+
-                            #+@@#%%#*     ***#%%%%%%*
-                           =**%%%%%#-    =%#*#%#%%%#=
-                           *#%%%%%%*+     #*#%%%@@%=
-                           *##%%%%%*=     #%#%%%+**
-                           *%%%%%%%#+*    #*%@@@#%=
-                           +#%@%%%%%##   ###@@@%%#*
-                            #%@%%%%%#   +%**@@@@%%=
-                            *%%%%@%#%   #%*#@@@@%%
-                            .:@@@+..    *#+%@@@@%
-                             .-=-::.:   #**%@@@#
-                             ..:::..    .    :@
-                              ...:..-      .-=== .
-                              ..:::        .::%%#:%.
-                               ...  :      .    .   .
-                              :%=  :#*:%%..... .    .
-                             ::++  .%#-%@#...  .  . .
-                           =:-==+.. #%%@%%@.......:+#
-                         -=====.=*..:%@+@@@-+.:::.-%
-                      :-.:--:-=*=+#=-+*- -+*=-+=@%+
-                         ##%+%  ==%:=-***+***+%*</pre>
-      <div class="scanlines"></div>
-      <div class="term-footer">&gt; home FK_GARLIAVA  away KAUNO_ZALGIRIS_II<br/>&gt; kickoff 16:00  09-10  garliavos.std<span class="cursor"></span></div>
-    </div>
-    <div class="label"><div class="idx">07</div><div class="name">ASCII Portrait</div><div class="blurb">The cutout's actual pixel luminance sampled on a 70-column character grid and mapped to a 10-step density ramp (" .:-=+*#%@") — this is the real photo rendered as literal text, loaded live from a generated .txt file, not hand-typed placeholder art.</div><div class="tech">Pixel process: coarse grid sampling + luminance→glyph density ramp</div><div class="ref">Ref: BBS/demoscene ASCII art, text-mode computer graphics</div></div>
-  </div>
-
-  <!-- 8. CYANOTYPE -->
   <div class="card-wrap">
     <div class="poster cyano">
-      <img class="photo-base photo" src="matchday-v5-assets/8-cyanotype.png" style="mix-blend-mode: normal;" />
-      <div class="border"></div>
+      <img class="photo-base photo" src="matchday-v5-assets/8-cyanotype.png" />
       <div class="title">Matchday Study No. 57</div>
-      <div class="plate">
-        <span class="nm">M. Bawa</span>
-        FK Garliava — Kauno Žalgiris II<br/>
-        Fri. 9th Oct., 4 o'clock
-      </div>
+      <div class="plate"><span class="nm">M. Bawa</span>FK Garliava — Kauno Žalgiris II</div>
     </div>
-    <div class="label"><div class="idx">08</div><div class="name">Cyanotype</div><div class="blurb">A real photogram inversion logic (not a duotone): the brighter the subject's own tone, the MORE exposure it blocks, so it stays whiter — background develops to deep Prussian blue, exactly how a sun-print exposes.</div><div class="tech">Pixel process: tone-driven exposure-block inversion into a fixed Prussian-blue ramp</div><div class="ref">Ref: Anna Atkins botanical cyanotypes, early photograms</div></div>
-  </div>
-
-  <!-- 9. SHATTERED GLASS -->
-  <div class="card-wrap">
-    <div class="poster shatter">
-      <svg class="shard-photo" viewBox="0 0 320 569" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">
-        <defs>
-          <clipPath id="s1"><polygon points="40,0 220,0 180,180 60,220"/></clipPath>
-          <clipPath id="s2"><polygon points="220,0 320,0 320,260 180,180"/></clipPath>
-          <clipPath id="s3"><polygon points="60,220 180,180 250,340 120,420"/></clipPath>
-          <clipPath id="s4"><polygon points="180,180 320,260 320,460 250,340"/></clipPath>
-          <clipPath id="s5"><polygon points="120,420 250,340 320,460 320,569 60,569"/></clipPath>
-          <clipPath id="s6"><polygon points="40,0 0,0 0,220 60,220"/></clipPath>
-        </defs>
-        <g clip-path="url(#s1)" transform="translate(-4,-3) rotate(-1 160 120)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g clip-path="url(#s2)" transform="translate(6,2) rotate(1.4 240 120)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g clip-path="url(#s3)" transform="translate(-3,5) rotate(-0.8 160 300)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g clip-path="url(#s4)" transform="translate(5,-4) rotate(1 260 300)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g clip-path="url(#s5)" transform="translate(-2,6) rotate(-1.2 180 460)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g clip-path="url(#s6)" transform="translate(3,-2) rotate(0.6 30 100)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
-        <g stroke="#cfe0ff" stroke-width="2.2" fill="none" opacity="0.85">
-          <polygon points="40,0 220,0 180,180 60,220"/>
-          <polygon points="220,0 320,0 320,260 180,180"/>
-          <polygon points="60,220 180,180 250,340 120,420"/>
-          <polygon points="180,180 320,260 320,460 250,340"/>
-          <polygon points="120,420 250,340 320,460 320,569 60,569"/>
-        </g>
-      </svg>
-      <div class="title">MATCHDAY</div>
-      <div class="plate">
-        <div class="nm">BAWA #57</div>
-        <div class="meta">FK GARLIAVA vs KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT</div>
-      </div>
-    </div>
-    <div class="label"><div class="idx">09</div><div class="name">Shattered Glass</div><div class="blurb">The real photo split into independently clipped, slightly offset and rotated polygon shards with a bright crack line at every seam, as if the picture itself cracked on impact. Built with real SVG clip-paths on the actual cutout, not a flat overlay.</div><div class="tech">Composite process: per-shard clip-path + independent transform offset (true image fracture, no filter)</div><div class="ref">Ref: shattered-glass broadcast graphics, impact/fracture VFX</div></div>
+    <div class="label"><div class="idx">10</div><div class="name">Cyanotype</div><div class="blurb">Real photogram exposure-block inversion logic.</div></div>
   </div>
 
 </div>
