@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRIT Sport Group — Window Focus (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#161613;--black:#11110f;--paper:#f3f0e8;--paper-2:#e4ded1;--card:#fbf9f3;
+  --gold:#a47d43;--gold-soft:#c9a66b;--red:#b64235;--green:#5c6f4a;--blue:#4a5f6f;--amber:#c08a2e;
+  --muted:#77736a;--line:rgba(22,22,19,.18);--dark-line:rgba(243,240,232,.2);
+  --display:'Oswald',Impact,sans-serif;--body:'Manrope',Helvetica,sans-serif;--mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{border:0;color:inherit;font:inherit;cursor:pointer;background:transparent}
+input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--gold-soft)}
+
+.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:25px 22px;background:var(--black);color:var(--paper);overflow:auto}
+.lockup{display:flex;align-items:center;gap:12px;padding-bottom:25px;border-bottom:1px solid var(--dark-line)}
+.mark{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--gold-soft),var(--gold));color:var(--black);font:600 15px/1 var(--display)}
+.lockup strong{display:block;font:600 15px/1 var(--display);letter-spacing:.08em}
+.lockup small{display:block;margin-top:5px;color:#aaa59b;font:9px/1 var(--mono);text-transform:uppercase}
+.nav{display:grid;gap:2px;margin-top:22px}
+.nav .grp{margin:18px 0 6px;color:#7d7970;font:9px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 0;color:#aaa69c;font:10px/1 var(--mono);text-transform:uppercase}
+.nav a:hover,.nav a.active{color:var(--gold-soft)}
+.nav a.active:before{content:'';width:20px;height:1px;margin-inline-end:-20px;background:var(--gold-soft)}
+.nav .new{font:8px/1 var(--mono);background:var(--gold-soft);color:var(--ink);padding:3px 5px}
+.rail-footer{margin-top:auto;padding-top:18px;border-top:1px solid var(--dark-line);color:#979289;font:9px/1.6 var(--mono);text-transform:uppercase}
+.rail-footer strong{display:block;color:var(--paper);font-weight:400}
+
+.main{min-width:0}
+.topbar{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:var(--black);color:#aaa69c;font:10px/1 var(--mono);text-transform:uppercase}
+.topbar strong{color:var(--paper);font-weight:400}
+.canvas{padding:36px 40px 80px;max-width:1500px}
+
+/* Header */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:20px}
+.eyebrow{font:10px/1 var(--mono);text-transform:uppercase;color:var(--gold);letter-spacing:.12em}
+h1{margin:10px 0 6px;font:500 46px/.95 var(--display);text-transform:uppercase}
+.lede{margin:0;color:var(--muted);max-width:620px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 16px;font:10px/1 var(--mono);text-transform:uppercase;border:1px solid var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:var(--gold);border-color:var(--gold)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.btn.sm{padding:8px 10px;font-size:9px}
+
+/* Window bar */
+.window{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;border:1px solid var(--line);background:var(--card);margin:22px 0}
+.window>div{padding:16px 18px;border-inline-end:1px solid var(--line)}
+.window>div:last-child{border-inline-end:0}
+.window label{display:block;font:9px/1 var(--mono);text-transform:uppercase;color:var(--muted)}
+.window b{display:block;margin-top:9px;font:500 28px/1 var(--display)}
+.window small{display:block;margin-top:6px;font:9px/1.3 var(--mono);color:var(--muted);text-transform:uppercase}
+.win-select{display:flex;gap:0;margin-top:9px}
+.win-select button{padding:9px 12px;font:9px/1 var(--mono);text-transform:uppercase;border:1px solid var(--line);margin-inline-end:-1px}
+.win-select button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.countdown{color:var(--red)}
+.slots{height:6px;background:var(--paper-2);margin-top:10px;display:flex;gap:2px}
+.slots i{flex:1;background:var(--paper-2)}
+.slots i.f{background:var(--gold)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 11px;font:9px/1 var(--mono);text-transform:uppercase;border:1px solid var(--line);background:var(--card)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.toolbar .sp{flex:1}
+.search{padding:9px 12px;border:1px solid var(--line);background:var(--card);min-width:210px;font-size:13px}
+.seg{display:flex}
+.seg button{padding:9px 12px;font:9px/1 var(--mono);text-transform:uppercase;border:1px solid var(--line);margin-inline-end:-1px;background:var(--card)}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* Tiers */
+.tier{margin-bottom:34px}
+.tier-h{display:flex;align-items:baseline;gap:14px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.tier-h h2{margin:0;font:500 22px/1 var(--display);text-transform:uppercase}
+.tier-h .rule{font:10px/1.3 var(--mono);color:var(--muted);text-transform:uppercase}
+.tier-h .count{margin-inline-start:auto;font:10px/1 var(--mono);color:var(--muted)}
+.tier-dot{width:12px;height:12px;display:inline-block;align-self:center}
+.tA .tier-dot{background:var(--red)}.tB .tier-dot{background:var(--gold)}.tC .tier-dot{background:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+.empty{border:1px dashed var(--line);padding:22px;color:var(--muted);font:10px/1.5 var(--mono);text-transform:uppercase;text-align:center}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;position:relative;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--gold-soft)}
+.card.hot:before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--red)}
+.c-top{display:flex;gap:14px;padding:16px 16px 12px;cursor:pointer}
+.av{width:58px;height:58px;flex:none;display:grid;place-items:center;background:linear-gradient(160deg,#2b2b24,#11110f);color:var(--gold-soft);font:500 20px/1 var(--display);position:relative}
+.av em{position:absolute;bottom:-6px;inset-inline-end:-6px;font:600 9px/1 var(--display);padding:4px 5px;color:var(--paper);font-style:normal}
+.fwd{background:var(--red)}.mid{background:var(--green)}.def{background:#8794a3;color:var(--ink)!important}.gk{background:var(--amber)}
+.c-id{flex:1;min-width:0}
+.c-id h3{margin:0;font:500 21px/1 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-id p{margin:5px 0 0;font:10px/1.3 var(--mono);text-transform:uppercase;color:var(--muted)}
+.score{text-align:center;flex:none}
+.score b{display:grid;place-items:center;width:46px;height:46px;border:2px solid var(--gold);font:500 18px/1 var(--display)}
+.score small{display:block;margin-top:4px;font:8px/1 var(--mono);color:var(--muted);text-transform:uppercase}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}
+.facts div{padding:9px 10px;border-inline-end:1px solid var(--line)}
+.facts div:last-child{border-inline-end:0}
+.facts label{display:block;font:8px/1 var(--mono);color:var(--muted);text-transform:uppercase}
+.facts b{display:block;margin-top:6px;font:500 12px/1 var(--mono)}
+.facts b.warn{color:var(--red)}.facts b.ok{color:var(--green)}
+.why{padding:12px 16px 4px}
+.why-l{font:8px/1 var(--mono);text-transform:uppercase;color:var(--gold);letter-spacing:.1em}
+.reasons{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 10px}
+.reason{font:9px/1 var(--mono);text-transform:uppercase;padding:5px 7px;border:1px solid var(--line);background:var(--paper)}
+.reason.r-contract{border-color:var(--red);color:var(--red)}
+.reason.r-mandate{border-color:var(--amber);color:var(--amber)}
+.reason.r-want{border-color:var(--green);color:var(--green)}
+.reason.r-value{border-color:var(--blue);color:var(--blue)}
+.reason.r-demand{border-color:var(--gold);color:var(--gold)}
+.note{margin:0 0 12px;padding-inline-start:12px;border-inline-start:2px solid var(--gold-soft);font-size:13px;color:#3b3a34}
+.note cite{display:block;margin-top:4px;font:9px/1 var(--mono);color:var(--muted);text-transform:uppercase;font-style:normal}
+.stages{display:flex;padding:0 16px;gap:3px}
+.stages i{flex:1;height:4px;background:var(--paper-2)}
+.stages i.d{background:var(--gold)}
+.stages i.cur{background:var(--ink)}
+.stage-l{display:flex;justify-content:space-between;padding:6px 16px 12px;font:9px/1 var(--mono);text-transform:uppercase;color:var(--muted)}
+.stage-l b{color:var(--ink);font-weight:500}
+.targets{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 12px;align-items:center}
+.targets span.l{font:8px/1 var(--mono);color:var(--muted);text-transform:uppercase;margin-inline-end:2px}
+.tg{display:inline-flex;align-items:center;gap:5px;font:9px/1 var(--mono);text-transform:uppercase;padding:5px 7px;background:var(--ink);color:var(--paper)}
+.tg i{width:6px;height:6px;border-radius:50%;background:#777;display:inline-block}
+.tg i.hot{background:#e0685a}.tg i.warm{background:var(--gold-soft)}.tg i.cold{background:#6f7b85}
+.next{display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--paper);border-top:1px solid var(--line);margin-top:auto}
+.next .chk{width:16px;height:16px;border:1px solid var(--ink);flex:none;display:grid;place-items:center;font-size:11px}
+.next .chk.done{background:var(--green);border-color:var(--green);color:#fff}
+.next .t{flex:1;font-size:12px;font-weight:600;min-width:0}
+.next .t small{display:block;font:9px/1.3 var(--mono);color:var(--muted);font-weight:400;text-transform:uppercase;margin-top:2px}
+.next .due{font:9px/1 var(--mono);text-transform:uppercase;padding:5px 7px;border:1px solid var(--line)}
+.next .due.late{background:var(--red);color:#fff;border-color:var(--red)}
+.owner{width:24px;height:24px;display:grid;place-items:center;background:var(--gold-soft);font:11px/1 var(--display);flex:none}
+.stale{font:9px/1 var(--mono);color:var(--red);text-transform:uppercase;padding:0 16px 10px}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(17,17,15,.55);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(640px,100vw);background:var(--paper);z-index:60;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.3)}
+.drawer.on{transform:none}
+.d-head{background:var(--black);color:var(--paper);padding:22px 26px;display:flex;gap:16px;align-items:center}
+.d-head h2{margin:0;font:500 30px/1 var(--display);text-transform:uppercase}
+.d-head p{margin:6px 0 0;font:10px/1.3 var(--mono);text-transform:uppercase;color:#aaa69c}
+.d-head .x{margin-inline-start:auto;font-size:22px;color:#aaa69c}
+.d-body{flex:1;overflow:auto;padding:22px 26px 30px}
+.sec{margin-bottom:26px}
+.sec h4{margin:0 0 10px;font:500 14px/1 var(--display);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sec h4 small{font:9px/1 var(--mono);color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill-sel button{padding:9px 12px;font:9px/1 var(--mono);text-transform:uppercase;border:1px solid var(--line);margin-inline-end:-1px;background:var(--card)}
+.pill-sel button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.checks label{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);background:var(--card);font-size:12px;cursor:pointer}
+.checks label.on{border-color:var(--gold);background:#f4ead6}
+textarea{width:100%;min-height:92px;padding:12px;border:1px solid var(--line);background:var(--card);resize:vertical}
+.tl{position:relative;padding-inline-start:20px;border-inline-start:1px solid var(--line);margin-inline-start:5px}
+.tl div{position:relative;padding:0 0 14px}
+.tl div:before{content:'';position:absolute;inset-inline-start:-25px;top:5px;width:9px;height:9px;background:var(--gold);border-radius:50%}
+.tl b{font:9px/1 var(--mono);color:var(--muted);text-transform:uppercase;font-weight:400}
+.tl p{margin:3px 0 0;font-size:13px}
+.club-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);background:var(--card);margin-bottom:6px}
+.club-row b{font:500 15px/1 var(--display);text-transform:uppercase}
+.club-row small{display:block;margin-top:3px;font:9px/1.2 var(--mono);color:var(--muted);text-transform:uppercase}
+.heat{font:9px/1 var(--mono);text-transform:uppercase;padding:5px 7px;color:#fff}
+.heat.hot{background:var(--red)}.heat.warm{background:var(--gold)}.heat.cold{background:var(--blue)}
+.req{padding:10px 12px;border:1px solid var(--green);background:#eef0e6;margin-bottom:6px;font-size:12px}
+.req b{font-family:var(--display);font-weight:500;text-transform:uppercase;font-size:14px}
+.d-foot{display:flex;gap:10px;padding:16px 26px;border-top:1px solid var(--line);background:var(--card)}
+.d-foot .sp{flex:1}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(17,17,15,.6);padding:20px}
+.modal.on{display:grid}
+.m-box{background:var(--paper);width:min(860px,100%);max-height:90vh;display:flex;flex-direction:column}
+.m-head{padding:20px 26px;background:var(--black);color:var(--paper);display:flex;justify-content:space-between;align-items:center}
+.m-head h2{margin:0;font:500 26px/1 var(--display);text-transform:uppercase}
+.m-body{padding:20px 26px;overflow:auto}
+.sug{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);background:var(--card);margin-bottom:8px}
+.sug .av{width:44px;height:44px;font-size:15px}
+.sug h5{margin:0;font:500 17px/1 var(--display);text-transform:uppercase}
+.sug p{margin:4px 0 0;font:9px/1.3 var(--mono);color:var(--muted);text-transform:uppercase}
+.sug .reasons{margin:6px 0 0}
+.sub-h{font:10px/1 var(--mono);color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin:4px 0 12px}
+.toast{position:fixed;bottom:24px;inset-inline-start:50%;transform:translate(-50%,30px);background:var(--ink);color:var(--paper);padding:13px 18px;font:10px/1 var(--mono);text-transform:uppercase;opacity:0;transition:.25s;z-index:90}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Mock annotation layer */
+.anno{position:fixed;bottom:18px;inset-inline-end:18px;z-index:40;background:var(--gold-soft);color:var(--ink);padding:10px 12px;font:9px/1.4 var(--mono);text-transform:uppercase;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.anno b{display:block;margin-bottom:3px}
+@media(max-width:1000px){.app{grid-template-columns:1fr}.rail{display:none}.window{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.canvas{padding:24px 18px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="lockup"><div class="mark">B</div><div><strong>BRIT SPORT</strong><small>Group · Men</small></div></div>
+    <nav class="nav">
+      <a href="#">Dashboard</a>
+      <div class="grp">Roster</div>
+      <a href="#">Players</a>
+      <a href="#" class="active">Window Focus <span class="new">NEW</span></a>
+      <a href="#">Shortlist</a>
+      <a href="#">Requests</a>
+      <a href="#">Contacts</a>
+      <div class="grp">Market</div>
+      <a href="#">Release Alerts</a>
+      <a href="#">Club Changes</a>
+      <a href="#">Returnees</a>
+      <a href="#">Contract Finisher</a>
+      <a href="#">TM Search</a>
+      <div class="grp">War Room</div>
+      <a href="#">Alpha Board</a>
+      <a href="#">Transfer Radar</a>
+    </nav>
+    <div class="rail-footer"><strong>Lior Dahan</strong>Agent · men platform</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar"><span>Roster / <strong>Window Focus</strong></span><span>EN · HE</span></div>
+    <div class="canvas">
+
+      <div class="head">
+        <div>
+          <div class="eyebrow">Roster · Transfer strategy</div>
+          <h1>Window Focus</h1>
+          <p class="lede">The few roster players we commit to pushing hard this window. Every player has a reason, a plan, an owner and a next step. Limited slots keep us honest.</p>
+        </div>
+        <div class="row">
+          <button class="btn ghost" onclick="exportBrief()">Export window brief</button>
+          <button class="btn primary" onclick="openAdd()">+ Add player to focus</button>
+        </div>
+      </div>
+
+      <div class="window">
+        <div>
+          <label>Window</label>
+          <div class="win-select" id="winSel">
+            <button class="on" data-w="Winter 2027">Winter 2027</button>
+            <button data-w="Summer 2027">Summer 2027</button>
+          </div>
+          <small>Jan 1 – Feb 2, 2027 · Israel &amp; Europe</small>
+        </div>
+        <div><label>Window opens in</label><b class="countdown" id="cd">19 days</b><small>Closes in 51 days</small></div>
+        <div><label>Focus slots</label><b id="slotN">0 / 10</b><div class="slots" id="slotBar"></div></div>
+        <div><label>Deals in motion</label><b id="inMotion">0</b><small>Talks or later</small></div>
+        <div><label>Needs attention</label><b id="attn" style="color:var(--red)">0</b><small>Late step or stale 14d+</small></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="chips" id="agentChips"></div>
+        <div class="sp"></div>
+        <input class="search" id="q" placeholder="Search player or club">
+        <div class="seg" id="sortSeg">
+          <button class="on" data-s="score">Readiness</button>
+          <button data-s="contract">Contract</button>
+          <button data-s="due">Next step</button>
+        </div>
+      </div>
+
+      <div id="tiers"></div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" onclick="closeAll()"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<div class="modal" id="addModal" onclick="if(event.target===this)closeAll()">
+  <div class="m-box">
+    <div class="m-head"><h2>Add player to window focus</h2><button onclick="closeAll()" style="font-size:22px;color:#aaa69c">×</button></div>
+    <div class="m-body" id="addBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="anno"><b>Mock only</b>Click a card to open the player plan. Move tiers, tick next step, add notes, add from suggestions. Nothing is saved.</div>
+
+<script>
+const REASONS={
+  contract:{t:'Contract ending',c:'r-contract'},
+  mandate:{t:'Mandate expiring',c:'r-mandate'},
+  want:{t:'Player wants a move',c:'r-want'},
+  value:{t:'Peak value',c:'r-value'},
+  demand:{t:'Active club interest',c:'r-demand'},
+  minutes:{t:'Low minutes',c:'r-want'},
+  request:{t:'Matches open request',c:'r-demand'},
+  israel:{t:'Open to Israel',c:'r-want'}
+};
+const STAGES=['Prep','Pitched','Talks','Negotiating','Closing'];
+const HEAT=['hot','warm','cold'];
+const AGENTS={LD:'Lior',MA:'Maya',YB:'Yoav'};
+
+let players=[
+ {id:1,name:'Daniel Okafor',pos:'FWD',age:23,club:'FC Haifa North',val:'€1.8m',contract:'Jun 2027',months:6,mandate:'Until Jun 2027',mandateWarn:true,agent:'LD',tier:'A',stage:2,score:88,
+  reasons:['contract','demand','want','request'],
+  note:'Scored 11 in 16, contract runs out in June so he can leave free this summer. Wants Europe, not another year in Israel. Two clubs already asked about him.',by:'Lior',on:'Dec 2',
+  targets:[{c:'Club Brugge NE',h:'hot',s:'Scout watched 2 games'},{c:'FC Midtjylland X',h:'warm',s:'Asked for video'},{c:'Sparta Prague X',h:'cold',s:'Not contacted'}],
+  ask:'€1.5m fee · €18k/mo',next:{t:'Send full video pack + stats to Brugge sporting director',due:'Dec 15',late:false,owner:'LD',done:false},last:1,
+  reqs:[{club:'Club Brugge NE',txt:'Striker 21–25, pace, €1–2m'}],
+  tl:[['Dec 12','Brugge scout confirmed attendance at Saturday game'],['Dec 8','Call with player: confirmed he prefers Belgium/Denmark'],['Dec 2','Added to window focus (Tier A)']]},
+ {id:2,name:'Itai Ben-Shushan',pos:'MID',age:21,club:'Hapoel Beer Sheva West',val:'€2.4m',contract:'Jun 2029',months:30,mandate:'Until Dec 2027',mandateWarn:false,agent:'MA',tier:'A',stage:3,score:92,
+  reasons:['value','demand','minutes'],
+  note:'Value peaked this season after the U21 call-up. Club is open to a sale above €2.5m. We should close before the winter window ends, because his value drops if he misses the next national squad.',by:'Maya',on:'Nov 28',
+  targets:[{c:'Genk X',h:'hot',s:'Offer on the table €2.2m'},{c:'Utrecht X',h:'warm',s:'Interested, waiting on budget'}],
+  ask:'€2.6m fee · 3.5 yrs',next:{t:'Counter Genk offer at €2.6m with 10% sell-on',due:'Dec 11',late:true,owner:'MA',done:false},last:2,
+  reqs:[],
+  tl:[['Dec 10','Genk offered €2.2m + 5% sell-on'],['Dec 4','Club agreed to listen to offers'],['Nov 28','Added to window focus (Tier A)']]},
+ {id:3,name:'Yuval Mizrahi',pos:'DEF',age:27,club:'Maccabi Netanya X',val:'€900k',contract:'Jun 2027',months:6,mandate:'Until Mar 2027',mandateWarn:true,agent:'LD',tier:'A',stage:1,score:74,
+  reasons:['contract','mandate','israel'],
+  note:'Solid left back, free agent in June. Mandate expires in March, so we need a signed extension before we invest more time. Cyprus and Greece are realistic.',by:'Lior',on:'Dec 5',
+  targets:[{c:'Aris Limassol X',h:'warm',s:'Pitched Dec 9'},{c:'Panserraikos X',h:'cold',s:'Not contacted'}],
+  ask:'Free · €12k/mo',next:{t:'Get mandate extension signed',due:'Dec 20',late:false,owner:'LD',done:false},last:4,
+  reqs:[{club:'Aris Limassol X',txt:'Left back 24–29, experienced'}],
+  tl:[['Dec 9','Pitched to Aris Limassol'],['Dec 5','Added to window focus (Tier A)']]},
+ {id:4,name:'Noam Peretz',pos:'GK',age:25,club:'Hapoel Tel Aviv Y',val:'€700k',contract:'Jun 2028',months:18,mandate:'Until Jun 2028',mandateWarn:false,agent:'YB',tier:'B',stage:1,score:63,
+  reasons:['minutes','want'],
+  note:'Number 2 keeper, 2 starts all season. Wants minutes. Loan with option is the likely route. Keep it simple, pitch to 3 clubs.',by:'Yoav',on:'Dec 1',
+  targets:[{c:'Ironi Kiryat Shmona',h:'warm',s:'Interested in loan'},{c:'Hapoel Hadera',h:'cold',s:'Not contacted'}],
+  ask:'Loan · salary covered',next:{t:'Ask Hapoel TA if they accept a loan with option',due:'Dec 18',late:false,owner:'YB',done:false},last:9,
+  reqs:[],tl:[['Dec 1','Added to window focus (Tier B)']]},
+ {id:5,name:'Amir Cohen-Levi',pos:'MID',age:29,club:'Bnei Sakhnin Z',val:'€600k',contract:'Jun 2027',months:6,mandate:'Until Jun 2027',mandateWarn:true,agent:'MA',tier:'B',stage:0,score:58,
+  reasons:['contract','mandate'],
+  note:'Experienced holding midfielder, stable. Not a headline deal but easy money if one club bites. Low effort, steady follow up.',by:'Maya',on:'Nov 20',
+  targets:[{c:'Cyprus Group',h:'cold',s:'Not contacted'}],
+  ask:'Free · €10k/mo',next:{t:'Build 3 min video and send to 5 clubs',due:'Dec 22',late:false,owner:'MA',done:false},last:21,
+  reqs:[],tl:[['Nov 20','Added to window focus (Tier B)']]},
+ {id:6,name:'Eliad Gabay',pos:'FWD',age:19,club:'Maccabi Haifa Y',val:'€450k',contract:'Jun 2029',months:30,mandate:'Until Jun 2028',mandateWarn:false,agent:'YB',tier:'C',stage:0,score:49,
+  reasons:['value','minutes'],
+  note:'Prospect. Not pushing hard now, but if a club comes with a loan to a bigger league we move fast. Watch his minutes in January.',by:'Yoav',on:'Nov 15',
+  targets:[],ask:'Open',next:{t:'Review minutes after Jan 10 game',due:'Jan 11',late:false,owner:'YB',done:false},last:6,
+  reqs:[],tl:[['Nov 15','Added to window focus (Tier C)']]}
+];
+
+const SUGGEST=[
+ {name:'Roni Avraham',pos:'DEF',age:24,club:'Hapoel Haifa Q',val:'€650k',why:['contract','minutes'],txt:'Contract ends in 6 months, 4 starts out of 15.'},
+ {name:'Tomer Elkayam',pos:'MID',age:22,club:'Maccabi Petah Tikva Q',val:'€1.1m',why:['value','demand'],txt:'Market value +40% in 6 months. Appeared in 2 radar alerts.'},
+ {name:'Shahar Dayan',pos:'FWD',age:26,club:'Hapoel Jerusalem Q',val:'€500k',why:['mandate','request'],txt:'Mandate ends in 3 months. Matches an open request from Aris Limassol.'},
+ {name:'Gal Mor',pos:'DEF',age:20,club:'Beitar Q',val:'€380k',why:['israel','want'],txt:'Open to a move abroad. No recent activity logged.'}
+];
+
+let state={win:'Winter 2027',agent:'ALL',sort:'score',q:'',open:null};
+const MAX=10;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
+const TIERS={A:{n:'Tier A · Push hard',r:'Weekly step · max 4 players · agent owns it'},B:{n:'Tier B · Active work',r:'Fortnightly step · pitch to a few clubs'},C:{n:'Tier C · Opportunistic',r:'Watch and react · no outreach unless a club asks'}};
+
+function attention(p){return p.next.late||p.last>=14}
+function visible(){
+  let l=players.filter(p=>state.agent==='ALL'||p.agent===state.agent);
+  if(state.q){const q=state.q.toLowerCase();l=l.filter(p=>(p.name+p.club+p.targets.map(t=>t.c).join(' ')).toLowerCase().includes(q))}
+  const by={score:(a,b)=>b.score-a.score,contract:(a,b)=>a.months-b.months,due:(a,b)=>(b.next.late-a.next.late)||a.last-b.last};
+  return l.sort(by[state.sort]);
+}
+function card(p){
+  const stale=p.last>=14?`<div class="stale">No activity for ${p.last} days</div>`:'';
+  return `<article class="card ${p.tier==='A'&&attention(p)?'hot':''}" data-id="${p.id}">
+   <div class="c-top" onclick="openDrawer(${p.id})">
+    <div class="av">${initials(p.name)}<em class="${p.pos.toLowerCase()}">${p.pos}</em></div>
+    <div class="c-id"><h3>${esc(p.name)}</h3><p>${p.age} yrs · ${esc(p.club)}</p><p style="margin-top:3px">Owner · ${AGENTS[p.agent]}</p></div>
+    <div class="score"><b>${p.score}</b><small>Readiness</small></div>
+   </div>
+   <div class="facts">
+    <div><label>Value</label><b>${p.val}</b></div>
+    <div><label>Contract</label><b class="${p.months<=6?'warn':''}">${p.contract}</b></div>
+    <div><label>Mandate</label><b class="${p.mandateWarn?'warn':'ok'}">${p.mandateWarn?'Expiring':'Secure'}</b></div>
+    <div><label>Ask</label><b style="font-size:10px">${esc(p.ask)}</b></div>
+   </div>
+   <div class="why">
+    <div class="why-l">Why we work on him</div>
+    <div class="reasons">${p.reasons.map(r=>`<span class="reason ${REASONS[r].c}">${REASONS[r].t}</span>`).join('')}</div>
+    <p class="note">${esc(p.note)}<cite>${p.by} · ${p.on}</cite></p>
+   </div>
+   <div class="stages">${STAGES.map((s,i)=>`<i class="${i<p.stage?'d':i===p.stage?'cur':''}"></i>`).join('')}</div>
+   <div class="stage-l"><span>Stage · <b>${STAGES[p.stage]}</b></span><span>${p.targets.length} target clubs</span></div>
+   <div class="targets"><span class="l">Targets</span>${p.targets.length?p.targets.map(t=>`<span class="tg"><i class="${t.h}"></i>${esc(t.c)}</span>`).join(''):'<span class="reason">None yet</span>'}</div>
+   ${stale}
+   <div class="next">
+    <button class="chk ${p.next.done?'done':''}" onclick="toggleNext(${p.id})">${p.next.done?'✓':''}</button>
+    <div class="t">${esc(p.next.t)}<small>Next step</small></div>
+    <span class="due ${p.next.late&&!p.next.done?'late':''}">${p.next.late&&!p.next.done?'Late · ':''}${p.next.due}</span>
+    <span class="owner">${p.next.owner[0]}</span>
+   </div>
+  </article>`;
+}
+function render(){
+  const vis=visible();
+  $('#tiers').innerHTML=['A','B','C'].map(t=>{
+    const l=vis.filter(p=>p.tier===t);
+    return `<section class="tier t${t}"><div class="tier-h"><span class="tier-dot"></span><h2>${TIERS[t].n}</h2><span class="rule">${TIERS[t].r}</span><span class="count">${l.length}</span></div>
+     ${l.length?`<div class="grid">${l.map(card).join('')}</div>`:`<div class="empty">No players here. ${t==='A'?'Keep this tier short and sharp.':'Add from the roster.'}</div>`}</section>`}).join('');
+  const n=players.length;
+  $('#slotN').textContent=`${n} / ${MAX}`;
+  $('#slotBar').innerHTML=Array.from({length:MAX},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('');
+  $('#inMotion').textContent=players.filter(p=>p.stage>=2).length;
+  $('#attn').textContent=players.filter(p=>attention(p)&&!p.next.done).length;
+  const ag=['ALL',...Object.keys(AGENTS)];
+  $('#agentChips').innerHTML=ag.map(a=>`<button class="chip ${state.agent===a?'on':''}" onclick="state.agent='${a}';render()">${a==='ALL'?'All agents':AGENTS[a]}</button>`).join('');
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+function toggleNext(id){const p=players.find(x=>x.id===id);p.next.done=!p.next.done;if(p.next.done){p.last=0;p.tl.unshift(['Today','Completed: '+p.next.t]);toast('Step done. Set the next one in the player plan')}render();if(state.open===id)openDrawer(id)}
+function openDrawer(id){
+  state.open=id;const p=players.find(x=>x.id===id);
+  $('#drawer').innerHTML=`
+   <div class="d-head"><div class="av" style="width:64px;height:64px">${initials(p.name)}<em class="${p.pos.toLowerCase()}">${p.pos}</em></div>
+    <div><h2>${esc(p.name)}</h2><p>${p.age} yrs · ${esc(p.club)} · ${p.val} · contract ${p.contract}</p></div><button class="x" onclick="closeAll()">×</button></div>
+   <div class="d-body">
+    <div class="sec"><h4>Priority <small>Moves the player between tiers</small></h4>
+     <div class="pill-sel">${['A','B','C'].map(t=>`<button class="${p.tier===t?'on':''}" onclick="setTier(${p.id},'${t}')">Tier ${t}</button>`).join('')}</div></div>
+    <div class="sec"><h4>Why we are working on him <small>Pick all that apply</small></h4>
+     <div class="checks">${Object.entries(REASONS).map(([k,v])=>`<label class="${p.reasons.includes(k)?'on':''}" onclick="toggleReason(${p.id},'${k}')"><input type="checkbox" ${p.reasons.includes(k)?'checked':''} style="pointer-events:none">${v.t}</label>`).join('')}</div>
+     <p class="note" style="margin-top:14px">${esc(p.note)}<cite>${p.by} · ${p.on}</cite></p>
+     <textarea id="noteTxt" placeholder="Update the thesis: what changed, what we know, what could kill the deal..."></textarea>
+     <div style="margin-top:8px"><button class="btn sm primary" onclick="saveNote(${p.id})">Save note</button></div></div>
+    <div class="sec"><h4>Pipeline stage</h4>
+     <div class="pill-sel">${STAGES.map((s,i)=>`<button class="${p.stage===i?'on':''}" onclick="setStage(${p.id},${i})">${s}</button>`).join('')}</div></div>
+    <div class="sec"><h4>Target clubs <small>${p.targets.length}</small></h4>
+     ${p.targets.map(t=>`<div class="club-row"><div><b>${esc(t.c)}</b><small>${esc(t.s)}</small></div><span class="heat ${t.h}">${t.h}</span><button class="btn sm ghost" onclick="cycleHeat(${p.id},'${esc(t.c)}')">Change</button></div>`).join('')||'<div class="empty">No clubs yet</div>'}
+     <button class="btn sm ghost" style="margin-top:6px" onclick="toast('Mock: opens club picker with open requests')">+ Add club</button>
+     ${p.reqs.length?`<div style="margin-top:14px" class="why-l">Matches open requests</div>`+p.reqs.map(r=>`<div class="req"><b>${esc(r.club)}</b><br>${esc(r.txt)}</div>`).join(''):''}</div>
+    <div class="sec"><h4>Deal terms</h4>
+     <div class="facts" style="border:1px solid var(--line);background:var(--card)">
+      <div><label>Ask</label><b style="font-size:10px">${esc(p.ask)}</b></div><div><label>Salary</label><b>Set</b></div><div><label>Floor</label><b>Set</b></div><div><label>Walk-away</label><b>Set</b></div></div></div>
+    <div class="sec"><h4>Activity</h4><div class="tl">${p.tl.map(x=>`<div><b>${x[0]}</b><p>${esc(x[1])}</p></div>`).join('')}</div></div>
+   </div>
+   <div class="d-foot">
+    <button class="btn ghost" onclick="toast('Mock: opens player profile')">Open profile</button>
+    <div class="sp"></div>
+    <button class="btn danger" onclick="removeP(${p.id})">Remove from focus</button></div>`;
+  $('#drawer').classList.add('on');$('#scrim').classList.add('on');
+}
+function setTier(id,t){const p=players.find(x=>x.id===id);if(t==='A'&&p.tier!=='A'&&players.filter(x=>x.tier==='A').length>=4){toast('Tier A is full (4). Demote someone first.');return}p.tier=t;p.tl.unshift(['Today','Moved to Tier '+t]);render();openDrawer(id)}
+function setStage(id,i){const p=players.find(x=>x.id===id);p.stage=i;p.last=0;p.tl.unshift(['Today','Stage → '+STAGES[i]]);render();openDrawer(id)}
+function toggleReason(id,k){const p=players.find(x=>x.id===id);const i=p.reasons.indexOf(k);i>-1?p.reasons.splice(i,1):p.reasons.push(k);render();openDrawer(id)}
+function cycleHeat(id,c){const p=players.find(x=>x.id===id);const t=p.targets.find(x=>x.c===c);t.h=HEAT[(HEAT.indexOf(t.h)+1)%3];p.last=0;render();openDrawer(id)}
+function saveNote(id){const v=$('#noteTxt').value.trim();if(!v){toast('Write a note first');return}const p=players.find(x=>x.id===id);p.note=v;p.by='You';p.on='Today';p.tl.unshift(['Today','Thesis updated']);p.last=0;render();openDrawer(id);toast('Note saved')}
+function removeP(id){
+  const p=players.find(x=>x.id===id);
+  $('#drawer').querySelector('.d-foot').innerHTML=`<div style="width:100%"><div class="why-l" style="margin-bottom:8px">Outcome (kept in history so we learn what works)</div>
+   <div class="row">${['Signed / moved','Player declined','Club declined','Moved to next window','Dropped'].map(o=>`<button class="btn sm ghost" onclick="doRemove(${id},'${o}')">${o}</button>`).join('')}</div></div>`;
+}
+function doRemove(id,o){players=players.filter(p=>p.id!==id);closeAll();render();toast('Removed · '+o)}
+function closeAll(){state.open=null;$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');$('#addModal').classList.remove('on')}
+function openAdd(){
+  $('#addBody').innerHTML=`<div class="sub-h">Suggested from your roster</div>`+
+  SUGGEST.filter(s=>!players.some(p=>p.name===s.name)).map((s,i)=>`<div class="sug"><div class="av">${initials(s.name)}<em class="${s.pos.toLowerCase()}">${s.pos}</em></div>
+   <div><h5>${s.name}</h5><p>${s.age} yrs · ${s.club} · ${s.val}</p><div class="reasons">${s.why.map(r=>`<span class="reason ${REASONS[r].c}">${REASONS[r].t}</span>`).join('')}</div><p style="text-transform:none;font-family:var(--body);font-size:12px;margin-top:6px">${s.txt}</p></div>
+   <div style="display:grid;gap:6px"><button class="btn sm primary" onclick="addP(${SUGGEST.indexOf(s)},'B')">Add · Tier B</button><button class="btn sm ghost" onclick="addP(${SUGGEST.indexOf(s)},'C')">Add · Tier C</button></div></div>`).join('')+
+  `<div class="sub-h" style="margin-top:22px">Or pick any roster player</div><input class="search" style="width:100%" placeholder="Search roster by name or club..." oninput="toast('Mock: roster search')">
+   <p style="font:10px/1.5 var(--mono);color:var(--muted);text-transform:uppercase;margin-top:14px">Adding asks for one required field: why. No reason, no slot.</p>`;
+  $('#addModal').classList.add('on');
+}
+function addP(i,t){
+  if(players.length>=MAX){toast('All '+MAX+' slots used. Remove someone first.');return}
+  const s=SUGGEST[i];
+  players.push({id:Date.now(),name:s.name,pos:s.pos,age:s.age,club:s.club,val:s.val,contract:'Jun 2027',months:6,mandate:'—',mandateWarn:false,agent:'LD',tier:t,stage:0,score:50,reasons:s.why,note:s.txt,by:'You',on:'Today',targets:[],ask:'Open',next:{t:'Define plan and first outreach',due:'Dec 20',late:false,owner:'LD',done:false},last:0,reqs:[],tl:[['Today','Added to window focus (Tier '+t+')']]});
+  closeAll();render();toast(s.name+' added');
+}
+function exportBrief(){toast('Mock: exports a one-page PDF per window for the team meeting')}
+$('#q').oninput=e=>{state.q=e.target.value;render()};
+document.querySelectorAll('#sortSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#sortSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');state.sort=b.dataset.s;render()});
+document.querySelectorAll('#winSel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#winSel button').forEach(x=>x.classList.remove('on'));b.classList.add('on');state.win=b.dataset.w;toast(b.dataset.w+': each window has its own list (mock)')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+render();
+</script>
+</body>
+</html>
