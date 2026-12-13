@@ -39,7 +39,10 @@ export type MatchdayDesignId =
   | 'sticker'
   | 'halo'
   | 'faceoff'
-  | 'ledboard';
+  | 'ledboard'
+  | 'specsheet'
+  | 'cutpaper'
+  | 'swissgrid';
 
 export type MatchdayFamily = 'graphic' | 'cinematic' | 'legacy';
 
@@ -77,6 +80,9 @@ export const MATCHDAY_DESIGNS: MatchdayDesign[] = [
   { id: 'halo', family: 'graphic', name: 'Halo', blurb: 'Minimal and premium: one big circle, thin rings, the player breaking out.', variants: ['Club colour', 'Paper', 'Night'] },
   { id: 'faceoff', family: 'graphic', name: 'Face-off', blurb: 'Head-to-head split in both clubs’ colours. Built for two photos, great with one.', variants: ['Slash', 'Steep', 'Mono'] },
   { id: 'ledboard', family: 'graphic', name: 'LED Board', blurb: 'The poster as a stadium LED wall: lit pixel dots, bloom, amber or red.', variants: ['Full colour', 'Amber', 'Red alert'] },
+  { id: 'specsheet', family: 'graphic', name: 'Spec Sheet', blurb: 'The match as an engineered product: leader-line callouts, a dimension rule and the fixture set as a literal spec table.', variants: ['Safety orange', 'Lab cyan', 'Field olive'] },
+  { id: 'cutpaper', family: 'graphic', name: 'Cut-Paper Silhouette', blurb: 'One bold flat silhouette against two shapes in tension, giant type that interleaves with the figure.', variants: ['Red & paper', 'Ink & gold', 'Club colour'] },
+  { id: 'swissgrid', family: 'graphic', name: 'Swiss Grid', blurb: 'A visible modular grid as the actual layout: one signal colour, the photo contained in a single cell, facts as a strict table.', variants: ['Swiss red', 'Club colour', 'Ink only'] },
   // ── Cinematic styles: AI-painted stadium scene behind the real cutout ──
   { id: 'inferno', family: 'cinematic', name: 'Inferno', blurb: 'Fire: low-angle hero, stacked MATCH/DAY, embers & heat streaks.', variants: ['Ember', 'Crimson', 'Blue flame'] },
   { id: 'frost', family: 'cinematic', name: 'Frost', blurb: 'Ice: frosted-glass fixture panel, HUD rings, drifting snow.', variants: ['Ice', 'Arctic', 'Aurora'] },
