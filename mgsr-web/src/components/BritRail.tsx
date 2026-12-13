@@ -18,6 +18,7 @@ export type BritRailActive =
   | 'dashboard'
   | 'players'
   | 'shortlist'
+  | 'window-focus'
   | 'requests'
   | 'contacts'
   | 'transfer-radar'
@@ -42,7 +43,7 @@ export default function BritRail({ active }: BritRailProps) {
   const { platform } = usePlatform();
   const isYouth = platform === 'youth';
   const pathname = usePathname();
-  const playersActive = active === 'players' || active === 'shortlist';
+  const playersActive = active === 'players' || active === 'shortlist' || active === 'window-focus';
   const [playersOpen, setPlayersOpen] = useState(playersActive);
 
   const signalsActive =
@@ -61,6 +62,7 @@ export default function BritRail({ active }: BritRailProps) {
 
   const isRoster = pathname === '/players' || pathname.startsWith('/players/');
   const isShortlist = pathname === '/shortlist';
+  const isWindowFocus = pathname === '/window-focus';
   const isRadar = pathname === '/transfer-radar' || pathname.startsWith('/transfer-radar/players');
   const isRelease = pathname === '/release-notifications';
   const isClubChange = pathname === '/club-change-notifications';
@@ -129,6 +131,11 @@ export default function BritRail({ active }: BritRailProps) {
             <Link href="/shortlist" className={active === 'shortlist' || isShortlist ? 'active' : ''}>
               <span>{t('nav_shortlist')}</span>
             </Link>
+            {!isYouth && (
+              <Link href="/window-focus" className={active === 'window-focus' || isWindowFocus ? 'active' : ''}>
+                <span>{t('nav_window_focus')}</span>
+              </Link>
+            )}
           </div>
         )}
 
