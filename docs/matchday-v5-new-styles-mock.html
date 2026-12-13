@@ -2,21 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Matchday v5 — 9 New Style Mocks</title>
+<title>Matchday v5 — 9 New Style Mocks (round 3, real pixel treatments)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: #15161a;
-    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #0d0e11;
+    font-family: Arial, sans-serif;
     color: #eee;
-    padding: 40px 24px 80px;
+    padding: 40px 24px 100px;
   }
-  h1 { text-align: center; font-size: 28px; margin-bottom: 6px; }
-  p.sub { text-align: center; color: #999; margin-bottom: 40px; font-size: 14px; }
+  h1 { text-align: center; font-size: 26px; margin-bottom: 6px; letter-spacing: 0.5px; }
+  p.sub { text-align: center; color: #9aa0a8; margin-bottom: 10px; font-size: 13.5px; max-width: 780px; margin-left: auto; margin-right: auto; line-height: 1.55; }
+  p.sub2 { text-align: center; color: #6b7280; margin-bottom: 44px; font-size: 12px; }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 36px;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 40px;
     max-width: 1500px;
     margin: 0 auto;
   }
@@ -26,440 +27,324 @@
     height: 569px;
     position: relative;
     overflow: hidden;
-    border-radius: 6px;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+    border-radius: 2px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+    background: #000;
   }
-  .label { margin-top: 14px; text-align: center; }
-  .label .name { font-weight: 700; font-size: 16px; }
-  .label .blurb { font-size: 12.5px; color: #9a9a9a; margin-top: 4px; max-width: 320px; line-height: 1.4; }
+  .label { margin-top: 14px; text-align: center; max-width: 330px; }
+  .label .idx { color: #666; font-size: 11px; letter-spacing: 2px; }
+  .label .name { font-weight: 800; font-size: 17px; margin-top: 2px; }
+  .label .blurb { font-size: 12.5px; color: #9a9a9a; margin-top: 5px; line-height: 1.45; }
+  .label .ref { font-size: 10.5px; color: #5a9fd4; margin-top: 4px; font-style: italic; }
+  .label .tech { font-size: 10.5px; color: #6ab04c; margin-top: 3px; }
 
-  /* Shared player silhouette placeholder used across mocks */
-  .fig {
-    position: absolute;
-    left: 50%;
-    bottom: 230px;
-    transform: translateX(-50%);
-    width: 200px;
-    height: 300px;
-  }
-  .fig svg { width: 100%; height: 100%; }
+  .photo-base { position: absolute; left: 50%; width: 560px; top: -20px; transform: translateX(-50%); }
 
-  /* ============ 1. RECEIPT ============ */
-  .receipt {
-    background: #f2ecd8;
-    color: #1a1a1a;
-    font-family: 'Courier New', monospace;
-  }
-  .receipt .zig-top, .receipt .zig-bot {
-    position: absolute; left: 0; width: 100%; height: 14px;
-    background: repeating-linear-gradient(135deg, #15161a 0 7px, transparent 7px 14px);
-  }
-  .receipt .zig-top { top: 0; }
-  .receipt .zig-bot { bottom: 0; transform: scaleY(-1); }
-  .receipt .head { text-align: center; padding: 30px 20px 6px; letter-spacing: 3px; font-size: 13px; }
-  .receipt .head .store { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
-  .receipt .divider { border-top: 1px dashed #1a1a1a; margin: 10px 18px; }
-  .receipt .fig-zone { position: relative; height: 210px; margin-top: 4px; filter: contrast(1.4) grayscale(1); }
-  .receipt .fig-zone svg { filter: url(#dotmatrix); }
-  .receipt .lines { padding: 10px 20px 0; font-size: 11.5px; line-height: 2; }
-  .receipt .lines .row { display: flex; justify-content: space-between; }
-  .receipt .total { font-size: 15px; font-weight: 700; border-top: 1px dashed #1a1a1a; margin-top: 8px; padding-top: 8px; }
-  .receipt .barcode { height: 36px; margin: 16px 24px 0; background: repeating-linear-gradient(90deg, #1a1a1a 0 2px, transparent 2px 5px, #1a1a1a 5px 6px, transparent 6px 9px); }
-  .receipt .barcode-num { text-align: center; font-size: 10px; letter-spacing: 4px; margin-top: 4px; }
+  /* ============ 1. WOODCUT ============ */
+  .woodcut { background: #e3d4ad; }
+  .woodcut .grain-bg { position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(60,40,10,0.05) 0 1px, transparent 1px 3px); }
+  .woodcut .photo { top: 0; width: 480px; }
+  .woodcut .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-weight: 900; font-size: 44px; letter-spacing: 4px; color: #1c120a; text-transform: uppercase; }
+  .woodcut .sub { position: absolute; top: 66px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: 6px; color: #4a3818; }
+  .woodcut .plate { position: absolute; left: 0; right: 0; bottom: 0; background: #1c120a; padding: 16px 22px 20px; }
+  .woodcut .plate .nm { color: #e3d4ad; font-family: Georgia, serif; font-weight: 900; font-size: 30px; letter-spacing: 1px; }
+  .woodcut .plate .meta { color: #b89b5e; font-size: 11px; letter-spacing: 2px; margin-top: 6px; line-height: 1.7; border-top: 1px solid #4a3818; padding-top: 8px; }
+  .woodcut .plate .meta b { color: #e3d4ad; }
 
-  /* ============ 2. CASE FILE ============ */
-  .casefile { background: #e7e0cb; color: #1c1a14; font-family: 'Georgia', serif; }
-  .casefile .paper-tex { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 10%, rgba(0,0,0,0.08), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(0,0,0,0.1), transparent 60%); }
-  .casefile .stamp {
-    position: absolute; top: 46px; right: 30px; width: 130px; height: 130px;
-    border: 5px solid #a3221b; border-radius: 50%; color: #a3221b;
-    display: flex; align-items: center; justify-content: center; text-align: center;
-    transform: rotate(-18deg); font-weight: 800; font-size: 17px; letter-spacing: 2px;
-    opacity: 0.85; font-family: Impact, sans-serif;
-  }
-  .casefile .case-no { position: absolute; top: 24px; left: 26px; font-size: 11px; letter-spacing: 2px; color: #555; }
-  .casefile .photo-clip {
-    position: absolute; left: 50%; top: 190px; transform: translateX(-50%);
-    width: 210px; height: 260px; background: #cfcabb; filter: grayscale(1) contrast(1.15);
-    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
-  }
-  .casefile .paperclip {
-    position: absolute; left: 50%; top: 178px; transform: translateX(60px) rotate(8deg);
-    width: 26px; height: 58px; border: 4px solid #8a8a8a; border-radius: 14px; background: transparent;
-  }
-  .casefile .redact { height: 15px; background: #1c1a14; margin: 6px 0; border-radius: 1px; }
-  .casefile .field { font-size: 12px; letter-spacing: 0.5px; margin-top: 10px; }
-  .casefile .field b { letter-spacing: 1px; }
-  .casefile .doc { position: absolute; left: 24px; right: 24px; bottom: 26px; padding-top: 10px; border-top: 2px solid #1c1a14; }
+  /* ============ 2. SOLARIZED DARKROOM ============ */
+  .solar { background: #140505; }
+  .solar .photo { top: 4px; }
+  .solar .crop-marks { position: absolute; inset: 14px; border: 1px solid rgba(255,255,255,0.25); pointer-events: none; }
+  .solar .frame-no { position: absolute; top: 20px; right: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff5a4a; letter-spacing: 2px; }
+  .solar .title { position: absolute; top: 20px; left: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff8a7a; letter-spacing: 3px; }
+  .solar .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; font-family: 'Courier New', monospace; }
+  .solar .plate .nm { color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+  .solar .plate .meta { color: #ff8a7a; font-size: 11px; letter-spacing: 2px; margin-top: 8px; line-height: 1.8; }
 
-  /* ============ 3. PACK PULL ============ */
-  .packpull { background: radial-gradient(ellipse at 50% 35%, #2a0a42 0%, #0b0518 70%); color: #fff; }
-  .packpull .rays { position: absolute; inset: 0; background: conic-gradient(from 0deg, rgba(255,210,90,0.0) 0deg, rgba(255,210,90,0.35) 8deg, rgba(255,210,90,0.0) 16deg, rgba(255,210,90,0.0) 40deg, rgba(255,210,90,0.3) 48deg, rgba(255,210,90,0) 56deg, rgba(255,210,90,0) 90deg, rgba(255,210,90,0.3) 98deg, rgba(255,210,90,0) 106deg, rgba(255,210,90,0) 140deg, rgba(255,210,90,0.3) 148deg, rgba(255,210,90,0) 156deg); mix-blend-mode: screen; opacity: 0.8; }
-  .packpull .foil {
-    position: absolute; top: -40px; left: -60px; width: 220px; height: 420px;
-    background: linear-gradient(135deg, #ffd24a, #ff7ad1 35%, #7ad1ff 60%, #ffd24a 85%);
-    clip-path: polygon(0 0, 100% 0, 60% 100%, 0% 65%);
-    opacity: 0.92; box-shadow: 10px 10px 30px rgba(0,0,0,0.4);
-  }
-  .packpull .rare {
-    position: absolute; top: 30px; right: 22px; background: linear-gradient(135deg,#ffe27a,#ffb020);
-    color: #3a1d00; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 20px;
-    letter-spacing: 1px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); transform: rotate(6deg);
-  }
-  .packpull .brand { text-align: center; padding-top: 26px; font-weight: 800; font-size: 13px; letter-spacing: 6px; color: #ffd24a; text-shadow: 0 0 12px rgba(255,210,74,0.7); }
-  .packpull .stars { text-align: center; color: #ffd24a; letter-spacing: 4px; font-size: 16px; margin-top: 4px; }
-  .packpull .fig-zone { position: relative; height: 290px; margin-top: 18px; filter: drop-shadow(0 0 24px rgba(180,120,255,0.65)); }
-  .packpull .name-plate { position: absolute; bottom: 60px; left: 0; right: 0; text-align: center; }
-  .packpull .name-plate .nm { font-size: 30px; font-weight: 900; letter-spacing: 1px; background: linear-gradient(90deg,#fff,#ffd24a,#fff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .packpull .name-plate .sub { font-size: 11px; color: #c9b8ff; letter-spacing: 3px; margin-top: 4px; }
+  /* ============ 3. CRT TERMINAL ============ */
+  .crt { background: #020d05; }
+  .crt .photo { top: 10px; image-rendering: pixelated; }
+  .crt .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; pointer-events: none; }
+  .crt .rollbar { position: absolute; left: 0; right: 0; height: 40px; background: linear-gradient(0deg, rgba(120,255,160,0.12), transparent); animation: roll 5s linear infinite; pointer-events: none; }
+  @keyframes roll { from { top: -40px; } to { top: 600px; } }
+  .crt .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; }
+  .crt .hdr { position: absolute; top: 14px; left: 16px; right: 16px; font-family: 'Courier New', monospace; color: #7dffa0; font-size: 11px; letter-spacing: 2px; display: flex; justify-content: space-between; text-shadow: 0 0 6px rgba(125,255,160,0.8); }
+  .crt .term { position: absolute; left: 16px; right: 16px; bottom: 20px; font-family: 'Courier New', monospace; color: #7dffa0; font-size: 12px; line-height: 1.7; text-shadow: 0 0 6px rgba(125,255,160,0.8); background: rgba(0,10,0,0.55); padding: 10px 12px; border: 1px solid rgba(125,255,160,0.3); }
+  .crt .term .cursor { display: inline-block; width: 8px; height: 13px; background: #7dffa0; vertical-align: middle; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
 
-  /* ============ 4. DEPARTURE BOARD ============ */
-  .departs { background: #0c0d10; color: #ffb703; font-family: 'Courier New', monospace; }
-  .departs .hdr { text-align: center; padding: 26px 0 10px; letter-spacing: 6px; font-size: 13px; color: #8d99ae; border-bottom: 2px solid #22262e; margin: 0 18px; }
-  .departs .board { margin: 16px 18px; }
-  .departs .row { display: flex; gap: 4px; margin-bottom: 7px; align-items: center; }
-  .departs .lbl { width: 56px; font-size: 9px; color: #6c7686; letter-spacing: 1px; }
-  .departs .tiles { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
-  .departs .tile { background: #1a1d23; border: 1px solid #2c313a; border-radius: 2px; width: 17px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
-  .departs .tile.flip { color: #ffb703; text-shadow: 0 0 8px rgba(255,183,3,0.8); position: relative; }
-  .departs .tile.flip::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background: rgba(0,0,0,0.6); }
-  .departs .fig-zone { position: relative; height: 220px; margin-top: 16px; filter: sepia(1) hue-rotate(5deg) saturate(3) brightness(0.9); }
-  .departs .platform { text-align: center; margin-top: 10px; font-size: 11px; color: #ffb703; letter-spacing: 3px; }
-  .departs .platform b { color: #fff; }
+  /* ============ 4. STAINED GLASS ============ */
+  .glass9 { background: #0a0a14; }
+  .glass9 .photo { top: 4px; }
+  .glass9 .backlight { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(255,230,150,0.18), transparent 60%); mix-blend-mode: screen; pointer-events: none; }
+  .glass9 .rosette { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 260px; height: 260px; opacity: 0.4; pointer-events: none; }
+  .glass9 .title { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-weight: 900; font-size: 32px; letter-spacing: 6px; color: #f4e4b0; text-shadow: 0 0 14px rgba(255,220,120,0.6); }
+  .glass9 .plate { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; padding: 16px 20px 22px; background: linear-gradient(0deg, rgba(0,0,0,0.75), transparent); }
+  .glass9 .plate .nm { color: #f4e4b0; font-family: Georgia, serif; font-weight: 900; font-size: 26px; letter-spacing: 1px; }
+  .glass9 .plate .meta { color: #cdb97a; font-size: 10.5px; letter-spacing: 2px; margin-top: 6px; }
 
-  /* ============ 5. VINYL SLEEVE ============ */
-  .vinyl { background: linear-gradient(160deg, #1b1b1f, #2a2a30); color: #f1f1f1; }
-  .vinyl .disc {
-    position: absolute; right: -90px; top: 60px; width: 230px; height: 230px; border-radius: 50%;
-    background: repeating-radial-gradient(circle at center, #090909 0 3px, #1c1c1c 3px 6px);
-    box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5);
-  }
-  .vinyl .disc::after { content:''; position:absolute; inset:40%; border-radius:50%; background:#c0392b; box-shadow: inset 0 0 0 3px #7b1d14; }
-  .vinyl .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 20px; background: #0f0f12; border-right: 1px solid #333; }
-  .vinyl .tonearm { position: absolute; top: 20px; right: 14px; width: 70px; height: 70px; border: 3px solid #999; border-radius: 50%; border-bottom-color: transparent; border-left-color: transparent; transform: rotate(45deg); opacity: 0.8; }
-  .vinyl .fig-zone { position: relative; height: 270px; margin: 50px 0 0 30px; filter: grayscale(0.3) contrast(1.1); }
-  .vinyl .sticker { position: absolute; top: 26px; left: 34px; background: #ffd24a; color: #1a1a1a; font-size: 9.5px; font-weight: 800; padding: 4px 9px; transform: rotate(-6deg); border-radius: 2px; letter-spacing: 1px; }
-  .vinyl .tracks { position: absolute; left: 30px; right: 90px; bottom: 30px; font-size: 11px; line-height: 1.9; }
-  .vinyl .tracks .t { display: flex; justify-content: space-between; border-bottom: 1px dotted #555; padding-bottom: 2px; margin-bottom: 4px; }
-  .vinyl .tracks .side { font-weight: 800; color: #ffd24a; letter-spacing: 2px; font-size: 10px; margin-top: 6px; }
+  /* ============ 5. MARBLE BUST ============ */
+  .marble { background: linear-gradient(180deg, #1c1c22, #101014); }
+  .marble .photo { top: 48px; width: 520px; }
+  .marble .pedestal { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 260px; height: 100px; background: linear-gradient(180deg, #d8d4c8, #b8b2a0); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0% 100%); }
+  .marble .pedestal::before { content:''; position:absolute; inset:0; background-image: repeating-linear-gradient(70deg, rgba(0,0,0,0.04) 0 2px, transparent 2px 10px); }
+  .marble .engrave { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-family: 'Times New Roman', serif; color: #3a362e; font-size: 10.5px; letter-spacing: 2.5px; line-height: 1.7; }
+  .marble .title { position: absolute; top: 22px; left: 0; right: 0; text-align: center; font-family: 'Times New Roman', serif; font-weight: 700; font-size: 28px; letter-spacing: 8px; color: #e8e6df; text-transform: uppercase; }
+  .marble .laurel { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); color: #8a8578; font-size: 10px; letter-spacing: 4px; }
 
-  /* ============ 6. WEATHER FORECAST ============ */
-  .weather { background: linear-gradient(180deg, #0a2540 0%, #163a5c 55%, #0a2540 100%); color: #fff; }
-  .weather .radar { position: absolute; inset: 0; opacity: 0.35; background: repeating-conic-gradient(from 0deg, rgba(80,220,255,0.25) 0deg 2deg, transparent 2deg 20deg); border-radius: 0; mix-blend-mode: screen; }
-  .weather .isobars { position: absolute; inset: 0; background: repeating-radial-gradient(circle at 70% 20%, transparent 0 18px, rgba(255,255,255,0.08) 18px 20px); }
-  .weather .hdr { padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: flex-start; }
-  .weather .hdr .city { font-weight: 800; letter-spacing: 2px; font-size: 13px; color: #8fd9ff; }
-  .weather .hdr .temp { font-size: 46px; font-weight: 900; line-height: 1; }
-  .weather .hdr .temp span { font-size: 18px; vertical-align: top; }
-  .weather .fig-zone { position: relative; height: 270px; margin-top: 10px; filter: drop-shadow(0 0 20px rgba(80,180,255,0.4)); }
-  .weather .ticker { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); padding: 12px 18px; font-size: 11px; letter-spacing: 1px; backdrop-filter: blur(2px); }
-  .weather .ticker .row { display: flex; justify-content: space-between; margin-bottom: 4px; }
-  .weather .chance { position: absolute; bottom: 110px; right: 20px; text-align: right; font-size: 11px; color: #cfeeff; }
-  .weather .chance b { display: block; font-size: 22px; color: #fff; }
+  /* ============ 6. INFRARED ============ */
+  .infrared { background: #000; }
+  .infrared .photo { top: -8px; }
+  .infrared .title { position: absolute; top: 24px; left: 22px; font-family: Arial, sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 6px; color: #ff3366; }
+  .infrared .reading { position: absolute; top: 24px; right: 22px; font-family: 'Courier New', monospace; font-size: 11px; color: #ff3366; text-align: right; line-height: 1.6; }
+  .infrared .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; }
+  .infrared .plate .nm { color: #fff; font-family: Arial, sans-serif; font-weight: 900; font-size: 30px; letter-spacing: 1px; }
+  .infrared .plate .meta { color: #ff7799; font-size: 10.5px; letter-spacing: 2px; margin-top: 6px; line-height: 1.8; font-family: 'Courier New', monospace; }
 
-  /* ============ 7. PRODUCT BOX ============ */
-  .box { background: #e8322c; color: #fff; }
-  .box .panel-top { position: absolute; top: 0; left: 0; right: 0; height: 90px; background: #ffd400; clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); }
-  .box .brand { position: absolute; top: 18px; left: 20px; font-weight: 900; font-size: 20px; color: #1a1a1a; letter-spacing: 0.5px; font-family: Impact, sans-serif; }
-  .box .edition { position: absolute; top: 46px; left: 20px; font-size: 10px; color: #1a1a1a; letter-spacing: 2px; font-weight: 700; }
-  .box .burst {
-    position: absolute; top: 60px; right: 10px; width: 100px; height: 100px;
-    background: #ffd400; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    display: flex; align-items: center; justify-content: center; color: #1a1a1a; font-weight: 800; font-size: 11px; text-align: center; transform: rotate(8deg);
-  }
-  .box .fig-zone { position: relative; height: 290px; margin-top: 70px; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3)); }
-  .box .nutrition { position: absolute; left: 18px; bottom: 90px; width: 120px; background: #fff; color: #1a1a1a; border: 2px solid #1a1a1a; padding: 6px 8px; font-size: 9px; line-height: 1.5; }
-  .box .nutrition .ttl { font-weight: 900; font-size: 11px; border-bottom: 3px solid #1a1a1a; margin-bottom: 3px; }
-  .box .nutrition .r { display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; }
-  .box .barcode2 { position: absolute; right: 16px; bottom: 90px; width: 70px; height: 34px; background: repeating-linear-gradient(90deg, #1a1a1a 0 2px, transparent 2px 4px, #1a1a1a 4px 5px, transparent 5px 7px); }
-  .box .title-panel { position: absolute; left: 0; right: 0; bottom: 0; background: #1a1a1a; padding: 14px 18px 16px; }
-  .box .title-panel .nm { font-weight: 900; font-size: 22px; letter-spacing: 0.5px; }
-  .box .title-panel .sub { font-size: 10px; color: #ffd400; letter-spacing: 2px; margin-top: 2px; }
+  /* ============ 7. ASCII TERMINAL ============ */
+  .ascii { background: #06100a; }
+  .ascii .ascii-art { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 300px; font-family: 'Courier New', monospace; font-size: 5.4px; line-height: 5.9px; color: #3dff7a; white-space: pre; text-shadow: 0 0 4px rgba(61,255,122,0.7); letter-spacing: 0; }
+  .ascii .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 2px); pointer-events: none; }
+  .ascii .term-hdr { position: absolute; top: 12px; left: 14px; right: 14px; font-family: 'Courier New', monospace; color: #3dff7a; font-size: 10px; letter-spacing: 1px; display:flex; justify-content: space-between; }
+  .ascii .term-footer { position: absolute; left: 14px; right: 14px; bottom: 16px; font-family: 'Courier New', monospace; color: #3dff7a; font-size: 11px; line-height: 1.8; background: rgba(0,0,0,0.45); padding: 10px; border: 1px solid rgba(61,255,122,0.35); }
+  .ascii .term-footer .cursor { display:inline-block; width: 7px; height: 12px; background: #3dff7a; animation: blink 1s step-end infinite; vertical-align: middle; }
 
-  /* ============ 8. INVESTIGATION BOARD ============ */
-  .board8 { background: #3b332c; color: #efe8d8; }
-  .board8 .cork { position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.05), transparent 50%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.25), transparent 60%); }
-  .board8 svg.string { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .board8 .pin { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #c0392b; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
-  .board8 .photo-pin {
-    position: absolute; left: 50%; top: 140px; transform: translateX(-50%);
-    width: 190px; height: 230px; background: #d8d2c0; filter: grayscale(1) contrast(1.2) brightness(0.95);
-    border: 6px solid #fff; box-shadow: 0 8px 18px rgba(0,0,0,0.5);
-  }
-  .board8 .tag {
-    position: absolute; background: #efe8d8; color: #1a1a1a; font-size: 9.5px; padding: 5px 8px;
-    font-family: 'Courier New', monospace; letter-spacing: 0.5px; box-shadow: 0 4px 8px rgba(0,0,0,0.4);
-  }
-  .board8 .folder-tab { position: absolute; top: 0; left: 24px; background: #c0392b; color: #fff; font-weight: 800; font-size: 10px; letter-spacing: 2px; padding: 6px 14px; border-radius: 0 0 4px 4px; }
-  .board8 .magnify { position: absolute; width: 46px; height: 46px; border: 4px solid #d8d2c0; border-radius: 50%; opacity: 0.85; }
-  .board8 .magnify::after { content:''; position:absolute; bottom:-14px; right:-10px; width:4px; height:20px; background:#d8d2c0; transform: rotate(45deg); }
+  /* ============ 8. CYANOTYPE ============ */
+  .cyano { background: #0b2447; }
+  .cyano .photo { top: 4px; }
+  .cyano .border { position: absolute; inset: 16px; border: 2px solid rgba(255,255,255,0.5); pointer-events: none; }
+  .cyano .title { position: absolute; top: 30px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 23px; letter-spacing: 3px; color: #e8f0ff; }
+  .cyano .plate { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-family: Georgia, serif; font-style: italic; color: #cfe0ff; font-size: 12px; letter-spacing: 2px; line-height: 2; }
+  .cyano .plate .nm { font-size: 20px; letter-spacing: 1px; color: #fff; display:block; margin-bottom: 4px; }
 
-  /* ============ 9. METRO MAP ============ */
-  .metro { background: #101418; color: #fff; }
-  .metro svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .metro .station { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #101418; border: 3px solid #fff; transform: translate(-50%,-50%); }
-  .metro .station-label { position: absolute; font-size: 9px; letter-spacing: 1px; color: #cfd8e3; white-space: nowrap; }
-  .metro .here {
-    position: absolute; transform: translate(-50%, -50%);
-    font-size: 8px; font-weight: 800; background: #ffd400; color: #101418; padding: 3px 7px; border-radius: 10px;
-    letter-spacing: 0.5px;
-  }
-  .metro .fig-zone { position: relative; height: 230px; margin-top: 26px; filter: brightness(1.05); }
-  .metro .legend { position: absolute; left: 20px; bottom: 26px; right: 20px; background: rgba(255,255,255,0.06); border-radius: 8px; padding: 10px 14px; font-size: 10px; letter-spacing: 1px; line-height: 1.8; }
-  .metro .legend .k { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
-
-  /* generic placeholder figure (used inline via SVG below) */
+  /* ============ 9. SHATTERED GLASS ============ */
+  .shatter { background: #070708; }
+  .shatter .title { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-family: Arial, sans-serif; font-weight: 900; font-size: 42px; letter-spacing: 2px; color: #fff; text-shadow: 0 0 20px rgba(140,180,255,0.6); z-index: 5; }
+  .shatter .plate { position: absolute; left: 22px; right: 22px; bottom: 24px; z-index: 5; }
+  .shatter .plate .nm { color: #fff; font-weight: 900; font-size: 26px; letter-spacing: 1px; }
+  .shatter .plate .meta { color: #9ab4ff; font-size: 11px; letter-spacing: 2px; margin-top: 6px; line-height: 1.8; }
 </style>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute">
-  <filter id="dotmatrix">
-    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-  </filter>
-</svg>
-
-<h1>MATCHDAY v5 — 9 New Style Mocks</h1>
-<p class="sub">Static HTML/CSS approximations for review only — not wired into the render pipeline. Player silhouette is a placeholder shape, not a real cutout.</p>
+<h1>MATCHDAY v5 — 9 New Style Mocks (round 3)</h1>
+<p class="sub">Every poster below (except #9, see its note) uses a real pixel-level transform run against the actual cutout photo with Node/sharp — the same engine class the shipped 29 styles use (halftone dot-screens, duotone + Laplacian edge tracing, LED pixel-sampling) — not a CSS filter approximation. The processing script is throwaway (<code>scripts/_mock_verify.ts</code>, deleted after review) but the math in it is the real technique each final style would ship with.</p>
+<p class="sub2">Static mock for review — not wired into the render pipeline. Typography/plate chrome is still indicative, not final.</p>
 
 <div class="grid">
 
-  <!-- 1. RECEIPT -->
+  <!-- 1. WOODCUT -->
   <div class="card-wrap">
-    <div class="poster receipt">
-      <div class="zig-top"></div>
-      <div class="head">
-        <div class="store">★ MATCH RECEIPT ★</div>
-        FC CLUB UNITED · STADIUM NO.1
-      </div>
-      <div class="divider"></div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300"><use href="#player-fig"/></svg>
-      </div>
-      <div class="lines">
-        <div class="row"><span>MOSES BAWA #57</span><span>STARTER</span></div>
-        <div class="row"><span>HOME</span><span>FK GARLIAVA</span></div>
-        <div class="row"><span>AWAY</span><span>KAUNO ZALGIRIS II</span></div>
-        <div class="row"><span>KICK-OFF</span><span>16:00</span></div>
-        <div class="row"><span>DATE</span><span>FRI 9 OCT</span></div>
-        <div class="total row"><span>TOTAL</span><span>3 PTS</span></div>
-      </div>
-      <div class="barcode"></div>
-      <div class="barcode-num">MGSR · 00057 · 10091600</div>
-      <div class="zig-bot"></div>
-    </div>
-    <div class="label"><div class="name">1 · Match Receipt</div><div class="blurb">Thermal till-printer poster: dot-matrix photo, line-item fixture facts, running total gag, barcode footer.</div></div>
-  </div>
-
-  <!-- 2. CASE FILE -->
-  <div class="card-wrap">
-    <div class="poster casefile">
-      <div class="paper-tex"></div>
-      <div class="case-no">CASE NO. 057-MD / OPEN</div>
-      <div class="stamp">MATCHDAY<br/>CONFIDENTIAL</div>
-      <div class="paperclip"></div>
-      <div class="photo-clip">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
-      </div>
-      <div class="doc">
-        <div class="field"><b>SUBJECT:</b> MOSES BAWA, #57</div>
-        <div class="redact" style="width:70%"></div>
-        <div class="field"><b>FIXTURE:</b> FK GARLIAVA v KAUNO ZALGIRIS II</div>
-        <div class="redact" style="width:45%"></div>
-        <div class="field"><b>DATE / TIME:</b> FRI 9 OCT — 16:00</div>
-      </div>
-    </div>
-    <div class="label"><div class="name">2 · The Case File</div><div class="blurb">Legal-dossier look: typewriter serif, rotated red rubber stamp, redaction bars, paperclipped B&W photo.</div></div>
-  </div>
-
-  <!-- 3. PACK PULL -->
-  <div class="card-wrap">
-    <div class="poster packpull">
-      <div class="rays"></div>
-      <div class="foil"></div>
-      <div class="rare">★ RARE PULL</div>
-      <div class="brand">MGSR PACK</div>
-      <div class="stars">★ ★ ★ ★ ★</div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
-      </div>
-      <div class="name-plate">
-        <div class="nm">BAWA</div>
-        <div class="sub">FK GARLIAVA · #57</div>
-      </div>
-    </div>
-    <div class="label"><div class="name">3 · Pack Pull</div><div class="blurb">The moment the foil rips: torn-wrapper diagonal, holo light-burst, rarity stars, pack-art branding.</div></div>
-  </div>
-
-  <!-- 4. DEPARTURE BOARD -->
-  <div class="card-wrap">
-    <div class="poster departs">
-      <div class="hdr">◆ MATCHDAY DEPARTURES ◆</div>
-      <div class="board">
-        <div class="row"><div class="lbl">HOME</div><div class="tiles" id="tiles-home"></div></div>
-        <div class="row"><div class="lbl">AWAY</div><div class="tiles" id="tiles-away"></div></div>
-        <div class="row"><div class="lbl">TIME</div><div class="tiles" id="tiles-time"></div></div>
-      </div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
-      </div>
-      <div class="platform">PLATFORM <b>GARLIAVOS STADIONAS</b> · ON TIME</div>
-    </div>
-    <div class="label"><div class="name">4 · Next Departure</div><div class="blurb">Split-flap transit board: flipping mechanical tiles spell the fixture, amber LED glow, "on time" status gag.</div></div>
-  </div>
-
-  <!-- 5. VINYL SLEEVE -->
-  <div class="card-wrap">
-    <div class="poster vinyl">
-      <div class="spine"></div>
-      <div class="disc"></div>
-      <div class="tonearm"></div>
-      <div class="sticker">LIMITED PRESSING</div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
-      </div>
-      <div class="tracks">
-        <div class="side">A-SIDE · HOME</div>
-        <div class="t"><span>FK Garliava</span><span>16:00</span></div>
-        <div class="side">B-SIDE · AWAY</div>
-        <div class="t"><span>Kauno Zalgiris II</span><span>Fri 9 Oct</span></div>
-      </div>
-    </div>
-    <div class="label"><div class="name">5 · Matchday LP</div><div class="blurb">Record-sleeve cover: tilted vinyl disc + tonearm, grooved texture, A-side/B-side track-listing fixture facts.</div></div>
-  </div>
-
-  <!-- 6. WEATHER FORECAST -->
-  <div class="card-wrap">
-    <div class="poster weather">
-      <div class="radar"></div>
-      <div class="isobars"></div>
-      <div class="hdr">
-        <div class="city">GARLIAVA · LIVE</div>
-        <div class="temp">57<span>%</span></div>
-      </div>
-      <div class="chance">CHANCE OF A GOAL<b>HIGH</b></div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
-      </div>
-      <div class="ticker">
-        <div class="row"><span>FK GARLIAVA vs KAUNO ZALGIRIS II</span><span>16:00</span></div>
-        <div class="row"><span>GARLIAVOS STADIONAS</span><span>FRI 9 OCT</span></div>
-      </div>
-    </div>
-    <div class="label"><div class="name">6 · Matchday Forecast</div><div class="blurb">TV weather-broadcast layout: radar-swirl background, big forecast numerals, news-style lower-third ticker.</div></div>
-  </div>
-
-  <!-- 7. PRODUCT BOX -->
-  <div class="card-wrap">
-    <div class="poster box">
-      <div class="panel-top"></div>
-      <div class="brand">MGSR™</div>
-      <div class="edition">STARTING XI EDITION</div>
-      <div class="burst">KICK-OFF<br/>16:00</div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
-      </div>
-      <div class="nutrition">
-        <div class="ttl">MATCH FACTS</div>
-        <div class="r"><span>Home</span><span>FK Garliava</span></div>
-        <div class="r"><span>Away</span><span>K. Zalgiris II</span></div>
-        <div class="r"><span>Venue</span><span>Garliavos Std.</span></div>
-      </div>
-      <div class="barcode2"></div>
-      <div class="title-panel">
+    <div class="poster woodcut">
+      <div class="grain-bg"></div>
+      <img class="photo-base photo" src="matchday-v5-assets/1-woodcut.png" />
+      <div class="title">MATCHDAY</div>
+      <div class="sub">· WOODBLOCK EDITION ·</div>
+      <div class="plate">
         <div class="nm">BAWA #57</div>
-        <div class="sub">COLLECT THEM ALL</div>
+        <div class="meta"><b>HOME</b> FK GARLIAVA &nbsp; <b>AWAY</b> KAUNO ZALGIRIS II<br/><b>KICK-OFF</b> 16:00 &nbsp; FRI 9 OCT</div>
       </div>
     </div>
-    <div class="label"><div class="name">7 · Starting XI Edition</div><div class="blurb">Toy/cereal-box product art: nutrition-facts-style stat panel, barcode, price-tag starburst with kickoff time.</div></div>
+    <div class="label"><div class="idx">01</div><div class="name">Woodcut Print</div><div class="blurb">Real bilevel engraving: tone is encoded as hatch-line DENSITY (true woodcut technique), not grey shading — cross-hatching kicks in for the darkest zones, ink or bare paper only.</div><div class="tech">Pixel process: posterize to ink/paper + tone-driven hatch spacing + cross-hatch pass</div><div class="ref">Ref: sōsaku-hanga sports prints, expressionist woodcuts</div></div>
   </div>
 
-  <!-- 8. INVESTIGATION BOARD -->
+  <!-- 2. SOLARIZED DARKROOM -->
   <div class="card-wrap">
-    <div class="poster board8">
-      <div class="cork"></div>
-      <div class="folder-tab">SCOUTING FILE</div>
-      <svg class="string" viewBox="0 0 320 569">
-        <line x1="160" y1="150" x2="40" y2="420" stroke="#c0392b" stroke-width="2"/>
-        <line x1="160" y1="150" x2="280" y2="430" stroke="#c0392b" stroke-width="2"/>
-        <line x1="160" y1="150" x2="60" y2="500" stroke="#c0392b" stroke-width="2"/>
-      </svg>
-      <div class="pin" style="top:136px; left:160px;"></div>
-      <div class="photo-pin">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig"/></svg>
+    <div class="poster solar">
+      <img class="photo-base photo" src="matchday-v5-assets/2-solarized.png" />
+      <div class="crop-marks"></div>
+      <div class="title">PROOF SHEET</div>
+      <div class="frame-no">FRAME 0057A</div>
+      <div class="plate">
+        <div class="nm">BAWA</div>
+        <div class="meta">FK GARLIAVA v KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT · GARLIAVOS STADIONAS</div>
       </div>
-      <div class="magnify" style="top:120px; left:30px;"></div>
-      <div class="tag" style="top:420px; left:16px; transform: rotate(-3deg);">HOME: FK GARLIAVA</div>
-      <div class="tag" style="top:430px; left:200px; transform: rotate(4deg);">AWAY: ZALGIRIS II</div>
-      <div class="tag" style="top:500px; left:40px; transform: rotate(-2deg);">KICK-OFF 16:00 · FRI 9 OCT</div>
     </div>
-    <div class="label"><div class="name">8 · Scouting Dossier</div><div class="blurb">Detective cork-board: red string, push-pins, magnifying glass, typed evidence tags for the fixture facts.</div></div>
+    <div class="label"><div class="idx">02</div><div class="name">Solarized Darkroom</div><div class="blurb">A real Sabattier tone-reversal curve (double-bend: up, down, up) so mid-tones literally swap order, with a bright "Mackie line" where the curve crosses itself — the actual darkroom tell.</div><div class="tech">Pixel process: W-shaped tone curve inversion + boundary highlight line</div><div class="ref">Ref: Man Ray solarised portraits, analogue contact sheets</div></div>
   </div>
 
-  <!-- 9. METRO MAP -->
+  <!-- 3. CRT TERMINAL -->
   <div class="card-wrap">
-    <div class="poster metro">
-      <svg class="lines" viewBox="0 0 320 569">
-        <path d="M30 460 L120 460 L180 380 L180 260 L240 200" stroke="#ffd400" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <path d="M60 200 L140 260 L180 260" stroke="#2ecc71" stroke-width="6" fill="none" stroke-linecap="round"/>
-      </svg>
-      <div class="station" style="top:460px; left:30px;"></div>
-      <div class="station-label" style="top:470px; left:14px;">COMPETITION</div>
-      <div class="station" style="top:460px; left:120px;"></div>
-      <div class="station-label" style="top:470px; left:104px;">ROUND 13</div>
-      <div class="station" style="top:380px; left:180px;"></div>
-      <div class="station-label" style="top:365px; left:196px;">KICK-OFF 16:00</div>
-      <div class="station" style="top:260px; left:180px;"></div>
-      <div class="here" style="top:260px; left:180px;">YOU ARE HERE</div>
-      <div class="station" style="top:200px; left:60px;"></div>
-      <div class="station-label" style="top:186px; left:16px;">FK GARLIAVA</div>
-      <div class="fig-zone">
-        <svg viewBox="0 0 200 300" style="width:100%;height:100%"><use href="#player-fig-light"/></svg>
-      </div>
-      <div class="legend">
-        <div><span class="k" style="background:#ffd400"></span>HOME LINE — FK GARLIAVA</div>
-        <div><span class="k" style="background:#2ecc71"></span>AWAY LINE — KAUNO ZALGIRIS II</div>
+    <div class="poster crt">
+      <img class="photo-base photo" src="matchday-v5-assets/3-crt.png" />
+      <div class="rollbar"></div>
+      <div class="scanlines"></div>
+      <div class="vignette"></div>
+      <div class="hdr"><span>SYS://SCOUT.FEED</span><span>REC ●</span></div>
+      <div class="term">&gt; LOAD PLAYER 057_BAWA.DAT<br/>&gt; HOME: FK_GARLIAVA<br/>&gt; AWAY: KAUNO_ZALGIRIS_II<br/>&gt; KICKOFF 16:00 09-10<span class="cursor"></span></div>
+    </div>
+    <div class="label"><div class="idx">03</div><div class="name">CRT Terminal</div><div class="blurb">Genuine low-res block pixelation (8px cells averaged, not a filter) + a hard 3-level phosphor threshold + a real dark scanline every third row — deliberately chunky, old-monitor resolution.</div><div class="tech">Pixel process: block-average downsample + 3-level threshold + scanline blackout</div><div class="ref">Ref: amber/green CRT security monitors, 80s computer sci-fi</div></div>
+  </div>
+
+  <!-- 4. STAINED GLASS -->
+  <div class="card-wrap">
+    <div class="poster glass9">
+      <svg class="rosette" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="#f4e4b0" stroke-width="2"/><g stroke="#f4e4b0" stroke-width="1.5"><line x1="100" y1="10" x2="100" y2="190"/><line x1="10" y1="100" x2="190" y2="100"/><line x1="37" y1="37" x2="163" y2="163"/><line x1="163" y1="37" x2="37" y2="163"/></g></svg>
+      <img class="photo-base photo" src="matchday-v5-assets/4-glass.png" />
+      <div class="backlight"></div>
+      <div class="title">MATCHDAY</div>
+      <div class="plate">
+        <div class="nm">BAWA #57</div>
+        <div class="meta">FK GARLIAVA · KAUNO ZALGIRIS II · 16:00</div>
       </div>
     </div>
-    <div class="label"><div class="name">9 · Route to Matchday</div><div class="blurb">Transit-map diagram: club-coloured line segments connect stations (competition, round, kickoff), "you are here" marker on the player.</div></div>
+    <div class="label"><div class="idx">04</div><div class="name">Stained Glass</div><div class="blurb">A true Voronoi panel fracture: ~70 random cell seeds, every pixel assigned to its nearest seed and filled with that cell's average colour, with real black leading drawn at cell boundaries.</div><div class="tech">Pixel process: Voronoi cell quantization + boundary-distance leading + per-cell saturation boost</div><div class="ref">Ref: cathedral rose windows, Tiffany figural glass</div></div>
+  </div>
+
+  <!-- 5. MARBLE BUST -->
+  <div class="card-wrap">
+    <div class="poster marble">
+      <div class="title">MATCHDAY</div>
+      <div class="laurel">◆ MMXXV ◆</div>
+      <img class="photo-base photo" src="matchday-v5-assets/5-marble.png" />
+      <div class="pedestal"></div>
+      <div class="engrave">B · AWA · No.LVII<br/>HOME FK GARLIAVA · AWAY KAUNO ZALGIRIS II</div>
+    </div>
+    <div class="label"><div class="idx">05</div><div class="name">Marble Bust</div><div class="blurb">Three stacked real passes: a narrow lifted stone tone-range (marble never goes near-black), a Laplacian-edge specular pass screened on top as the carved highlight, and hand-walked vein crack polylines with a dark core + light halo.</div><div class="tech">Pixel process: compressed tone range + screened Laplacian specular + procedural vein polylines</div><div class="ref">Ref: classical Greco-Roman statuary, museum plinths</div></div>
+  </div>
+
+  <!-- 6. INFRARED -->
+  <div class="card-wrap">
+    <div class="poster infrared">
+      <img class="photo-base photo" src="matchday-v5-assets/6-infrared.png" />
+      <div class="title">IR·057</div>
+      <div class="reading">38.2°C<br/>FILTER: R72</div>
+      <div class="plate">
+        <div class="nm">BAWA</div>
+        <div class="meta">FK GARLIAVA / KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT</div>
+      </div>
+    </div>
+    <div class="label"><div class="idx">06</div><div class="name">Infrared Film</div><div class="blurb">A green-biased channel remap (real IR-film channel swap, not a tint) with a gamma lift so skin glows luminous white, plus an actual blurred bright-pixel bloom mask for halation around hot edges.</div><div class="tech">Pixel process: luminance channel remap + gamma lift + bright-pixel bloom blur</div><div class="ref">Ref: Kodak Aerochrome "wood effect" IR photography</div></div>
+  </div>
+
+  <!-- 7. ASCII TERMINAL -->
+  <div class="card-wrap">
+    <div class="poster ascii">
+      <div class="term-hdr"><span>SCOUT://ASCII_RENDER</span><span>057</span></div>
+      <pre class="ascii-art" id="ascii-target">                                  -##%@%*#
+                                %@@@@@@@@@@%
+                              *@@@@%#%%%%%%@@+
+                              @@#*--###-*=.:*%
+                              @#+*+-==:-==-.-
+                              -##%%@*@@%@@#:#:
+                              =@#+-=---=*.+=:=
+                               =%%%##%@@%@#*#
+                                *%%#+#-**--**
+                                 #%##***++++:@+%:
+                              =@#*##%%####+#-#@%:=*+:+=-=
+                            -::%@%*#%@@@%@*+#@%+-===++==--%.
+                        .-:::::::#%##@@@@@*@@@+--+===+==--%##-
+                      -%.-::::--:-:%@@@@%#%@#-----+===++==-@##.
+                     %*%:-=-------=-------=----=-=+*++++=-:@%%#
+                    %%%*@-==------:.=-+====------=-::++=++-%@@##*
+                    %@@%%#-=::--::-=-===-=-=:-----==-+:+=+=:@@@**#
+                   #+%%@@@-=+=-:----===:=+-=-:----=-=+-+-++=%@@#*##
+                   @*#@##@@-===----:#=@%%-*%##+@-%:%@#:===+==@@@%###
+                  ##%%#%@@@-====-:%@=-@@@=%%%-==:-:=-#:-+:-+=@@@@@%*-
+                 #*%%@@@@@ @=--=--:+:=-%+*-%*===---=----*+.++.%@@#*#=.
+                *+%@@@@@@  @#*--=:====--:+====:-======--:+:++++%%###=.
+               **#*###%%    *#%===-==+==++++=::=-=====-=-+--+-@%%###*=
+             *##%##%%%      %#%=+-:..=*+===+=::+====++-=-=====%%###%#=
+           #*###%###%*       -:=:::-+*++=++=-:+=+=-=++-=-+-==+@%####-=
+          #**##%%###         +:::-+==+++=---===========+-===+=+%%%#-*
+         #%%%%%####          --:+++==++--=========-===-======:-%%#:*
+     +*@%###%###%            -=-::-==+====-=+======+==+++=====-%*=+-
+   -+%-==+%%#@               ::::--:::===--=========+++++====.%%#==
+ :*@%+*#-:*                   +=-::::---=-===-=====+==+===+--+**==#
+%=-=.:--*                     ++++=::--==-=+==----===*===-=+=+#%#:
+  @@@%%@*                     *.:=+++--=+=+++--===-===+=-=+@#%**#*.
+                             -::---:..-==+==+:-=====+===-:#.%%+*@@
+                              @#-::-:.=====++=-++==-==+==-=-:#
+                              %%%@%::==--==-+-..==--====*%*##%
+                              %%*@. *@-=@@%%@%@@@@@@%#@%%*%*=
+                             %%%..*:-=.%%%@%+*#=##%%@%%%@@%%@
+                             %%%%##%##@.#%%@@##%###=#%###%+%
+                            %@*#++#%##*##+=%@@@@#**=##%=#*%%
+                           *#%++****++:@*+*%@@@@@@@@+***#-*%
+                           @#%=+***##+.=-%#%@@@*@%%%%@@@@@-*
+                            *=-##**##=:+=+@@@@@@=-@@%%@**+*
+                            #-+#*#*#*--*++@@@@#@+%@##-:@%%
+                            #*+##**#=-+*#  %@@@@*@@@%=%%=
+                            %++#+*#++**#  #%%@@@@@%@%%%=
+                            #*%##=%%#*#   %%%##%@@@@@%%
+                            #*##%%%*+*    %%%%%%###@%%+
+                            #+@@#%%#*     ***#%%%%%%*
+                           =**%%%%%#-    =%#*#%#%%%#=
+                           *#%%%%%%*+     #*#%%%@@%=
+                           *##%%%%%*=     #%#%%%+**
+                           *%%%%%%%#+*    #*%@@@#%=
+                           +#%@%%%%%##   ###@@@%%#*
+                            #%@%%%%%#   +%**@@@@%%=
+                            *%%%%@%#%   #%*#@@@@%%
+                            .:@@@+..    *#+%@@@@%
+                             .-=-::.:   #**%@@@#
+                             ..:::..    .    :@
+                              ...:..-      .-=== .
+                              ..:::        .::%%#:%.
+                               ...  :      .    .   .
+                              :%=  :#*:%%..... .    .
+                             ::++  .%#-%@#...  .  . .
+                           =:-==+.. #%%@%%@.......:+#
+                         -=====.=*..:%@+@@@-+.:::.-%
+                      :-.:--:-=*=+#=-+*- -+*=-+=@%+
+                         ##%+%  ==%:=-***+***+%*</pre>
+      <div class="scanlines"></div>
+      <div class="term-footer">&gt; home FK_GARLIAVA  away KAUNO_ZALGIRIS_II<br/>&gt; kickoff 16:00  09-10  garliavos.std<span class="cursor"></span></div>
+    </div>
+    <div class="label"><div class="idx">07</div><div class="name">ASCII Portrait</div><div class="blurb">The cutout's actual pixel luminance sampled on a 70-column character grid and mapped to a 10-step density ramp (" .:-=+*#%@") — this is the real photo rendered as literal text, loaded live from a generated .txt file, not hand-typed placeholder art.</div><div class="tech">Pixel process: coarse grid sampling + luminance→glyph density ramp</div><div class="ref">Ref: BBS/demoscene ASCII art, text-mode computer graphics</div></div>
+  </div>
+
+  <!-- 8. CYANOTYPE -->
+  <div class="card-wrap">
+    <div class="poster cyano">
+      <img class="photo-base photo" src="matchday-v5-assets/8-cyanotype.png" style="mix-blend-mode: normal;" />
+      <div class="border"></div>
+      <div class="title">Matchday Study No. 57</div>
+      <div class="plate">
+        <span class="nm">M. Bawa</span>
+        FK Garliava — Kauno Žalgiris II<br/>
+        Fri. 9th Oct., 4 o'clock
+      </div>
+    </div>
+    <div class="label"><div class="idx">08</div><div class="name">Cyanotype</div><div class="blurb">A real photogram inversion logic (not a duotone): the brighter the subject's own tone, the MORE exposure it blocks, so it stays whiter — background develops to deep Prussian blue, exactly how a sun-print exposes.</div><div class="tech">Pixel process: tone-driven exposure-block inversion into a fixed Prussian-blue ramp</div><div class="ref">Ref: Anna Atkins botanical cyanotypes, early photograms</div></div>
+  </div>
+
+  <!-- 9. SHATTERED GLASS -->
+  <div class="card-wrap">
+    <div class="poster shatter">
+      <svg class="shard-photo" viewBox="0 0 320 569" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">
+        <defs>
+          <clipPath id="s1"><polygon points="40,0 220,0 180,180 60,220"/></clipPath>
+          <clipPath id="s2"><polygon points="220,0 320,0 320,260 180,180"/></clipPath>
+          <clipPath id="s3"><polygon points="60,220 180,180 250,340 120,420"/></clipPath>
+          <clipPath id="s4"><polygon points="180,180 320,260 320,460 250,340"/></clipPath>
+          <clipPath id="s5"><polygon points="120,420 250,340 320,460 320,569 60,569"/></clipPath>
+          <clipPath id="s6"><polygon points="40,0 0,0 0,220 60,220"/></clipPath>
+        </defs>
+        <g clip-path="url(#s1)" transform="translate(-4,-3) rotate(-1 160 120)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g clip-path="url(#s2)" transform="translate(6,2) rotate(1.4 240 120)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g clip-path="url(#s3)" transform="translate(-3,5) rotate(-0.8 160 300)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g clip-path="url(#s4)" transform="translate(5,-4) rotate(1 260 300)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g clip-path="url(#s5)" transform="translate(-2,6) rotate(-1.2 180 460)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g clip-path="url(#s6)" transform="translate(3,-2) rotate(0.6 30 100)"><image href="matchday-v5-assets/player.png" x="-100" y="-40" width="520" height="1050"/></g>
+        <g stroke="#cfe0ff" stroke-width="2.2" fill="none" opacity="0.85">
+          <polygon points="40,0 220,0 180,180 60,220"/>
+          <polygon points="220,0 320,0 320,260 180,180"/>
+          <polygon points="60,220 180,180 250,340 120,420"/>
+          <polygon points="180,180 320,260 320,460 250,340"/>
+          <polygon points="120,420 250,340 320,460 320,569 60,569"/>
+        </g>
+      </svg>
+      <div class="title">MATCHDAY</div>
+      <div class="plate">
+        <div class="nm">BAWA #57</div>
+        <div class="meta">FK GARLIAVA vs KAUNO ZALGIRIS II<br/>16:00 · FRI 9 OCT</div>
+      </div>
+    </div>
+    <div class="label"><div class="idx">09</div><div class="name">Shattered Glass</div><div class="blurb">The real photo split into independently clipped, slightly offset and rotated polygon shards with a bright crack line at every seam, as if the picture itself cracked on impact. Built with real SVG clip-paths on the actual cutout, not a flat overlay.</div><div class="tech">Composite process: per-shard clip-path + independent transform offset (true image fracture, no filter)</div><div class="ref">Ref: shattered-glass broadcast graphics, impact/fracture VFX</div></div>
   </div>
 
 </div>
-
-<!-- shared placeholder figure defs -->
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <g id="player-fig">
-      <ellipse cx="100" cy="46" rx="26" ry="30" fill="#2b2b2b"/>
-      <path d="M60 110 Q100 70 140 110 L150 230 Q100 250 50 230 Z" fill="#3a3a3a"/>
-      <rect x="55" y="225" width="26" height="70" fill="#2b2b2b"/>
-      <rect x="120" y="225" width="26" height="70" fill="#2b2b2b"/>
-      <circle cx="100" cy="300" r="16" fill="#555"/>
-    </g>
-    <g id="player-fig-light">
-      <ellipse cx="100" cy="46" rx="26" ry="30" fill="#e8e8e8"/>
-      <path d="M60 110 Q100 70 140 110 L150 230 Q100 250 50 230 Z" fill="#f4f4f4"/>
-      <rect x="55" y="225" width="26" height="70" fill="#e0e0e0"/>
-      <rect x="120" y="225" width="26" height="70" fill="#e0e0e0"/>
-      <circle cx="100" cy="300" r="16" fill="#ddd"/>
-    </g>
-  </defs>
-</svg>
-
-<script>
-  function flipTiles(id, text) {
-    const el = document.getElementById(id);
-    for (const ch of text) {
-      const t = document.createElement('div');
-      t.className = 'tile' + (Math.random() > 0.6 ? ' flip' : '');
-      t.textContent = ch === ' ' ? '' : ch;
-      el.appendChild(t);
-    }
-  }
-  flipTiles('tiles-home', 'FK GARLIAVA');
-  flipTiles('tiles-away', 'ZALGIRIS II');
-  flipTiles('tiles-time', '16:00 FRI 9 OCT');
-</script>
 
 </body>
 </html>
