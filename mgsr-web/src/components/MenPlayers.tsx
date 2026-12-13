@@ -28,6 +28,8 @@ import { openWhatsAppWithMessage } from '@/lib/whatsapp';
 import type { Confederation } from '@/lib/api';
 import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import BritRail from '@/components/BritRail';
+import WindowFocusButton from '@/components/WindowFocusButton';
+import { useWindowFocusIndex } from '@/lib/windowFocusHooks';
 import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import MenAddPlayerDrawer from '@/components/MenAddPlayerDrawer';
@@ -557,8 +559,12 @@ export default function MenPlayers() {
     { key: 'name', label: t('players_sort_name') },
   ];
 
+  const { index: focusIndex } = useWindowFocusIndex(true);
+
   const playerFlags = (p: Player) => {
     const out: { cls: string; label: string }[] = [];
+    const inFocus = focusIndex.get(p.id);
+    if (inFocus?.length) out.push({ cls: 'focus', label: `${isRtl ? 'יעד חלון' : 'Focus'} ${inFocus.some((x) => x.tier === 'A') ? 'A' : 'B'}` });
     if (isEuNational(p.nationality, euCountries, p.nationalities)) out.push({ cls: 'eu', label: t('eu_nat_tag') });
     if (p.haveMandate) out.push({ cls: 'mandate', label: isRtl ? 'מנדט' : 'Mandate' });
     if (isFreeAgent(p)) out.push({ cls: 'free', label: isRtl ? 'חופשי' : 'Free' });
@@ -1072,6 +1078,7 @@ export default function MenPlayers() {
                 >
                   {t('players_drawer_whatsapp')}
                 </button>
+                <WindowFocusButton className="ghost" player={drawer} />
                 {drawer.tmProfile && (
                   <a className="tm" href={drawer.tmProfile} target="_blank" rel="noopener noreferrer">
                     {t('player_info_view_on_tm')} ↗

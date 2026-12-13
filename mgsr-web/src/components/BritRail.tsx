@@ -5,6 +5,7 @@
  * and player-profile screens. Keeps navigation consistent in one place.
  *
  * The Players entry is an expandable group revealing Roster + Shortlist.
+ * Window Focus is a top-level entry below Press Room.
  */
 
 import { useState } from 'react';
@@ -18,6 +19,7 @@ export type BritRailActive =
   | 'dashboard'
   | 'players'
   | 'shortlist'
+  | 'window-focus'
   | 'requests'
   | 'contacts'
   | 'transfer-radar'
@@ -61,6 +63,7 @@ export default function BritRail({ active }: BritRailProps) {
 
   const isRoster = pathname === '/players' || pathname.startsWith('/players/');
   const isShortlist = pathname === '/shortlist';
+  const isWindowFocus = pathname === '/window-focus';
   const isRadar = pathname === '/transfer-radar' || pathname.startsWith('/transfer-radar/players');
   const isRelease = pathname === '/release-notifications';
   const isClubChange = pathname === '/club-change-notifications';
@@ -217,6 +220,13 @@ export default function BritRail({ active }: BritRailProps) {
         {!isYouth && TRANSFER_RADAR_ENABLED && (
           <Link href="/transfer-radar" className={active === 'transfer-radar' || active === 'transfer-radar-sources' || isRadar ? 'active' : ''}>
             <span>{t('nav_transfer_radar')}</span>
+          </Link>
+        )}
+
+        {/* Window Focus — players we push hard this transfer window (men-only), below Press Room */}
+        {!isYouth && (
+          <Link href="/window-focus" className={active === 'window-focus' || isWindowFocus ? 'active' : ''}>
+            <span>{t('nav_window_focus')}</span>
           </Link>
         )}
       </nav>
