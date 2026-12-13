@@ -36,6 +36,9 @@ import { renderSticker, STICKER_BRAND } from './styles/sticker';
 import { renderHalo, HALO_BRAND } from './styles/halo';
 import { renderFaceoff, FACEOFF_BRAND } from './styles/faceoff';
 import { renderLedBoard, LED_BRAND } from './styles/ledboard';
+import { renderSpecsheet, SPECSHEET_BRAND } from './styles/specsheet';
+import { renderCutpaper, CUTPAPER_BRAND } from './styles/cutpaper';
+import { renderSwissgrid, SWISSGRID_BRAND } from './styles/swissgrid';
 import { renderTicket, TICKET_BRAND } from './styles/ticket';
 import { renderCard, CARD_BRAND } from './styles/card';
 
@@ -1068,6 +1071,18 @@ export async function renderV2(input: RenderV2Input): Promise<{ bytes: Buffer; w
     case 'ledboard':
       bytes = await renderLedBoard(input);
       brand = LED_BRAND;
+      break;
+    case 'specsheet':
+      bytes = await renderSpecsheet(input);
+      brand = SPECSHEET_BRAND;
+      break;
+    case 'cutpaper':
+      bytes = await renderCutpaper(input);
+      brand = CUTPAPER_BRAND;
+      break;
+    case 'swissgrid':
+      bytes = await renderSwissgrid(input);
+      brand = SWISSGRID_BRAND;
       break;
     default:
       bytes = await renderMidnight(input);
