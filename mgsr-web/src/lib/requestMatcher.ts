@@ -23,6 +23,8 @@ export interface RosterPlayer {
   nationality?: string;
   nationalities?: string[];
   playerPhoneNumber?: string;
+  /** Name of the agent who added / is in charge of this roster player. */
+  agentInChargeName?: string;
 }
 
 export interface ClubRequest {

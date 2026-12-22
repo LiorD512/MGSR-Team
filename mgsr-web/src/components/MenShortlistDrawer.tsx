@@ -337,6 +337,9 @@ export default function MenShortlistDrawer({
                     <div className="mi">
                       <b>{m.player.fullName}</b>
                       <span>{t('shortlist_drawer_played_together').replace('{count}', String(m.matchesPlayedTogether))}</span>
+                      {m.player.agentInChargeName?.trim() && (
+                        <span>{t('shortlist_drawer_added_by').replace('{name}', m.player.agentInChargeName.trim())}</span>
+                      )}
                     </div>
                     {waHref && (
                       <a
