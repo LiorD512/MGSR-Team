@@ -113,6 +113,9 @@ export default function PlayerNetworkPanel({ playerId, tmProfileUrl, playerName,
               <Link className="mi" href={`/players/${m.player.id}`}>
                 <b>{m.player.fullName}</b>
                 <span>{t('shortlist_drawer_played_together').replace('{count}', String(m.matchesPlayedTogether))}</span>
+                {m.player.agentInChargeName?.trim() && (
+                  <span>{t('shortlist_drawer_added_by').replace('{name}', m.player.agentInChargeName.trim())}</span>
+                )}
               </Link>
               {waHref && (
                 <a
