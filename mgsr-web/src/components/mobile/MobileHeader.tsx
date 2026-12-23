@@ -21,6 +21,7 @@ const pageTitleKeys: Record<string, string> = {
   '/club-change-notifications': 'nav_club_change_notifications',
   '/contract-finisher': 'nav_contract_finisher',
   '/tm-search': 'nav_tm_search',
+  '/fm-easy-search': 'nav_fm_easy_search',
   '/returnees': 'nav_returnee',
   '/war-room': 'nav_war_room',
   '/portfolio': 'nav_portfolio',

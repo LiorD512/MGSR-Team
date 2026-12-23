@@ -29,6 +29,7 @@ export type BritRailActive =
   | 'returnees'
   | 'contract-finisher'
   | 'tm-search'
+  | 'fm-search'
   | 'war-room'
   | 'war-room-alpha'
   | 'war-room-agents'
@@ -180,6 +181,13 @@ export default function BritRail({ active }: BritRailProps) {
         {platform === 'men' && (
           <Link href="/tm-search" className={active === 'tm-search' || pathname === '/tm-search' ? 'active' : ''}>
             <span>{t('nav_tm_search')}</span>
+          </Link>
+        )}
+
+        {/* FM Easy Search — men platform only */}
+        {platform === 'men' && (
+          <Link href="/fm-easy-search" className={active === 'fm-search' || pathname === '/fm-easy-search' ? 'active' : ''}>
+            <span>{t('nav_fm_easy_search')}</span>
           </Link>
         )}
 
