@@ -9,6 +9,8 @@
     "test:scout": "node scripts/test-scout-direct.js",
     "test:diversity": "node scripts/test-scout-diversity.js",
     "test:fsign": "node scripts/test-flashscore-sign.mjs",
+    "test:fm": "npx --yes tsx scripts/test-fm-easy-search.ts",
+    "import:fm": "npx --yes tsx scripts/import-fm-players.ts",
     "freesearch": "python3 scripts/freesearch-proxy.py",
     "build": "next build",
     "start": "next start",

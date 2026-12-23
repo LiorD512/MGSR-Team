@@ -1150,6 +1150,15 @@ Server-side Flashscore search and structured team-page fixture retrieval:
 | `/api/fminside/player` | FM profile lookup (men) |
 | `/api/fminside/women-player` | FM profile lookup (women) |
 
+### FM Easy Search Routes (`/api/fm-easy-search/`, page `/fm-easy-search`, men only)
+
+Searches the Firestore `FmPlayers` index (loaded from an FM CSV export by `mgsr-web/scripts/import-fm-players.ts`), not FMInside live. Details: `docs/FM_EASY_SEARCH.md`.
+
+| Route | Purpose |
+|-------|---------|
+| `/api/fm-easy-search/search` | POST (Bearer auth). `FmSearchForm` -> ranked FM profiles + "why" reasons. Scans max 3000 docs |
+| `/api/fm-easy-search/tm-match` | GET (Bearer auth). name + age + club -> Transfermarkt profile with match confidence. Cached 30 days in `ScrapingCache` (`fmtm_<id>`) |
+
 ### Highlights Routes (`/api/highlights/`)
 
 | Route | Purpose |
