@@ -15,6 +15,29 @@ Search the Football Manager player database by club requirements, then get the T
 
 Both API routes require a Firebase ID token (`Authorization: Bearer`).
 
+## Run it on localhost (live FMInside)
+
+```bash
+cd mgsr-web
+cp .env.example .env.local        # fill the NEXT_PUBLIC_FIREBASE_* values (same as production)
+npm install
+npm run probe:fm                  # 1) from your PC: lists FMInside's real filter fields (403 = your IP is blocked)
+npm run probe:fm -- --pos=CB --max-age=21 --min-pa=120   # 2) runs a live search, prints mapping + first hits
+npm run dev                       # 3) open http://localhost:3000/fm-easy-search, source = "FMInside live"
+```
+
+Live search needs a home/office IP: FMInside's Cloudflare blocks datacenter IPs (Vercel, CI). Without Firebase Admin
+credentials the API routes skip auth on localhost only (`NODE_ENV !== production`); the Transfermarkt cache and the
+imported-index source need Admin credentials (`FIREBASE_*`, see `src/lib/firebaseAdmin.ts`).
+
+How live search works (`src/lib/fmInsideLive.ts`): it loads `fminside.net/players`, discovers the filter field names
+and option values from the form, maps age / CA / PA / position / nationality onto them, posts them to
+`update_filter.php` and parses `generate-player-table.php`. Anything it cannot map (value, height, foot, contract) is
+filtered locally, and the UI shows which conditions FMInside filtered and which were filtered here. Only the first
+table page FMInside returns is read, and rows without CA/PA open the player page (max 30, throttled).
+The field mapping and row parser were written without access to the real site: if a condition shows up under
+"Filtered here" or rows are 0, run the probe and adjust `mapFormToFilter` / `parseRows`.
+
 ## Data source: the `FmPlayers` index
 
 FMInside sits behind Cloudflare, which blocks server and datacenter IPs, and its filter endpoint is not stable

@@ -6,6 +6,7 @@ import {
   EMPTY_FM_FORM, buildReasons, matchesFmForm, pickTmMatch, requestToFmForm, sortFmPlayers,
   type FmPlayer, type FmSearchForm,
 } from '../src/lib/fmEasySearch';
+import { mapFormToFilter, parseDetail, parseFilterFields, parseRows } from '../src/lib/fmInsideLive';
 import { parseCsv, parseFmPlayersCsv, parseFmPositions, parseMoney } from '../src/lib/fmCsv';
 
 let passed = 0;
@@ -142,6 +143,47 @@ test('missing required column is reported', () => {
   const r = parseFmPlayersCsv('Name,Age,CA\nA,20,100\n');
   assert.ok(r.missingColumns.includes('pa'));
   assert.equal(r.players.length, 0);
+});
+
+console.log('fminside live (synthetic HTML, real markup not verified)');
+const FORM_HTML = `<form>
+  <label for="a1">Age min</label><input id="a1" name="age_min" type="text">
+  <label for="a2">Age max</label><input id="a2" name="age_max" type="text">
+  <input name="ca_min" placeholder="Current ability min">
+  <input name="pa_min" placeholder="Potential ability min">
+  <select name="position" id="p"><option value="">Any</option><option value="12">D (C)</option><option value="30">ST (C)</option></select>
+  <select name="nationality"><option value="">Any</option><option value="7">Portugal</option></select>
+</form>`;
+test('discovers filter fields and options', () => {
+  const f = parseFilterFields(FORM_HTML);
+  assert.equal(f.length, 6);
+  assert.equal(f.find((x) => x.name === 'position')?.options?.length, 3);
+});
+test('maps conditions to discovered fields, leaves the rest local', () => {
+  const fields = parseFilterFields(FORM_HTML);
+  const m = mapFormToFilter(form({ position: 'CB', minAge: '18', maxAge: '21', minPa: '120', nationality: 'portugal', maxValue: '1000000', foot: 'left' }), fields);
+  assert.deepEqual(m.body, { age_min: '18', age_max: '21', pa_min: '120', position: '12', nationality: '7' });
+  assert.deepEqual(m.local.sort(), ['foot', 'maxValue']);
+});
+test('unmappable field name falls back to local filtering', () => {
+  const m = mapFormToFilter(form({ minAge: '18' }), parseFilterFields('<input name="zzz">'));
+  assert.deepEqual(m.body, {});
+  assert.deepEqual(m.local, ['minAge']);
+});
+const TABLE = `<table><tr><td><a title="Ana Example" href="/players/7-fm-26/900001-ana-example">Ana Example</a></td>
+  <td class="age">19</td><td>D (C), DM</td><td><a href="/clubs/7-fm-26/1-example-fc">Example FC</a></td>
+  <td><span class="card good">98</span><span class="card superstar">140</span></td></tr>
+  <tr><td><a href="/players/7-fm-26/900002-no-cards">No Cards</a></td><td class="age">22</td><td>ST (C)</td></tr></table>`;
+test('parses rows: id, age, positions, club, CA/PA', () => {
+  const { players } = parseRows(TABLE);
+  assert.equal(players.length, 2);
+  assert.deepEqual([players[0].id, players[0].age, players[0].club, players[0].ca, players[0].pa], ['900001', 19, 'Example FC', 98, 140]);
+  assert.deepEqual(players[0].positions, ['CB', 'DM']);
+  assert.equal(players[1].ca, undefined);
+});
+test('detail page: CA/PA, dynamic PA upper bound, height, foot', () => {
+  const d = parseDetail('<div class="meta"><span class="card a">80</span><span class="card b dynamic" data-title="Potential between 90 and 120 (-120)"></span></div><span class="key">Height</span><span class="value">188 CM</span><span class="key">Left foot</span><span class="value"><span class="card">20</span></span><span class="key">Right foot</span><span class="value"><span class="card">90</span></span>');
+  assert.deepEqual([d.ca, d.pa, d.heightCm, d.foot], [80, 120, 188, 'right']);
 });
 
 console.log(`\n${passed} passed`);

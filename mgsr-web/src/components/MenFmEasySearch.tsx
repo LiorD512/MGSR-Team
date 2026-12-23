@@ -56,7 +56,17 @@ type TmState =
   | { status: 'error' }
   | { status: 'found'; match: TmMatch };
 
+interface LiveDebug {
+  fields: number;
+  sent: Record<string, string>;
+  local: string[];
+  rowsParsed: number;
+  detailFetched: number;
+}
+
 interface SearchResponse {
+  source?: 'live' | 'index';
+  debug?: LiveDebug;
   players: FmResult[];
   total: number;
   scanned: number;
@@ -90,6 +100,7 @@ export default function MenFmEasySearch() {
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
+  const [source, setSource] = useState<'live' | 'index'>('live');
   const [data, setData] = useState<SearchResponse | null>(null);
   const [tm, setTm] = useState<Record<string, TmState>>({});
   const [shortlisted, setShortlisted] = useState<Set<string>>(new Set());
@@ -181,8 +192,11 @@ export default function MenFmEasySearch() {
     setSearching(true);
     setError('');
     try {
-      const res = await fetch('/api/fm-easy-search/search', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify({ form: f }) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch('/api/fm-easy-search/search', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify({ form: f, source }) });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j?.blocked ? t('fm_easy_blocked') : `HTTP ${res.status}`);
+      }
       const json = (await res.json()) as SearchResponse;
       if (seq !== searchSeq.current) return;
       setData(json);
@@ -191,11 +205,11 @@ export default function MenFmEasySearch() {
       if (seq !== searchSeq.current) return;
       console.error('FM search failed:', err);
       setData(null);
-      setError(t('fm_easy_error'));
+      setError(err instanceof Error && err.message === t('fm_easy_blocked') ? err.message : t('fm_easy_error'));
     } finally {
       if (seq === searchSeq.current) setSearching(false);
     }
-  }, [t, enqueueTm]);
+  }, [t, enqueueTm, source]);
 
   const patch = (p: Partial<FmSearchForm>) => { setForm((f) => ({ ...f, ...p })); setActiveRequestId(null); };
 
@@ -251,7 +265,7 @@ export default function MenFmEasySearch() {
   const players = data?.players ?? [];
   const dateStr = new Date().toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   const timeStr = new Date().toLocaleTimeString(isRtl ? 'he-IL' : 'en-US', { hour: '2-digit', minute: '2-digit' });
-  const indexEmpty = data != null && data.scanned === 0 && (data.indexCount ?? 0) === 0;
+  const indexEmpty = data != null && data.source === 'index' && data.scanned === 0 && (data.indexCount ?? 0) === 0;
   const notAskedTm = players.filter((p) => !tm[p.id] || tm[p.id].status === 'error');
 
   const num = (key: keyof FmSearchForm, label: string, placeholder?: string) => (
@@ -317,6 +331,15 @@ export default function MenFmEasySearch() {
               </>
             )}
 
+            <div className="fm-src" role="group" aria-label={t('fm_easy_source')}>
+              <span>{t('fm_easy_source')}</span>
+              {(['live', 'index'] as const).map((s) => (
+                <button key={s} type="button" className={`ts-chip${source === s ? ' on' : ''}`} onClick={() => { setSource(s); setData(null); setError(''); }}>
+                  {t(`fm_easy_source_${s}`)}
+                </button>
+              ))}
+            </div>
+
             <section className="fm-form" aria-label={t('fm_easy_filters')}>
               <div className="ts-sect" style={{ margin: '0 0 12px' }}><span><b>{t('fm_easy_filters')}</b></span></div>
 
@@ -381,6 +404,15 @@ export default function MenFmEasySearch() {
                   <button type="button" className="ts-btn" onClick={() => enqueueTm(notAskedTm)}>{t('fm_easy_tm_find_all')}</button>
                 )}
               </div>
+            )}
+            {data?.debug && (
+              <p className="ts-note soft" dir="ltr">
+                {fill(t('fm_easy_debug'), {
+                  sent: Object.keys(data.debug.sent).join(', ') || '—',
+                  local: data.debug.local.join(', ') || '—',
+                  rows: data.debug.rowsParsed,
+                })}
+              </p>
             )}
             {data?.truncated && <p className="ts-note soft">{fill(t('fm_easy_truncated'), { n: data.scanned })}</p>}
 

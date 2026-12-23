@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/fmEasyAuth';
 import { searchFmIndex } from '@/lib/fmIndexServer';
+import { FmInsideBlockedError, searchFmInsideLive } from '@/lib/fmInsideLive';
 import { buildReasons, EMPTY_FM_FORM, isEmptyFmForm, FM_POSITIONS, type FmSearchForm } from '@/lib/fmEasySearch';
 
 export const dynamic = 'force-dynamic';
@@ -35,9 +36,25 @@ export async function POST(request: NextRequest) {
   const form = sanitizeForm(body?.form ?? body);
   if (isEmptyFmForm(form)) return NextResponse.json({ error: 'Set at least one filter' }, { status: 400 });
 
+  const source = body?.source === 'index' ? 'index' : 'live';
+
   try {
+    if (source === 'live') {
+      const live = await searchFmInsideLive(form, 60);
+      return NextResponse.json({
+        source,
+        players: live.players.map((p) => ({ ...p, reasons: buildReasons(p, form) })),
+        total: live.total,
+        scanned: live.debug.rowsParsed,
+        truncated: false,
+        indexCount: null,
+        indexImportedAt: null,
+        debug: live.debug,
+      });
+    }
     const res = await searchFmIndex(form, 60);
     return NextResponse.json({
+      source,
       players: res.players.map((p) => ({ ...p, reasons: buildReasons(p, form) })),
       total: res.total,
       scanned: res.scanned,
@@ -47,6 +64,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     console.error('[fm-easy-search] search failed:', err);
+    if (err instanceof FmInsideBlockedError) return NextResponse.json({ error: err.message, blocked: true }, { status: 502 });
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Search failed' }, { status: 500 });
   }
 }
