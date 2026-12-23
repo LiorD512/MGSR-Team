@@ -7609,3 +7609,5 @@ button.md2-text.g{color:var(--gold)}
 .brit-room .fm-tm-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .brit-room .fm-muted{font:10px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em}
 .brit-room .fm-link{font:9px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:underline}
+.brit-room .fm-src{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px;font:9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.brit-room .fm-src span{margin-inline-end:6px}
