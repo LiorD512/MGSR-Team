@@ -1,0 +1,46 @@
+name: No-Agent Radar worker
+
+# Finds players with no registered agent on Transfermarkt (blank row, "no agent", "Relatives")
+# and writes them to Firestore NoAgentPlayers for the /no-agent page.
+# Each run reads up to `profiles` profile pages and resumes the search cursor where the last run stopped.
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+    inputs:
+      profiles:
+        description: 'Max Transfermarkt profile pages to read'
+        default: '400'
+      searches:
+        description: 'Max advanced-search pages to run'
+        default: '60'
+
+concurrency:
+  group: no-agent-worker
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mgsr-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: mgsr-web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Checks
+        run: npx tsx scripts/test-no-agent.ts
+      - name: Scan
+        run: npx tsx _no_agent_worker.ts sweep --profiles=${{ inputs.profiles || '400' }} --searches=${{ inputs.searches || '60' }} --minutes=60
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          TM_HTML_PROXY_URL: ${{ vars.TM_HTML_PROXY_URL || 'https://management.britsportgroup.com/api/transfermarkt/html-proxy' }}
