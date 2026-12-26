@@ -7571,3 +7571,46 @@ button.md2-text.g{color:var(--gold)}
 }
 .brit-room .brit-tag.focus{color:#fff;background:var(--gold);border-color:var(--gold)}
 .brit-room .brit-drawer-actions .wf-quick{display:inline-flex;align-items:center;justify-content:center}
+
+/* ── No Agent (Signals): players with no registered agent ─────────────── */
+.brit-room .brit-signals.brit-signals-4{grid-template-columns:repeat(4,1fr);margin-bottom:34px}
+.brit-room .brit-signals-4 .brit-signal:first-child strong{font:500 clamp(30px,3.6vw,50px)/0.8 var(--display);letter-spacing:0}
+.brit-room .brit-na-scan{display:flex;flex-direction:column;gap:6px;min-width:220px;padding:12px 14px;border:1px solid var(--line);background:var(--card)}
+.brit-room .brit-na-scan label{color:var(--muted);font:8px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.brit-room .brit-na-scan b{font:500 15px/1.1 var(--mono);color:var(--ink)}
+.brit-room .brit-na-scan small{color:var(--muted);font:9px/1.35 var(--mono)}
+.brit-room .brit-na-deskSearch{border:1px solid var(--line);background:#fff;margin-bottom:14px}
+.brit-room .brit-na-caveat{margin:-8px 2px 18px;color:var(--muted);font:11px/1.45 var(--body);max-width:760px}
+
+.brit-room .brit-na-card.dismissed{opacity:.55}
+.brit-room .brit-na-card.contacted{border-color:var(--gold-soft)}
+.brit-room .brit-na-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+.brit-room .brit-na-status small{color:var(--muted);font:8px/1.3 var(--mono);text-transform:uppercase;text-align:end}
+.brit-room .brit-na-pill{display:inline-block;padding:5px 9px;font:9px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line);color:var(--ink)}
+.brit-room .brit-na-pill.blank{background:var(--gold-soft);border-color:var(--gold-soft)}
+.brit-room .brit-na-pill.no_agent{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.brit-room .brit-na-pill.family{border-color:var(--gold);color:var(--gold)}
+.brit-room .brit-na-club{padding:12px 16px;border-top:1px solid var(--line)}
+.brit-room .brit-na-club label{display:block;color:var(--muted);font:8px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.brit-room .brit-na-club .cn{margin-top:8px;display:flex;align-items:center;gap:8px;min-width:0;min-height:28px}
+.brit-room .brit-na-club .logo{width:26px;height:26px;object-fit:contain;background:#fff;border:1px solid var(--line);padding:2px;flex:none}
+.brit-room .brit-na-club .logo.ph{display:grid;place-items:center;background:var(--black);color:var(--gold-soft);font:600 9px/1 var(--display)}
+.brit-room .brit-na-club .cnm{font:500 14px/1.15 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brit-room .brit-na-club .cnm.free{color:var(--gold);font-weight:600}
+.brit-room .brit-na-pools{margin-top:10px;display:flex;flex-wrap:wrap;gap:5px}
+.brit-room .brit-na-pools span{padding:3px 6px;border:1px solid var(--line);color:var(--muted);font:8px/1 var(--mono);text-transform:uppercase}
+.brit-room .brit-na-triage{padding:10px 16px;border-top:1px solid var(--line);background:rgba(0,0,0,.025);font:11px/1.4 var(--body)}
+.brit-room .brit-na-triage b{font:500 9px/1.3 var(--mono);text-transform:uppercase;color:var(--ink)}
+.brit-room .brit-na-triage span{margin-inline-start:8px;color:var(--muted);font:9px/1 var(--mono)}
+.brit-room .brit-na-triage p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap}
+.brit-room .brit-na-triage.dismissed b{color:var(--muted)}
+.brit-room .brit-na-note{display:flex;gap:8px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--line)}
+.brit-room .brit-na-note textarea{flex:1;min-width:0;resize:vertical;border:1px solid var(--line);background:#fff;padding:8px 10px;font:12px/1.4 var(--body);color:var(--ink);outline:none}
+.brit-room .brit-na-note textarea:focus{border-color:var(--gold-soft)}
+.brit-room .brit-na-note button{padding:9px 12px;font:8px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--gold-soft);background:var(--gold-soft);color:var(--ink);cursor:pointer}
+
+@media(max-width:900px){
+  .brit-room .brit-signals.brit-signals-4{grid-template-columns:repeat(2,1fr)}
+  .brit-room .brit-na-deskSearch{display:none}
+  .brit-room .brit-na-scan{min-width:0}
+}

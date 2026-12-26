@@ -27,6 +27,7 @@ export type BritRailActive =
   | 'release'
   | 'club-change'
   | 'returnees'
+  | 'no-agent'
   | 'contract-finisher'
   | 'tm-search'
   | 'war-room'
@@ -48,7 +49,7 @@ export default function BritRail({ active }: BritRailProps) {
   const [playersOpen, setPlayersOpen] = useState(playersActive);
 
   const signalsActive =
-    active === 'release' || active === 'club-change' || active === 'returnees' || active === 'contract-finisher';
+    active === 'release' || active === 'club-change' || active === 'returnees' || active === 'contract-finisher' || active === 'no-agent';
   const [signalsOpen, setSignalsOpen] = useState(signalsActive);
 
   const warRoomActive =
@@ -68,6 +69,7 @@ export default function BritRail({ active }: BritRailProps) {
   const isRelease = pathname === '/release-notifications';
   const isClubChange = pathname === '/club-change-notifications';
   const isReturnees = pathname === '/returnees';
+  const isNoAgent = pathname === '/no-agent';
   const isContractFinisher = pathname === '/contract-finisher';
   const isWarAlpha = pathname.startsWith('/war-room/alpha-board');
   // const isWarAgents = pathname === '/war-room/scout-agents'; // Scout Agents dropped for now
@@ -170,6 +172,9 @@ export default function BritRail({ active }: BritRailProps) {
                 </Link>
                 <Link href="/contract-finisher" className={active === 'contract-finisher' || isContractFinisher ? 'active' : ''}>
                   <span>{t('nav_contract_finisher')}</span>
+                </Link>
+                <Link href="/no-agent" className={active === 'no-agent' || isNoAgent ? 'active' : ''}>
+                  <span>{t('nav_no_agent')}</span>
                 </Link>
               </div>
             )}

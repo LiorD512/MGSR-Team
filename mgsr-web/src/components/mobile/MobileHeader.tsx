@@ -22,6 +22,7 @@ const pageTitleKeys: Record<string, string> = {
   '/contract-finisher': 'nav_contract_finisher',
   '/tm-search': 'nav_tm_search',
   '/returnees': 'nav_returnee',
+  '/no-agent': 'nav_no_agent',
   '/war-room': 'nav_war_room',
   '/portfolio': 'nav_portfolio',
   '/contacts': 'nav_contacts',

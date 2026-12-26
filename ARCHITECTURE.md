@@ -373,6 +373,7 @@ Separate Gradle module for HTML scraping via JSoup:
 | `/releases` | Releases Redirect | Legacy route; redirects to `/release-notifications` |
 | `/contract-finisher` | Contract Finisher | Expiring contracts next window |
 | `/returnees` | Returnees | Players returning from loans |
+| `/no-agent` | No Agent (Signals) | Players with no registered agent on Transfermarkt (men only) |
 | `/war-room` | War Room | AI discovery candidates + scout agents |
 | `/ai-scout` | AI Scout | Natural language player search |
 | `/find-next` | Find Next | "Find me the next Salah" signature-based discovery |
@@ -667,6 +668,7 @@ Android app calls Render **directly** for performance-critical endpoints:
 | `transfer-windows.yml` | Manual only (schedule disabled) | Scrape transfer window dates on demand → update `mgsr-web/public/transfer-windows.json` |
 | `weekly-contract-finishers.yml` | Monday 23:00 UTC (2am Israel) | Populate contract finisher cache in Firestore via `_populate_cache.ts finishers` |
 | `weekly-returnees.yml` | Thursday 23:00 UTC (2am Israel) | Populate returnees cache in Firestore via `_populate_cache.ts returnees` |
+| `no-agent-worker.yml` | Daily 04:30 UTC + manual | No-Agent Radar: `_no_agent_worker.ts sweep` (reads up to 400 TM profiles, resumes the search cursor); runs `scripts/test-no-agent.ts` first |
 | `weekly-scout-images.yml` | Tuesday 00:00 UTC (3am Israel) | Enrich scout profile images via `_enrich_images.ts` |
 | `daily-releases-refresh.yml` | Manual only (disabled) | Legacy workflow kept for reference; production releases refresh now runs via Cloud Run Job + Cloud Scheduler (`releases-refresh-job`, `releases-refresh-daily`) |
 | `test-tm-scraping.yml` | Manual only | Test Transfermarkt fetch logic |
@@ -703,6 +705,7 @@ Android app calls Render **directly** for performance-critical endpoints:
 | Collection | Purpose |
 |------------|---------|
 | `Accounts` | Agent accounts (name, email, fcmTokens[], language, role) |
+| `NoAgentPlayers` / `NoAgentTriage` / `NoAgentIndex` / `NoAgentScan` | No-Agent Radar (men): open players, team triage, last-check index (64 shards), cursor + last run. See "No-Agent Radar" below |
 | `Accounts/{id}/Notifications` | Notification center: last 20 push notifications per user (type, title, body, data, timestamp, read) |
 | `Config` | Remote config (6 docs: positions, euCountries, countryNames, salaryRanges, transferFees, taskTemplates) |
 | `AgentTransferRequests` | Player transfer requests between agents |
@@ -1406,6 +1409,17 @@ Stage order: clubSearches -> collect -> enrich (unnamed leads) -> **triage** -> 
 - **Value floor:** no market value or below `identify.minValueEur` (EUR 50K) -> EXCLUDED `low_level` (amateur level), the mirror of the EUR 5M ceiling; human-confirmed players are never hidden (migration 8 re-checks existing players). Migration 6: analysis batch 10; migration 7: daily AI cap = monthly / 10 (one run every 3 days). Triage and analysis run 4 requests in parallel; article reading / analysis / identification have guaranteed time slots; the run summary lists seconds per stage.
 - **Pipeline health (migration 9):** news searches are read in a capped, spaced way (max 90 per run, 3.5 s apart, 6-12 h interval per search) because Google answers HTTP 429 to bursts. A 429 / 403 / 503 / "host in back-off" answer is the HOST's state and never counts against a source (it is rescheduled after the back-off with a random spread); only real failures (5 in a row) mark a source BROKEN, and BROKEN sources are retried every 3 days and recover by themselves. Link / article-body resolution skips news.google.com while it is in back-off. The run summary has a Health block (last AI analysis age + source status counts) that warns when the scheduled AI run is not running (repo variable `RADAR_ENABLED`).
 - Migration 5: `sources.football_only, items_seen, items_gated`, `articles.triage, publisher_url`, `players.agent, agent_url, notified_at`; `llm.paidMaxRequestsPerRun` 700, `pipeline.maxBodyReads` 150, `runBudgetMinutes` 60.
+
+### No-Agent Radar (`/no-agent`, men only, Signals group)
+Players whose Transfermarkt "Player agent" row is open to approach. Page: `app/no-agent/page.tsx` + `components/MenNoAgent.tsx` (presentational). Logic: `mgsr-web/src/lib/noAgent/`. Worker: `mgsr-web/_no_agent_worker.ts` (GitHub Action `no-agent-worker.yml`).
+- **Agent status** (`agentStatus.ts`, verified on real profiles): `blank` = info table rendered but no agent row; `no_agent` = row says "no agent" (also de/fr/es/it/pt/tr wordings); `family` = row says "Relatives"; `has_agent` = row links to `/beraterfirma/berater/{id}`; `unknown` = partial page (never shown as "no agent"). A link to an agency page always wins ("Family Sports" is an agency). The first three show on the page.
+- **Pools** (`pools.ts`): new TM advanced-search recipes (`free_agents`, `expiring_soon` = contract ends in the next window year, `expiring_next`, `market_sweep` = position x age x value slices under TM's 250-hit cap, 210 recipes, free agents weighted 2:1) plus the existing `releases` (`ScrapingCache releases-all`) and `contract_finishers` (`contract-finishers-v3`) caches. Market window EUR 150K-6M, age 16-35 (`config.ts`).
+- **Scan** (`scan.ts`): one profile read = one TM request. Order: A re-verify players already on the page (older than 7 days, max 30% of the budget), B existing pools (max 40%), C search recipes from a cursor in `NoAgentScan/state`. The cursor moves past a recipe only after all its due players were read, so budget or block stops resume in place. Re-check windows: open 7 days, `has_agent` 45 days, `unknown` 1 day, tracked in `NoAgentIndex/s{0..63}` (`{tmId: [statusCode, day]}`, 64 doc reads per run). A player who gets an agent is removed (`agentAppeared`); roster players are skipped and removed. A TM 403/429/503 or open circuit breaker ends the run early with progress saved (`lastRun.stoppedEarly`).
+- **Firestore**: `NoAgentPlayers/{tmId}` worker-written only; `NoAgentTriage/{tmId}` (`contacted`/`dismissed` + note + who) written by the web app so the worker never overwrites team state; rules in `firestore.rules`.
+- **Page**: filters by agent row, contract clock (free / 6 months / 12 months / longer), position group, value band, pool and team status; sort by opportunity (free agents first, then soonest contract end, then value), newest, value or contract. Chip counts ignore their own dimension. Default view hides contacted and dismissed players. Shortlist uses the existing `callShortlistAdd`.
+- **Run it**: `cd mgsr-web && npx tsx _no_agent_worker.ts dry-run` (live TM, memory store, no Firebase), `... check <profile url>`, `... sweep --profiles=400 --searches=60`. Checks: `npx tsx scripts/test-no-agent.ts` (21 tests, no network).
+- **Known limits**: the advanced search is a POST and is not routed through `TM_HTML_PROXY_URL`, so a GitHub runner IP that TM blocks stops the search stage early (profile reads still go through the proxy); then run the worker from a local machine. A blank row can also mean nobody updated TM, so the page says to confirm with the player.
+
 
 ### Player identification (v3, `radar/src/stages/identify.ts` + `radar/src/tm.ts`)
 Fully automatic; nothing is shown unless the radar can prove who the player is.

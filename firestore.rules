@@ -47,6 +47,26 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
     }
+    // No-Agent Radar (men): players whose Transfermarkt agent row is empty / "no agent" / "Relatives".
+    // NoAgentPlayers, NoAgentIndex, NoAgentScan are written only by the worker (Admin SDK).
+    match /NoAgentPlayers/{tmId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /NoAgentIndex/{shard} {
+      allow read, write: if false;
+    }
+    match /NoAgentScan/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    // NoAgentTriage: team state per player (contacted / dismissed + note), written by the web app.
+    match /NoAgentTriage/{tmId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.status in ['contacted', 'dismissed'];
+      allow delete: if request.auth != null;
+    }
     // ScoutAgentRuns: run history — read for authenticated
     match /ScoutAgentRuns/{runId} {
       allow read: if request.auth != null;
