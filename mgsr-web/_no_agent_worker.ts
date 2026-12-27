@@ -11,7 +11,8 @@
  *   npx tsx _no_agent_worker.ts probe                                    # can THIS machine read Transfermarkt? (GET + search POST)
  *   npx tsx _no_agent_worker.ts check <transfermarkt profile url>        # print how one profile is classified
  *
- * Transport: a Chrome-fingerprint client (impit, same as workers-job) unless TM_TRANSPORT=fetch.
+ * Transport (TM_TRANSPORT): 'impit' (default, Chrome-fingerprint client, works from home/office IPs),
+ *   'proxy' (through the site's html-proxy: use on Cloud Run / GitHub, whose IPs Transfermarkt blocks), 'fetch'.
  *   NO_AGENT_PROXY_URL   optional http(s) proxy for every TM request (use if a cloud IP range stays blocked)
  *   TM_GAP_MIN_MS / TM_GAP_MAX_MS   pause between requests (default 1500-4000 ms, 2500-6000 on CI)
  *
@@ -41,9 +42,20 @@ const arg = (name: string, fallback: number) => {
 
 const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 
+const SITE_PROXY = 'https://management.britsportgroup.com/api/transfermarkt/html-proxy';
+
 async function installTransport() {
-  if (process.env.TM_TRANSPORT === 'fetch') {
+  const mode = process.env.TM_TRANSPORT || 'impit';
+  if (mode === 'fetch') {
     log('transport: plain fetch (TM_TRANSPORT=fetch)');
+    return;
+  }
+  if (mode === 'proxy') {
+    const proxy = process.env.TM_HTML_PROXY_URL || SITE_PROXY;
+    const { setHtmlTransport } = await import('./src/lib/transfermarkt');
+    const { makeProxyTransport } = await import('./src/lib/noAgent/transport');
+    setHtmlTransport(makeProxyTransport(proxy));
+    log(`transport: site html-proxy (${proxy})`);
     return;
   }
   try {

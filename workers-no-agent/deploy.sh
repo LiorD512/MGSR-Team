@@ -13,8 +13,10 @@ PROBE_JOB="no-agent-probe"
 # Twice a day, Israel time. Each run is ~50 minutes, so runs never overlap (and a lease in Firestore prevents it anyway).
 SCHEDULE="${SCHEDULE:-0 4,16 * * *}"
 # Per run: profile pages, search pages, minutes. 800 + 120 fits the 1 hour task timeout at ~3 s per request.
-RUN_ARGS="sweep,--profiles=800,--searches=120,--minutes=55"
-ENV_VARS="FIREBASE_PROJECT_ID=$PROJECT_ID,TM_GAP_MIN_MS=2000,TM_GAP_MAX_MS=4500"
+RUN_ARGS="sweep,--profiles=650,--searches=100,--minutes=55"
+# Transfermarkt blocks Google Cloud IPs (probe: HTTP 202), so every request goes through the site's html-proxy,
+# like the other workers. The proxy pauses 1.5-4 s per request itself, so the worker adds only a short gap.
+ENV_VARS="FIREBASE_PROJECT_ID=$PROJECT_ID,TM_TRANSPORT=proxy,TM_HTML_PROXY_URL=https://management.britsportgroup.com/api/transfermarkt/html-proxy,TM_GAP_MIN_MS=300,TM_GAP_MAX_MS=800"
 
 echo "=== Step 1: building the image ==="
 gcloud builds submit . --project "$PROJECT_ID" \
