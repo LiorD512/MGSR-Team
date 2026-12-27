@@ -3,8 +3,8 @@ name: No-Agent Radar worker
 # Finds players with no registered agent on Transfermarkt (blank row, "no agent", "Relatives")
 # and writes them to Firestore NoAgentPlayers for the /no-agent page.
 # Each run reads up to `profiles` profile pages and resumes the search cursor where the last run stopped.
-# Requests go out through a Chrome-fingerprint client (impit). If the "probe" step says Transfermarkt blocks
-# GitHub's IPs, deploy the Cloud Run job instead (workers-no-agent/) and disable this schedule:
+# Transfermarkt blocks GitHub and Google Cloud IPs, so requests go through the site's html-proxy (TM_TRANSPORT=proxy).
+# The Cloud Run job (workers-no-agent/) is the primary runner; disable this schedule once it runs:
 #   gh workflow disable "No-Agent Radar worker"
 
 on:
@@ -43,10 +43,17 @@ jobs:
       - name: Can this runner read Transfermarkt?
         run: npx tsx _no_agent_worker.ts probe
         continue-on-error: true
+        env:
+          TM_TRANSPORT: proxy
+          TM_GAP_MIN_MS: '300'
+          TM_GAP_MAX_MS: '800'
       - name: Scan
         run: npx tsx _no_agent_worker.ts sweep --profiles=${{ inputs.profiles || '400' }} --searches=${{ inputs.searches || '120' }} --minutes=60
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
           FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          TM_TRANSPORT: proxy
+          TM_GAP_MIN_MS: '300'
+          TM_GAP_MAX_MS: '800'
           TM_HTML_PROXY_URL: ${{ vars.TM_HTML_PROXY_URL || 'https://management.britsportgroup.com/api/transfermarkt/html-proxy' }}

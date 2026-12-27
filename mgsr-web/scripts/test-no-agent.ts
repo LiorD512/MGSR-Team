@@ -10,6 +10,8 @@ import { readProfileFacts } from '../src/lib/noAgent/agentStatus';
 import { toMatchPlayer } from '../src/lib/noAgent/matchPlayer';
 import { evaluateMatch, resolveWeights, type MatchContext, type MatchRequest } from '../src/lib/matching/engine';
 import type { NoAgentPlayer } from '../src/lib/noAgent/types';
+import { makeProxyTransport } from '../src/lib/noAgent/transport';
+import { isAllowedProxyTarget } from '../src/lib/tmProxyPolicy';
 import { dayNumber, memoryStore, statusCode } from '../src/lib/noAgent/store';
 import type { TmSearchFilters, TmSearchPlayer, TmSearchResult } from '../src/lib/tmAdvancedSearch';
 
@@ -375,6 +377,42 @@ const AGENT_ROW = (inner: string) =>
     const e = evaluateMatch(req({ position: 'LW' }), toMatchPlayer(naPlayer()), ctx);
     assert.equal(e.ok, true);
     if (e.ok) assert.equal(e.result.positionFit, 'secondary');
+  });
+
+  // ── site html-proxy ──
+  await test('proxy policy: GET any transfermarkt page, POST only the player search', () => {
+    assert.equal(isAllowedProxyTarget('GET', 'https://www.transfermarkt.com/x/profil/spieler/1'), true);
+    assert.equal(isAllowedProxyTarget('GET', 'https://evil.example.com/transfermarkt.com'), false);
+    assert.equal(isAllowedProxyTarget('GET', 'http://www.transfermarkt.com/x'), false, 'https only');
+    assert.equal(isAllowedProxyTarget('GET', 'https://transfermarkt.com.evil.io/x'), false);
+    assert.equal(isAllowedProxyTarget('POST', 'https://www.transfermarkt.com/detailsuche/spielerdetail/suche?page=2'), true);
+    assert.equal(isAllowedProxyTarget('POST', 'https://www.transfermarkt.com/x/profil/spieler/1'), false);
+    assert.equal(isAllowedProxyTarget('POST', 'not a url'), false);
+  });
+  await test('proxy transport: passes GET and POST through and maps TM blocks back to their status', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const reply = (status: number, body: string) => (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return new Response(body, { status });
+    }) as typeof fetch;
+    const proxy = 'https://site.example/api/transfermarkt/html-proxy';
+
+    const ok = await makeProxyTransport(proxy, reply(200, '<html>ok</html>'))('https://www.transfermarkt.com/a/profil/spieler/1');
+    assert.equal(ok.ok, true);
+    assert.equal(await ok.text(), '<html>ok</html>');
+    assert.equal(calls[0].url, `${proxy}?url=${encodeURIComponent('https://www.transfermarkt.com/a/profil/spieler/1')}`);
+    assert.equal(calls[0].init?.method, undefined);
+
+    await makeProxyTransport(proxy, reply(200, 'x'))('https://www.transfermarkt.com/detailsuche/spielerdetail/suche?page=2', { postBody: 'a=1' });
+    assert.equal(calls[1].init?.method, 'POST');
+    assert.equal(calls[1].init?.body, 'a=1');
+
+    const blocked = await makeProxyTransport(proxy, reply(502, '{"error":"HTTP 202"}'))('https://www.transfermarkt.com/x');
+    assert.deepEqual([blocked.ok, blocked.status], [false, 202]);
+    const breaker = await makeProxyTransport(proxy, reply(502, '{"error":"TM circuit breaker open — cooling down"}'))('https://www.transfermarkt.com/x');
+    assert.equal(breaker.status, 503);
+    const gone = await makeProxyTransport(proxy, reply(502, '{"error":"HTTP 404"}'))('https://www.transfermarkt.com/x');
+    assert.equal(gone.status, 404);
   });
 
   console.log(`\n${passed} passed`);
