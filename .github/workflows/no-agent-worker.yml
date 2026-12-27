@@ -3,6 +3,9 @@ name: No-Agent Radar worker
 # Finds players with no registered agent on Transfermarkt (blank row, "no agent", "Relatives")
 # and writes them to Firestore NoAgentPlayers for the /no-agent page.
 # Each run reads up to `profiles` profile pages and resumes the search cursor where the last run stopped.
+# Requests go out through a Chrome-fingerprint client (impit). If the "probe" step says Transfermarkt blocks
+# GitHub's IPs, deploy the Cloud Run job instead (workers-no-agent/) and disable this schedule:
+#   gh workflow disable "No-Agent Radar worker"
 
 on:
   schedule:
@@ -14,7 +17,7 @@ on:
         default: '400'
       searches:
         description: 'Max advanced-search pages to run'
-        default: '60'
+        default: '120'
 
 concurrency:
   group: no-agent-worker
@@ -37,8 +40,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Checks
         run: npx tsx scripts/test-no-agent.ts
+      - name: Can this runner read Transfermarkt?
+        run: npx tsx _no_agent_worker.ts probe
+        continue-on-error: true
       - name: Scan
-        run: npx tsx _no_agent_worker.ts sweep --profiles=${{ inputs.profiles || '400' }} --searches=${{ inputs.searches || '60' }} --minutes=60
+        run: npx tsx _no_agent_worker.ts sweep --profiles=${{ inputs.profiles || '400' }} --searches=${{ inputs.searches || '120' }} --minutes=60
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}

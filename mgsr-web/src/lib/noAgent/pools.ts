@@ -9,6 +9,7 @@
  */
 import { parseValueToEuros } from '../transfermarkt';
 import type { TmSearchFilters, TmSearchPlayer } from '../tmAdvancedSearch';
+import { TM_COUNTRIES } from '../tmCountries';
 import { NO_AGENT_CONFIG as C } from './config';
 import type { PoolId } from './types';
 
@@ -29,8 +30,11 @@ export interface Candidate {
   marketValue?: string;
   marketValueEur: number;
   contractExpires?: string;
+  height?: string;
   isFreeAgent: boolean;
   pool: PoolId;
+  /** Recipe that found him, for the yield statistics. */
+  recipeKey?: string;
 }
 
 export const tmIdFromUrl = (url?: string | null): string | null => url?.match(/spieler\/(\d+)/)?.[1] ?? null;
@@ -59,24 +63,58 @@ export function inWindow(c: Pick<Candidate, 'marketValueEur' | 'age'>): boolean 
 // ── New pools: advanced-search recipes ───────────────────────────────────
 
 export interface SearchRecipe {
-  /** Stable id so the cursor survives code changes: `${pool}:${position}:${age}:${value}`. */
+  /** Stable id so the cursor and the yield stats survive code changes. */
   key: string;
   pool: PoolId;
   filters: Omit<TmSearchFilters, 'page'>;
+  /**
+   * Only run when the parent slice was cut by TM's 250-hit cap (its last `totalHits` reached the cap).
+   * A slice below the cap is already complete, so splitting it further would only repeat requests.
+   */
+  parent?: string;
 }
 
 const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'CF'] as const;
-const VALUE_BANDS: Array<[number, number]> = [
-  [150_000, 400_000],
-  [400_000, 1_000_000],
+const AGE_SPLITS: Array<[number, number]> = [
+  [16, 20],
+  [21, 25],
+  [26, 35],
+];
+const FREE_BANDS: Array<[number, number]> = [
+  [100_000, 250_000],
+  [250_000, 600_000],
+  [600_000, 1_500_000],
+  [1_500_000, 6_000_000],
+];
+const EXPIRING_BANDS: Array<[number, number]> = [
+  [100_000, 250_000],
+  [250_000, 1_000_000],
   [1_000_000, 6_000_000],
 ];
-const AGE_BANDS: Array<[number, number]> = [
-  [16, 21],
-  [22, 25],
-  [26, 29],
-  [30, 35],
+const MID_BANDS: Array<[number, number]> = [
+  [150_000, 400_000],
+  [400_000, 1_000_000],
 ];
+/** The band where most agent-less players are (measured: ~70% of players valued under EUR 150K). */
+const SWEEP_BAND: [number, number] = [100_000, 150_000];
+
+/** Countries swept one by one (TM nationality filter). Names as in tmCountries.ts. */
+const SWEEP_COUNTRIES = [
+  'Brazil', 'Argentina', 'Colombia', 'Uruguay', 'Chile', 'Paraguay', 'Ecuador', 'Peru', 'Venezuela', 'Mexico', 'United States', 'Canada',
+  'Costa Rica', 'Honduras', 'Jamaica',
+  'Spain', 'Portugal', 'France', 'Italy', 'Germany', 'England', 'Scotland', 'Wales', 'Ireland', 'Northern Ireland', 'Netherlands', 'Belgium',
+  'Switzerland', 'Austria', 'Denmark', 'Sweden', 'Norway', 'Finland', 'Iceland', 'Poland', 'Czech Republic', 'Slovakia', 'Hungary', 'Romania',
+  'Bulgaria', 'Serbia', 'Croatia', 'Bosnia-Herzegovina', 'Slovenia', 'North Macedonia', 'Albania', 'Kosovo', 'Montenegro', 'Greece', 'Cyprus',
+  'Türkiye', 'Israel', 'Ukraine', 'Russia', 'Georgia', 'Armenia', 'Azerbaijan', 'Kazakhstan', 'Lithuania', 'Latvia', 'Estonia', 'Belarus', 'Moldova',
+  'Luxembourg', 'Malta',
+  'Nigeria', 'Ghana', 'Senegal', "Cote d'Ivoire", 'Cameroon', 'Mali', 'Guinea', 'Burkina Faso', 'The Gambia', 'Angola', 'Zambia', 'Cape Verde', 'Gabon',
+  'Benin', 'Togo', 'DR Congo', 'Morocco', 'Algeria', 'Tunisia', 'Egypt', 'South Africa',
+  'Japan', 'Korea, South', 'Australia', 'Iran', 'Iraq', 'Saudi Arabia', 'China',
+] as const;
+
+export function sweepCountries(): Array<{ id: number; name: string }> {
+  return SWEEP_COUNTRIES.map((n) => TM_COUNTRIES.find((c) => c.name === n)).filter((c): c is { id: number; name: string } => !!c);
+}
 
 const bandKey = ([a, b]: [number, number]) => `${a / 1000}-${b / 1000}k`;
 
@@ -89,54 +127,67 @@ export function expiryYears(now: Date): { soon: number; next: number } {
   return { soon, next: soon + 1 };
 }
 
+type Filters = SearchRecipe['filters'];
+
+/** A slice plus the slices that cut it finer (only run when the slice hit TM's cap). */
+function withAgeSplits(base: SearchRecipe): SearchRecipe[] {
+  const kids = AGE_SPLITS.map(([lo, hi]) => ({
+    key: `${base.key}:age${lo}-${hi}`,
+    pool: base.pool,
+    parent: base.key,
+    filters: { ...base.filters, minAge: lo, maxAge: hi },
+  }));
+  return [base, ...kids];
+}
+
 export function buildRecipes(now = new Date()): SearchRecipe[] {
   const { soon, next } = expiryYears(now);
   const common = { minAge: C.minAge, maxAge: C.maxAge, excludeLoans: true } as const;
-  const out: SearchRecipe[] = [];
+  const units = new Map<PoolId, SearchRecipe[][]>();
+  const add = (pool: PoolId, unit: SearchRecipe[]) => units.set(pool, [...(units.get(pool) ?? []), unit]);
+  const make = (key: string, pool: PoolId, filters: Filters, parent?: string): SearchRecipe => ({ key, pool, filters, ...(parent ? { parent } : {}) });
 
-  // 1) free agents: highest value to the agency, so first in line.
+  // 1) free agents: the most actionable, so they come first and twice as often.
   for (const position of POSITIONS)
-    for (const band of VALUE_BANDS)
-      out.push({
-        key: `free_agents:${position}:${bandKey(band)}`,
-        pool: 'free_agents',
-        filters: { ...common, position, minValue: band[0], maxValue: band[1], freeAgentsOnly: true },
-      });
+    for (const band of FREE_BANDS)
+      add('free_agents', withAgeSplits(make(`free_agents:${position}:${bandKey(band)}`, 'free_agents', { ...common, position, minValue: band[0], maxValue: band[1], freeAgentsOnly: true })));
 
-  // 2) contract ends this season, 3) next year.
+  // 2) contract ends this window / next year
   for (const [pool, year] of [['expiring_soon', soon], ['expiring_next', next]] as const)
     for (const position of POSITIONS)
-      for (const band of VALUE_BANDS)
-        out.push({
-          key: `${pool}:${year}:${position}:${bandKey(band)}`,
-          pool,
-          filters: { ...common, position, minValue: band[0], maxValue: band[1], contractYear: year },
-        });
+      for (const band of EXPIRING_BANDS)
+        add(pool, withAgeSplits(make(`${pool}:${year}:${position}:${bandKey(band)}`, pool, { ...common, position, minValue: band[0], maxValue: band[1], contractYear: year })));
 
-  // 4) wide sweep: everybody else (long contracts), cut into slices below TM's 250-hit cap.
+  // 3) country sweep: nationality, then position, then age, each level only when the one above was cut by the cap.
+  for (const country of sweepCountries()) {
+    const root = make(`country_sweep:${country.id}`, 'country_sweep', { ...common, countryId: country.id, minValue: SWEEP_BAND[0], maxValue: SWEEP_BAND[1] });
+    const unit: SearchRecipe[] = [root];
+    for (const position of POSITIONS) {
+      const pos = make(`${root.key}:${position}`, 'country_sweep', { ...root.filters, position }, root.key);
+      unit.push(...withAgeSplits(pos));
+    }
+    add('country_sweep', unit);
+  }
+
+  // 4) mid-value sweep: rarely agent-less, so it runs last and is paused automatically when it yields nothing.
   for (const position of POSITIONS)
-    for (const age of AGE_BANDS)
-      for (const band of VALUE_BANDS)
-        out.push({
-          key: `market_sweep:${position}:${age[0]}-${age[1]}:${bandKey(band)}`,
-          pool: 'market_sweep',
-          filters: { excludeLoans: true, position, minAge: age[0], maxAge: age[1], minValue: band[0], maxValue: band[1] },
-        });
+    for (const band of MID_BANDS)
+      add('market_sweep', withAgeSplits(make(`market_sweep:${position}:${bandKey(band)}`, 'market_sweep', { excludeLoans: true, minAge: C.minAge, maxAge: C.maxAge, position, minValue: band[0], maxValue: band[1] })));
 
-  return interleave(out);
+  return interleave(units);
 }
 
-/** Round-robin across pools so each run advances every pool instead of finishing one first. */
-function interleave(recipes: SearchRecipe[]): SearchRecipe[] {
-  const byPool = new Map<PoolId, SearchRecipe[]>();
-  for (const r of recipes) byPool.set(r.pool, [...(byPool.get(r.pool) ?? []), r]);
-  const queues = Array.from(byPool.values());
+/** How many units of each pool go per round, so every pool advances in every run. */
+const POOL_WEIGHT: Record<PoolId, number> = {
+  free_agents: 2, country_sweep: 2, expiring_soon: 1, expiring_next: 1, market_sweep: 1, releases: 0, contract_finishers: 0,
+};
+
+function interleave(units: Map<PoolId, SearchRecipe[][]>): SearchRecipe[] {
+  const queues = Array.from(units.entries()).map(([pool, q]) => ({ pool, q: [...q] }));
   const out: SearchRecipe[] = [];
-  // Free agents are weighted 2:1 because they are the most actionable.
-  while (queues.some((q) => q.length)) {
-    for (const q of queues) {
-      const take = q[0]?.pool === 'free_agents' ? 2 : 1;
-      for (let i = 0; i < take && q.length; i++) out.push(q.shift() as SearchRecipe);
+  while (queues.some((x) => x.q.length)) {
+    for (const { pool, q } of queues) {
+      for (let i = 0; i < POOL_WEIGHT[pool] && q.length; i++) out.push(...(q.shift() as SearchRecipe[]));
     }
   }
   return out;
@@ -163,6 +214,7 @@ export function candidateFromSearch(p: TmSearchPlayer, pool: PoolId): Candidate 
     marketValue: p.marketValue || undefined,
     marketValueEur: parseValueToEuros(p.marketValue),
     contractExpires: p.contractExpires || undefined,
+    height: /\d/.test(p.height ?? '') ? p.height : undefined,
     isFreeAgent: pool === 'free_agents' || !p.clubJoinedName,
     pool,
   };

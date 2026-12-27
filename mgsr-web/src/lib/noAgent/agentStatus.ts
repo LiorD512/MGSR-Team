@@ -94,6 +94,8 @@ export interface ProfileFacts {
   clubLogo: string | null;
   contractExpires: string | null;
   isFreeAgent: boolean;
+  foot: 'left' | 'right' | 'both' | null;
+  height: string | null;
 }
 
 /** Current club + contract end from the profile, so a re-check also refreshes a stale card. */
@@ -102,6 +104,8 @@ export function readProfileFacts(html: string): ProfileFacts {
   let club: string | null = null;
   let clubUrl: string | null = null;
   let contractExpires: string | null = null;
+  let foot: ProfileFacts['foot'] = null;
+  let height: string | null = null;
   $('span.info-table__content--regular').each((_: number, el: cheerio.Element) => {
     const label = $(el).text().trim().toLowerCase();
     const value = $(el).next('.info-table__content--bold');
@@ -113,6 +117,12 @@ export function readProfileFacts(html: string): ProfileFacts {
     } else if (label.startsWith('contract expires')) {
       const v = value.text().replace(/\s+/g, ' ').trim();
       contractExpires = v && v !== '-' ? v : null;
+    } else if (label.startsWith('foot')) {
+      const v = value.text().trim().toLowerCase();
+      foot = v.startsWith('left') ? 'left' : v.startsWith('right') ? 'right' : v.startsWith('both') ? 'both' : null;
+    } else if (label.startsWith('height')) {
+      const v = value.text().replace(/\s+/g, ' ').trim();
+      height = /\d/.test(v) ? v : null;
     }
   });
   const logoSrc = $('.data-header__club img').first().attr('src') || '';
@@ -123,5 +133,7 @@ export function readProfileFacts(html: string): ProfileFacts {
     clubLogo: isFreeAgent || !logoSrc ? null : logoSrc.startsWith('//') ? `https:${logoSrc}` : logoSrc,
     contractExpires: isFreeAgent ? null : contractExpires,
     isFreeAgent,
+    foot,
+    height,
   };
 }

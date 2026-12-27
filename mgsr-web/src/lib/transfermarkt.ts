@@ -50,8 +50,24 @@ const CIRCUIT_THRESHOLD = 3;   // 3 consecutive 429/503 → trip
 const CIRCUIT_COOLDOWN = 5 * 60 * 1000; // 5 min cooldown
 let _lastFetchTime = 0;
 const _isCI = typeof process !== 'undefined' && !!process.env?.CI;
-const MIN_FETCH_GAP_MS = _isCI ? 2500 : 1500;
-const MAX_FETCH_GAP_MS = _isCI ? 6000 : 4000;
+// Workers can tune the pause between requests (TM_GAP_MIN_MS / TM_GAP_MAX_MS); defaults are unchanged.
+const _envGap = (name: string) => Number(typeof process !== 'undefined' ? process.env?.[name] : '') || 0;
+const MIN_FETCH_GAP_MS = _envGap('TM_GAP_MIN_MS') || (_isCI ? 2500 : 1500);
+const MAX_FETCH_GAP_MS = Math.max(MIN_FETCH_GAP_MS, _envGap('TM_GAP_MAX_MS') || (_isCI ? 6000 : 4000));
+
+/**
+ * Optional transport for background workers. When set it replaces the proxy and the plain `fetch`
+ * (same rate limiter and circuit breaker). The No-Agent worker installs a Chrome-fingerprint client
+ * (impit), the same approach workers-job uses, because plain requests from cloud IPs get HTTP 202.
+ */
+export type HtmlTransport = (
+  url: string,
+  init?: { postBody?: string }
+) => Promise<{ status: number; ok: boolean; text(): Promise<string> }>;
+let _transport: HtmlTransport | null = null;
+export function setHtmlTransport(t: HtmlTransport | null) {
+  _transport = t;
+}
 
 function randomDelay(): number {
   return MIN_FETCH_GAP_MS + Math.floor(Math.random() * (MAX_FETCH_GAP_MS - MIN_FETCH_GAP_MS));
@@ -102,6 +118,12 @@ export async function fetchHtml(url: string, init?: FetchHtmlInit): Promise<stri
           }
     )
   );
+
+  if (_transport) {
+    const transport = _transport;
+    fetchers.length = 0;
+    fetchers.push(() => transport(url, init) as unknown as Promise<Response>);
+  }
 
   let lastErr: Error | undefined;
   for (const doFetch of fetchers) {

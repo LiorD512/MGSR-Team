@@ -14,19 +14,47 @@ import BritRail from '@/components/BritRail';
 import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import type { ContractBucket } from '@/lib/noAgent/view';
+import { bucketLabel, reasonLabel } from '@/lib/matching/i18n';
+import type { MatchResult } from '@/lib/matching/engine';
 import type { AgentStatus, NoAgentPlayer, NoAgentRunSummary, NoAgentTriage, PoolId } from '@/lib/noAgent/types';
 
 export interface NoAgentRow extends NoAgentPlayer {
   triage?: NoAgentTriage;
   isNew: boolean;
+  /** Fit against the selected request (only when one is selected). */
+  match?: MatchResult;
+}
+
+/** A pending club request, as the filter shows it. */
+export interface RequestOption {
+  id: string;
+  clubName?: string;
+  clubLogo?: string;
+  clubCountry?: string;
+  position?: string;
+  minAge?: number;
+  maxAge?: number;
+  ageDoesntMatter?: boolean;
+  foot?: string;
+  transferFee?: string;
+  salaryRange?: string;
+  euOnly?: boolean;
+  minHeight?: number;
+  notes?: string;
 }
 
 export type StateFilter = 'open' | 'contacted' | 'dismissed' | 'all';
-export type SortKey = 'opportunity' | 'newest' | 'value' | 'contract';
+export type SortKey = 'match' | 'opportunity' | 'newest' | 'value' | 'contract';
 
 interface Counted<K extends string> { key: K; count: number }
 
 export interface MenNoAgentProps {
+  requests: RequestOption[];
+  requestId: string | null;
+  setRequestId: (id: string | null) => void;
+  includeStretch: boolean;
+  setIncludeStretch: (v: boolean) => void;
+  matchLoading: boolean;
   stats: { open: number; free: number; newThisWeek: number; contacted: number };
   lastRun: NoAgentRunSummary | null;
   loading: boolean;
@@ -69,6 +97,7 @@ export interface MenNoAgentProps {
 
 const VALUE_LABELS: Record<string, string> = {
   all: 'contract_finisher_filter_value_all',
+  '100k_150k': 'no_agent_value_100k_150k',
   '150k_500k': 'contract_finisher_filter_value_150k_500k',
   '500k_1m': 'contract_finisher_filter_value_500k_1m',
   '1m_2m': 'contract_finisher_filter_value_1m_2m',
@@ -78,6 +107,11 @@ const VALUE_LABELS: Record<string, string> = {
 };
 const POSITION_LABELS = ['GK', 'DEF', 'MID', 'FWD'];
 const SORTS: SortKey[] = ['opportunity', 'newest', 'value', 'contract'];
+
+const requestLine = (r: RequestOption, t: (k: string) => string) => {
+  const age = r.ageDoesntMatter || (!r.minAge && !r.maxAge) ? '' : ` · ${r.minAge || '…'}-${r.maxAge || '…'}`;
+  return `${r.clubName || '—'} · ${r.position || '—'}${age}`;
+};
 
 const clubInitials = (name?: string | null) =>
   (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '··';
@@ -89,6 +123,7 @@ function useWhen() {
 
 export default function MenNoAgent(props: MenNoAgentProps) {
   const {
+    requests, requestId, setRequestId, includeStretch, setIncludeStretch, matchLoading,
     stats, lastRun, loading, error, rows, filteredCount, totalCount,
     search, setSearch, statusOptions, statusFilter, setStatusFilter, contractOptions, contractFilter, setContractFilter,
     poolOptions, poolFilter, setPoolFilter, positionOptions, positionFilter, setPositionFilter, valueOptions, valueFilter,
@@ -102,6 +137,7 @@ export default function MenNoAgent(props: MenNoAgentProps) {
   const isMobileSheet = useMediaQuery('(max-width: 900px)');
   const dateStr = new Date().toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   const timeStr = new Date().toLocaleTimeString(isRtl ? 'he-IL' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+  const selectedRequest = requests.find((r) => r.id === requestId) ?? null;
   const showing = t('no_agent_showing').replace('{n}', String(filteredCount)).replace('{total}', String(totalCount));
 
   const chips = <K extends string>(opts: Counted<K>[], value: K | null, set: (v: K) => void, label: (k: K) => string) =>
@@ -176,6 +212,18 @@ export default function MenNoAgent(props: MenNoAgentProps) {
                   <h3>{t('filters')}</h3>
                   <button type="button" onClick={() => setFilterSheetOpen(false)} aria-label={t('common_close') || 'Close'}>×</button>
                 </div>
+                <div className="brit-req-filterrow brit-na-reqrow">
+                  <span className="brit-req-flabel">{t('no_agent_f_request')}</span>
+                  <select
+                    className="brit-na-select"
+                    value={requestId ?? ''}
+                    onChange={(e) => setRequestId(e.target.value || null)}
+                    aria-label={t('no_agent_f_request')}
+                  >
+                    <option value="">{requests.length ? t('no_agent_request_none') : t('no_agent_request_empty')}</option>
+                    {requests.map((r) => <option key={r.id} value={r.id}>{requestLine(r, t)}</option>)}
+                  </select>
+                </div>
                 <label className="brit-search brit-na-deskSearch">
                   <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                   <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('no_agent_search')} />
@@ -231,7 +279,7 @@ export default function MenNoAgent(props: MenNoAgentProps) {
                 <div className="brit-req-filterrow">
                   <span className="brit-req-flabel">{t('no_agent_f_sort')}</span>
                   <div className="brit-req-chipset">
-                    {SORTS.map((s) => (
+                    {(requestId ? (['match', ...SORTS] as SortKey[]) : SORTS).map((s) => (
                       <button key={s} className={sort === s ? 'on' : ''} onClick={() => setSort(s)}><span className="brit-ln-chip">{t(`no_agent_sort_${s}`)}</span></button>
                     ))}
                   </div>
@@ -244,6 +292,37 @@ export default function MenNoAgent(props: MenNoAgentProps) {
               </section>
             </BritFilterSheetPortal>
 
+            {selectedRequest && (
+              <section className="brit-na-req" aria-label={t('no_agent_f_request')}>
+                <div className="brit-na-req-head">
+                  {selectedRequest.clubLogo && <img src={selectedRequest.clubLogo} alt="" />}
+                  <div>
+                    <b>{selectedRequest.clubName || '—'}</b>
+                    <small>{[selectedRequest.clubCountry, selectedRequest.position].filter(Boolean).join(' · ')}</small>
+                  </div>
+                  <div className="brit-na-req-actions">
+                    <label className="brit-na-check">
+                      <input type="checkbox" checked={includeStretch} onChange={(e) => setIncludeStretch(e.target.checked)} />
+                      <span>{t('no_agent_match_include_stretch')}</span>
+                    </label>
+                    <button type="button" onClick={() => setRequestId(null)}>{t('no_agent_request_clear')}</button>
+                  </div>
+                </div>
+                <div className="brit-na-req-facts">
+                  {!selectedRequest.ageDoesntMatter && (selectedRequest.minAge || selectedRequest.maxAge) ? <span>{t('no_agent_f_age')}: {selectedRequest.minAge || '…'}-{selectedRequest.maxAge || '…'}</span> : null}
+                  {selectedRequest.foot && selectedRequest.foot.toLowerCase() !== 'any' ? <span>{selectedRequest.foot}</span> : null}
+                  {selectedRequest.transferFee ? <span>{selectedRequest.transferFee}</span> : null}
+                  {selectedRequest.salaryRange ? <span>{selectedRequest.salaryRange}</span> : null}
+                  {selectedRequest.euOnly ? <span>EU</span> : null}
+                  {selectedRequest.minHeight ? <span>{selectedRequest.minHeight}+ cm</span> : null}
+                </div>
+                {selectedRequest.notes && <p className="brit-na-req-notes">{selectedRequest.notes}</p>}
+                <p className="brit-na-req-count">
+                  {matchLoading ? t('no_agent_request_loading') : t('no_agent_request_count').replace('{n}', String(filteredCount))}
+                </p>
+              </section>
+            )}
+
             <p className="brit-result-count">{showing}</p>
             <p className="brit-na-caveat">{t('no_agent_caveat')}</p>
 
@@ -252,7 +331,7 @@ export default function MenNoAgent(props: MenNoAgentProps) {
             ) : rows.length === 0 && loading ? (
               <div className="brit-empty">{t('no_agent_loading')}</div>
             ) : rows.length === 0 ? (
-              <div className="brit-empty">{totalCount === 0 ? t('no_agent_empty') : t('no_agent_empty_filters')}</div>
+              <div className="brit-empty">{totalCount === 0 ? t('no_agent_empty') : selectedRequest && !matchLoading ? t('no_agent_match_none') : t('no_agent_empty_filters')}</div>
             ) : (
               <div className="brit-ln-feed">
                 {rows.map((r) => (
@@ -270,6 +349,22 @@ export default function MenNoAgent(props: MenNoAgentProps) {
             )}
           </main>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function MatchStrip({ match }: { match: MatchResult }) {
+  const { t, isRtl } = useLanguage();
+  const codes = [...match.reasons.filter((c) => !/_position$/.test(c)).slice(0, 4), ...match.warnings.slice(0, 2)];
+  return (
+    <div className={`brit-na-match ${match.bucket}`}>
+      <div className="brit-na-match-top">
+        <span className="brit-na-bucket">{bucketLabel(match.bucket, isRtl)}</span>
+        <b>{t('no_agent_match_score').replace('{n}', String(Math.round(match.score)))}</b>
+      </div>
+      <div className="brit-na-reasons">
+        {codes.map((c) => <span key={c} className={match.warnings.includes(c) ? 'warn' : ''}>{reasonLabel(c, isRtl)}</span>)}
       </div>
     </div>
   );
@@ -327,6 +422,8 @@ function NoAgentCard({
         <span className={`brit-na-pill ${row.agentStatus}`}>{statusText}</span>
         <small>{daysAgo === 0 ? t('no_agent_checked_today') : t('no_agent_checked_days').replace('{n}', String(daysAgo))}</small>
       </div>
+
+      {row.match && <MatchStrip match={row.match} />}
 
       <div className="brit-ln-facts">
         <div className="val"><label>{t('returnee_market_value')}</label><b>{row.marketValue || '—'}</b></div>

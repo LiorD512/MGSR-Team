@@ -9,10 +9,14 @@ import { db } from '@/lib/firebase';
 import { callShortlistAdd } from '@/lib/callables';
 import { getCurrentAccountForShortlist } from '@/lib/accounts';
 import { enrichShortlistInstagram } from '@/lib/outreach';
-import MenNoAgent, { type NoAgentRow, type SortKey, type StateFilter } from '@/components/MenNoAgent';
+import MenNoAgent, { type NoAgentRow, type RequestOption, type SortKey, type StateFilter } from '@/components/MenNoAgent';
 import BritLoader from '@/components/BritLoader';
 import { COLLECTIONS } from '@/lib/noAgent/config';
 import { contractBucket, type ContractBucket } from '@/lib/noAgent/view';
+import { toMatchPlayer } from '@/lib/noAgent/matchPlayer';
+import { evaluateMatch, isVisibleMatch, type MatchRequest, type MatchResult } from '@/lib/matching/engine';
+import { useMatchingContext } from '@/hooks/useMatchingContext';
+import { CLUB_REQUESTS_COLLECTIONS } from '@/lib/platformCollections';
 import {
   POOL_IDS,
   type AgentStatus,
@@ -34,6 +38,7 @@ const POSITION_CODES: Record<string, Set<string>> = {
 };
 const VALUE_BANDS = [
   { key: 'all', min: null as number | null, max: null as number | null },
+  { key: '100k_150k', min: 100_000, max: 150_000 },
   { key: '150k_500k', min: 150_000, max: 500_000 },
   { key: '500k_1m', min: 500_000, max: 1_000_000 },
   { key: '1m_2m', min: 1_000_000, max: 2_000_000 },
@@ -55,6 +60,8 @@ interface Filters {
   position: string | null;
   value: string;
   state: StateFilter;
+  /** Players that fit the selected request (null = no request selected). */
+  matchIds: Set<string> | null;
 }
 
 const stateOf = (r: NoAgentRow): StateFilter => (r.triage?.status === 'contacted' ? 'contacted' : r.triage?.status === 'dismissed' ? 'dismissed' : 'open');
@@ -75,6 +82,7 @@ function matches(r: NoAgentRow, f: Filters, skip?: keyof Filters): boolean {
     if (band && ((band.min != null && r.marketValueEur < band.min) || (band.max != null && r.marketValueEur >= band.max))) return false;
   }
   if (skip !== 'state' && f.state !== 'all' && stateOf(r) !== f.state) return false;
+  if (f.matchIds && !f.matchIds.has(r.tmId)) return false;
   return true;
 }
 
@@ -82,6 +90,8 @@ function compare(sort: SortKey): (a: NoAgentRow, b: NoAgentRow) => number {
   const byValue = (a: NoAgentRow, b: NoAgentRow) => b.marketValueEur - a.marketValueEur;
   const end = (r: NoAgentRow) => (r.isFreeAgent ? -Infinity : r.contractEndsAt ?? Infinity);
   switch (sort) {
+    case 'match':
+      return (a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0) || (b.match?.confidence ?? 0) - (a.match?.confidence ?? 0) || byValue(a, b);
     case 'newest':
       return (a, b) => b.firstSeenAt - a.firstSeenAt || byValue(a, b);
     case 'value':
@@ -92,6 +102,31 @@ function compare(sort: SortKey): (a: NoAgentRow, b: NoAgentRow) => number {
       // Free agents first, then the soonest contract end, then the higher value.
       return (a, b) => (end(a) === end(b) ? byValue(a, b) : end(a) < end(b) ? -1 : 1);
   }
+}
+
+type RequestDoc = MatchRequest & { clubLogo?: string; createdAt?: number; quantity?: number; contactName?: string };
+
+/**
+ * Scores every No-Agent player against one request with the same engine as the Requests board.
+ * It is mounted only while a request is selected, so the matching data (club levels, form signals,
+ * mandates) is not loaded for people who never use the filter.
+ */
+function RequestMatcher({ request, players, onResult }: {
+  request: RequestDoc;
+  players: NoAgentPlayer[];
+  onResult: (r: { byId: Map<string, MatchResult>; loading: boolean }) => void;
+}) {
+  const { ctx, levelsLoading } = useMatchingContext(useMemo(() => [request.clubTmProfile], [request.clubTmProfile]));
+  const byId = useMemo(() => {
+    const out = new Map<string, MatchResult>();
+    for (const p of players) {
+      const e = evaluateMatch(request, toMatchPlayer(p), ctx);
+      if (e.ok) out.set(p.tmId, e.result);
+    }
+    return out;
+  }, [request, players, ctx]);
+  useEffect(() => { onResult({ byId, loading: levelsLoading }); }, [byId, levelsLoading, onResult]);
+  return null;
 }
 
 export default function NoAgentPage() {
@@ -116,6 +151,12 @@ export default function NoAgentPage() {
   const [value, setValue] = useState('all');
   const [state, setState] = useState<StateFilter>('open');
   const [sort, setSort] = useState<SortKey>('opportunity');
+
+  // Request filter: pick a pending club request and keep only the players that fit it.
+  const [requests, setRequests] = useState<RequestDoc[]>([]);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const [includeStretch, setIncludeStretch] = useState(false);
+  const [matchState, setMatchState] = useState<{ byId: Map<string, MatchResult>; loading: boolean } | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
@@ -147,6 +188,14 @@ export default function NoAgentPage() {
         });
         setRosterIds(ids);
       }, () => {}),
+      onSnapshot(collection(db, CLUB_REQUESTS_COLLECTIONS.men), (snap) => {
+        setRequests(
+          snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<RequestDoc, 'id'>) }))
+            .filter((r) => (r.status || 'pending') === 'pending' && !!r.position)
+            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+        );
+      }, () => {}),
       onSnapshot(collection(db, 'Shortlists'), (snap) => {
         setShortlistUrls(new Set(snap.docs.map((d) => d.data().tmProfileUrl as string).filter((u): u is string => !!u)));
       }, () => {}),
@@ -160,20 +209,50 @@ export default function NoAgentPage() {
     const weekAgo = Date.now() - 7 * DAY;
     return players
       .filter((p) => !rosterIds.has(p.tmId))
-      .map((p) => ({ ...p, triage: triage[p.tmId], isNew: p.firstSeenAt >= weekAgo }));
-  }, [players, triage, rosterIds]);
+      .map((p) => ({ ...p, triage: triage[p.tmId], isNew: p.firstSeenAt >= weekAgo, match: matchState?.byId.get(p.tmId) }));
+  }, [players, triage, rosterIds, matchState]);
 
-  const filters: Filters = { search, status, contract, pool, position, value, state };
+  const selectedRequest = useMemo(() => requests.find((r) => r.id === requestId) ?? null, [requests, requestId]);
+
+  // Players that fit the request. "Stretch" matches (a weaker fit) only show when asked for.
+  const matchIds = useMemo(() => {
+    if (!selectedRequest || !matchState) return selectedRequest ? new Set<string>() : null;
+    const ids = new Set<string>();
+    matchState.byId.forEach((m, id) => { if (includeStretch || isVisibleMatch(m)) ids.add(id); });
+    return ids;
+  }, [selectedRequest, matchState, includeStretch]);
+
+  const filters: Filters = { search, status, contract, pool, position, value, state, matchIds };
 
   const rows = useMemo(() => all.filter((r) => matches(r, filters)).sort(compare(sort)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, search, status, contract, pool, position, value, state, sort]);
+    [all, search, status, contract, pool, position, value, state, sort, matchIds]);
 
   const countWhere = useCallback(
     (skip: keyof Filters, pred: (r: NoAgentRow) => boolean) => all.filter((r) => matches(r, filters, skip) && pred(r)).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, search, status, contract, pool, position, value, state]
+    [all, search, status, contract, pool, position, value, state, matchIds]
   );
+
+  const pickRequest = useCallback((id: string | null) => {
+    setRequestId(id);
+    setMatchState(null);
+    setIncludeStretch(false);
+    setSort((cur) => (id ? 'match' : cur === 'match' ? 'opportunity' : cur));
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('request', id); else url.searchParams.delete('request');
+    window.history.replaceState(null, '', url.toString());
+  }, []);
+
+  // /no-agent?request=ID opens with that request selected (e.g. from a link on the Requests page).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('request');
+    if (id) { setRequestId(id); setSort('match'); }
+  }, []);
+  // A request that was closed or deleted in the meantime clears itself.
+  useEffect(() => {
+    if (requestId && requests.length > 0 && !requests.some((r) => r.id === requestId)) pickRequest(null);
+  }, [requests, requestId, pickRequest]);
 
   const stats = useMemo(() => {
     const live = all.filter((r) => r.triage?.status !== 'dismissed');
@@ -187,10 +266,11 @@ export default function NoAgentPage() {
 
   const activeFilterCount =
     (status !== 'all' ? 1 : 0) + (contract !== 'all' ? 1 : 0) + (pool !== 'all' ? 1 : 0) + (position ? 1 : 0) +
-    (value !== 'all' ? 1 : 0) + (state !== 'open' ? 1 : 0) + (sort !== 'opportunity' ? 1 : 0);
+    (value !== 'all' ? 1 : 0) + (state !== 'open' ? 1 : 0) + (requestId ? 1 : 0) + (sort !== 'opportunity' && sort !== 'match' ? 1 : 0);
 
   const clearFilters = () => {
     setStatus('all'); setContract('all'); setPool('all'); setPosition(null); setValue('all'); setState('open'); setSort('opportunity');
+    if (requestId) pickRequest(null);
   };
 
   const onAddToShortlist = useCallback(async (row: NoAgentRow) => {
@@ -249,8 +329,22 @@ export default function NoAgentPage() {
 
   if (loading || !user) return <BritLoader fullPage={true} />;
 
+  const requestOptions: RequestOption[] = requests.map((r) => ({
+    id: r.id, clubName: r.clubName, clubLogo: r.clubLogo, position: r.position, minAge: r.minAge, maxAge: r.maxAge,
+    ageDoesntMatter: r.ageDoesntMatter, foot: r.dominateFoot, transferFee: r.transferFee, salaryRange: r.salaryRange,
+    euOnly: r.euOnly, minHeight: r.minHeight, notes: r.notes, clubCountry: r.clubCountry,
+  }));
+
   return (
+    <>
+    {selectedRequest && <RequestMatcher request={selectedRequest} players={players} onResult={setMatchState} />}
     <MenNoAgent
+      requests={requestOptions}
+      requestId={requestId}
+      setRequestId={pickRequest}
+      includeStretch={includeStretch}
+      setIncludeStretch={setIncludeStretch}
+      matchLoading={!!selectedRequest && (!matchState || matchState.loading)}
       stats={stats}
       lastRun={lastRun}
       loading={listLoading}
@@ -291,5 +385,6 @@ export default function NoAgentPage() {
       onSetTriage={onSetTriage}
       onClearTriage={onClearTriage}
     />
+    </>
   );
 }
