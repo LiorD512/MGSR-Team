@@ -1,0 +1,22 @@
+# Only mgsr-web and this folder are needed to build the image.
+.git
+.github
+.gradle
+app/
+build/
+docs/
+functions/
+gradle/
+mgsr-backend/
+mgsr-landing/
+radar/
+scripts/
+transfermarkt/
+workers-job/
+workers-job-scout-build/
+workers-local/
+mgsr-web/node_modules/
+mgsr-web/.next/
+mgsr-web/public/
+mgsr-web/.matchday-preview/
+node_modules/

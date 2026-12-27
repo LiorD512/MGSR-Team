@@ -31,7 +31,8 @@ export type PoolId =
   | 'free_agents' // TM advanced search: without a club
   | 'expiring_soon' // TM advanced search: contract ends this season / window
   | 'expiring_next' // TM advanced search: contract ends the year after
-  | 'market_sweep' // TM advanced search: position x age x value sweep, any contract
+  | 'country_sweep' // TM advanced search: nationality x position x age, EUR 100-150K, any contract
+  | 'market_sweep' // TM advanced search: position x age slices of EUR 150K-1M, any contract
   | 'releases' // existing pool: Release notifications cache (releases-all)
   | 'contract_finishers'; // existing pool: Contract Finisher cache
 
@@ -39,6 +40,7 @@ export const POOL_IDS: readonly PoolId[] = [
   'free_agents',
   'expiring_soon',
   'expiring_next',
+  'country_sweep',
   'market_sweep',
   'releases',
   'contract_finishers',
@@ -66,6 +68,10 @@ export interface NoAgentPlayer {
   /** Contract end as epoch ms when it could be parsed, for sorting. */
   contractEndsAt?: number | null;
   isFreeAgent: boolean;
+  /** From the profile: 'left' | 'right' | 'both'. Used to match requests. */
+  foot?: 'left' | 'right' | 'both';
+  /** Height as TM prints it, e.g. "1,85 m". */
+  height?: string;
   agentStatus: AgentStatus;
   /** The text TM shows in the agent row ("no agent", "Relatives", "" when blank). */
   agentRaw: string;
@@ -98,6 +104,9 @@ export interface NoAgentRunSummary {
   agentAppeared: number;
   unknown: number;
   stoppedEarly?: string | null;
+  /** Times the run paused because TM blocked a request, and recipes skipped (paused for low yield / parent not capped). */
+  blockWaits?: number;
+  recipesSkipped?: number;
   perPool: Partial<Record<PoolId, { candidates: number; checked: number; open: number }>>;
   recipesTotal: number;
   recipesDone: number;

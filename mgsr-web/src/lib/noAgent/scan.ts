@@ -19,7 +19,7 @@ import {
   parseContractDate,
   type Candidate,
 } from './pools';
-import { dayNumber, statusCode, type IndexEntry, type ScanStore } from './store';
+import { DAY_MS, dayNumber, statusCode, type IndexEntry, type ScanStore, type YieldStat } from './store';
 import { isOpenAgentStatus, type NoAgentPlayer, type NoAgentRunSummary, type PoolId } from './types';
 import type { TmSearchFilters, TmSearchResult } from '../tmAdvancedSearch';
 
@@ -29,6 +29,8 @@ export interface ScanDeps {
   fetchProfile: (url: string) => Promise<string>;
   now?: () => number;
   log?: (msg: string) => void;
+  /** Pause used when TM blocks a request. Tests pass an instant one. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface ScanOptions {
@@ -40,9 +42,11 @@ export interface ScanOptions {
   maxMinutes: number;
   /** Skip the Release / Contract Finisher caches (tests). */
   skipExistingPools?: boolean;
+  /** Only run the recipes of one pool. For dry runs: the saved cursor is not meant to be shared with it. */
+  onlyPool?: PoolId;
 }
 
-export const DEFAULT_SCAN_OPTIONS: ScanOptions = { profileBudget: 400, searchBudget: 60, maxMinutes: 45 };
+export const DEFAULT_SCAN_OPTIONS: ScanOptions = { profileBudget: 400, searchBudget: 120, maxMinutes: 45 };
 
 const isBlockError = (e: unknown) => /circuit breaker|HTTP (403|429|503|202)/i.test(e instanceof Error ? e.message : String(e));
 
@@ -56,19 +60,46 @@ export function isDue(entry: IndexEntry | undefined, nowMs: number): boolean {
   return age >= limit;
 }
 
+/** Recipes that read enough profiles and found almost nobody are paused for a while. */
+export function isPausedForYield(stat: YieldStat | undefined, nowMs: number): boolean {
+  if (!stat || stat.c < C.yield.minSamples) return false;
+  return stat.o / stat.c < C.yield.minRate && nowMs - stat.t < C.yield.pauseDays * DAY_MS;
+}
+
+/** Runs one scan. Only one run at a time: a second one (manual trigger during a scheduled run) returns at once. */
 export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCAN_OPTIONS): Promise<NoAgentRunSummary> {
+  const startedAt = (deps.now ?? Date.now)();
+  const owner = `${startedAt}-${Math.random().toString(36).slice(2, 8)}`;
+  const leaseMs = (options.maxMinutes + 15) * 60_000;
+  if (!(await deps.store.acquireLease(owner, leaseMs, startedAt))) {
+    (deps.log ?? (() => {}))('another run holds the lease, exiting');
+    return {
+      startedAt, finishedAt: startedAt, profilesChecked: 0, searchesRun: 0, newlyFound: 0, stillOpen: 0, agentAppeared: 0, unknown: 0,
+      stoppedEarly: 'another run is in progress', perPool: {}, recipesTotal: 0, recipesDone: 0,
+    };
+  }
+  try {
+    return await scan(deps, options);
+  } finally {
+    await deps.store.releaseLease(owner).catch(() => undefined);
+  }
+}
+
+async function scan(deps: ScanDeps, options: ScanOptions): Promise<NoAgentRunSummary> {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? (() => {});
   const { store } = deps;
   const startedAt = now();
   const deadline = startedAt + options.maxMinutes * 60_000;
 
-  const [index, players, roster, state0] = await Promise.all([
+  const [index, players, roster, state0, yields] = await Promise.all([
     store.loadIndex(),
     store.loadPlayers(),
     store.loadRosterIds(),
     store.loadState(),
+    store.loadYield(),
   ]);
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   log(`loaded: ${index.size} checked ids, ${players.size} on the page, ${roster.size} roster players`);
 
   const run: NoAgentRunSummary = {
@@ -84,6 +115,8 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
     perPool: {},
     recipesTotal: 0,
     recipesDone: 0,
+    blockWaits: 0,
+    recipesSkipped: 0,
   };
   const pool = (p: PoolId) => (run.perPool[p] ??= { candidates: 0, checked: 0, open: 0 });
 
@@ -104,11 +137,34 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
     indexUpdates.clear();
   };
 
+  /** Runs one TM request; on a block (HTTP 202/403/429/503) waits and tries the same request again. */
+  const withBlockRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await fn();
+      } catch (e) {
+        const wait = C.block.backoffMs[Math.min(attempt, C.block.backoffMs.length - 1)];
+        if (!isBlockError(e) || attempt >= C.block.retries || now() + wait > deadline) throw e;
+        run.blockWaits = (run.blockWaits ?? 0) + 1;
+        log(`  TM blocked (${e instanceof Error ? e.message : e}); waiting ${Math.round(wait / 1000)}s, retry ${attempt + 1}/${C.block.retries}`);
+        await sleep(wait);
+      }
+    }
+  };
+
+  const bump = (key: string | undefined, open: boolean) => {
+    if (!key) return;
+    const y = (yields[key] ??= { c: 0, o: 0, h: 0, t: 0 });
+    y.c++;
+    if (open) y.o++;
+    y.t = now();
+  };
+
   /** Reads one profile, updates index + page. Returns false when TM blocks us. */
   const check = async (c: Candidate): Promise<boolean> => {
     let html: string;
     try {
-      html = await deps.fetchProfile(c.tmUrl);
+      html = await withBlockRetry(() => deps.fetchProfile(c.tmUrl));
     } catch (e) {
       if (isBlockError(e)) {
         run.stoppedEarly = `Transfermarkt blocked requests (${e instanceof Error ? e.message : e})`;
@@ -130,6 +186,7 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
       run.unknown++;
       return true;
     }
+    bump(c.recipeKey, isOpenAgentStatus(read.status));
     if (!isOpenAgentStatus(read.status)) {
       if (existing) {
         removals.add(c.tmId);
@@ -162,6 +219,8 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
       contractExpires,
       contractEndsAt: parseContractDate(contractExpires),
       isFreeAgent: facts.isFreeAgent,
+      foot: facts.foot ?? existing?.foot,
+      height: facts.height ?? c.height ?? existing?.height,
       agentStatus: read.status,
       agentRaw: read.raw,
       pools: Array.from(new Set<PoolId>([...(existing?.pools ?? []), c.pool])),
@@ -226,7 +285,7 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
   reverify.sort((a, b) => (players.get(a.tmId)?.checkedAt ?? 0) - (players.get(b.tmId)?.checkedAt ?? 0));
   log(`A. re-verifying ${reverify.length} players on the page`);
   for (const c of reverify) {
-    if (!canContinue() || run.profilesChecked >= Math.ceil(options.profileBudget * 0.3)) break;
+    if (!canContinue() || run.profilesChecked >= Math.ceil(options.profileBudget * C.share.reverify)) break;
     seenThisRun.add(c.tmId);
     if (!(await check(c))) break;
   }
@@ -249,14 +308,14 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
     }
     // Free agents (releases) first, then the soonest contract ends.
     const due = dueOnly(existingCands).sort((a, b) => Number(b.isFreeAgent) - Number(a.isFreeAgent));
-    // Existing pools may use at most 40% of the whole budget so the new pools always get their turn.
-    const cap = Math.ceil(options.profileBudget * 0.4);
+    // Re-verification and existing pools together leave at least half of the budget to the new pools.
+    const cap = Math.ceil(options.profileBudget * (C.share.reverify + C.share.existingPools));
     await checkAll(due.slice(0, Math.max(0, cap - run.profilesChecked)));
     await flush();
   }
 
   // ── C. new pools: search recipes ──
-  const recipes = buildRecipes(new Date(now()));
+  const recipes = buildRecipes(new Date(now())).filter((r) => !options.onlyPool || r.pool === options.onlyPool);
   run.recipesTotal = recipes.length;
   const sig = `${recipes.length}:${recipes[0]?.key}:${recipes[recipes.length - 1]?.key}`;
   const state = { ...state0 };
@@ -267,17 +326,32 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
   let i = state.cursor;
   while (canContinue() && run.searchesRun < options.searchBudget && i < recipes.length) {
     const recipe = recipes[i];
+
+    // A finer slice only runs when the slice above it was cut by TM's cap; a paused recipe is skipped.
+    const parentHits = recipe.parent ? yields[recipe.parent]?.h ?? 0 : null;
+    if ((parentHits != null && parentHits < C.cappedHits) || isPausedForYield(yields[recipe.key], now())) {
+      run.recipesSkipped = (run.recipesSkipped ?? 0) + 1;
+      i++;
+      continue;
+    }
+
     const found: Candidate[] = [];
     let searchFailed = false;
-    for (let page = 1; page <= C.searchPagesPerRecipe && run.searchesRun < options.searchBudget; page++) {
+    let complete = false;
+    for (let page = 1; page <= C.searchPagesPerRecipe; page++) {
+      if (run.searchesRun >= options.searchBudget) break;
       try {
-        const res = await deps.searchPlayers({ ...recipe.filters, page });
+        const res = await withBlockRetry(() => deps.searchPlayers({ ...recipe.filters, page }));
         run.searchesRun++;
+        if (page === 1) (yields[recipe.key] ??= { c: 0, o: 0, h: 0, t: 0 }).h = res.totalHits;
         for (const p of res.players) {
           const cand = candidateFromSearch(p, recipe.pool);
-          if (cand) found.push(cand);
+          if (cand) found.push({ ...cand, recipeKey: recipe.key });
         }
-        if (!res.hasMore) break;
+        if (!res.hasMore || page === C.searchPagesPerRecipe) {
+          complete = true;
+          break;
+        }
       } catch (e) {
         if (isBlockError(e)) run.stoppedEarly = `Transfermarkt blocked requests (${e instanceof Error ? e.message : e})`;
         searchFailed = true;
@@ -291,10 +365,10 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
       continue;
     }
     const due = dueOnly(found);
-    log(`C. ${recipe.key}: ${found.length} found, ${due.length} to read`);
+    log(`C. ${recipe.key}: ${found.length} found${yields[recipe.key]?.h ? ` of ${yields[recipe.key].h} hits` : ''}, ${due.length} to read`);
     const finished = await checkAll(due);
     await flush();
-    if (!finished) break; // budget ended mid-recipe: resume here next run
+    if (!finished || !complete) break; // budget ended mid-recipe: resume here next run
     i++;
   }
   run.recipesDone = Math.min(i, recipes.length);
@@ -305,6 +379,7 @@ export async function runScan(deps: ScanDeps, options: ScanOptions = DEFAULT_SCA
     state.cursor = i;
   }
 
+  await store.saveYield(yields);
   await flush();
   await store.saveState(state);
   run.finishedAt = now();

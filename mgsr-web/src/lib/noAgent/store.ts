@@ -21,6 +21,14 @@ export interface ScanState {
   cycles: number;
 }
 
+/** Per recipe: profiles read, open players found, last totalHits, last run (ms). */
+export interface YieldStat {
+  c: number;
+  o: number;
+  h: number;
+  t: number;
+}
+
 export interface ScanStore {
   loadIndex(): Promise<Map<string, IndexEntry>>;
   saveIndex(updates: Map<string, IndexEntry>): Promise<void>;
@@ -30,6 +38,11 @@ export interface ScanStore {
   loadCachedRows(pool: 'releases' | 'contract_finishers'): Promise<CachedPlayerRow[]>;
   loadState(): Promise<ScanState>;
   saveState(state: ScanState): Promise<void>;
+  /** One run at a time: false when another run holds an unexpired lease. */
+  acquireLease(owner: string, ttlMs: number, nowMs: number): Promise<boolean>;
+  releaseLease(owner: string): Promise<void>;
+  loadYield(): Promise<Record<string, YieldStat>>;
+  saveYield(stats: Record<string, YieldStat>): Promise<void>;
   saveRun(run: NoAgentRunSummary): Promise<void>;
 }
 
@@ -108,6 +121,30 @@ export function firestoreStore(db: Firestore): ScanStore {
     async saveState(state) {
       await col(COLLECTIONS.scan).doc('state').set(state);
     },
+    async acquireLease(owner, ttlMs, nowMs) {
+      const ref = col(COLLECTIONS.scan).doc('lease');
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const cur = snap.exists ? (snap.data() as { owner?: string; until?: number }) : null;
+        if (cur?.owner && cur.owner !== owner && (cur.until ?? 0) > nowMs) return false;
+        tx.set(ref, { owner, until: nowMs + ttlMs });
+        return true;
+      });
+    },
+    async releaseLease(owner) {
+      const ref = col(COLLECTIONS.scan).doc('lease');
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists && (snap.data() as { owner?: string }).owner === owner) tx.set(ref, { owner: '', until: 0 });
+      });
+    },
+    async loadYield() {
+      const s = await col(COLLECTIONS.scan).doc('yield').get();
+      return s.exists ? ((s.data() ?? {}).stats as Record<string, YieldStat>) ?? {} : {};
+    },
+    async saveYield(stats) {
+      await col(COLLECTIONS.scan).doc('yield').set({ stats });
+    },
     async saveRun(run) {
       await col(COLLECTIONS.scan).doc('lastRun').set(run);
     },
@@ -125,6 +162,8 @@ export interface MemoryStore extends ScanStore {
   index: Map<string, IndexEntry>;
   players: Map<string, NoAgentPlayer>;
   state: ScanState;
+  yields: Record<string, YieldStat>;
+  lease: { owner: string; until: number } | null;
   lastRun: NoAgentRunSummary | null;
 }
 
@@ -137,6 +176,8 @@ export function memoryStore(seed?: {
     index: new Map(),
     players: new Map(),
     state: { ...EMPTY_STATE },
+    yields: {},
+    lease: null,
     lastRun: null,
     async loadIndex() {
       return new Map(store.index);
@@ -162,6 +203,20 @@ export function memoryStore(seed?: {
     },
     async saveState(s) {
       store.state = { ...s };
+    },
+    async acquireLease(owner, ttlMs, nowMs) {
+      if (store.lease && store.lease.owner !== owner && store.lease.until > nowMs) return false;
+      store.lease = { owner, until: nowMs + ttlMs };
+      return true;
+    },
+    async releaseLease(owner) {
+      if (store.lease?.owner === owner) store.lease = null;
+    },
+    async loadYield() {
+      return { ...store.yields };
+    },
+    async saveYield(y) {
+      store.yields = { ...y };
     },
     async saveRun(r) {
       store.lastRun = r;

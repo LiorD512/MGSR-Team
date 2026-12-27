@@ -4,10 +4,14 @@
  */
 import assert from 'node:assert/strict';
 import { classifyAgentText, readAgentFromHtml } from '../src/lib/noAgent/agentStatus';
-import { buildRecipes, candidateFromCache, expiryYears, inWindow, parseContractDate } from '../src/lib/noAgent/pools';
-import { isDue, runScan } from '../src/lib/noAgent/scan';
+import { buildRecipes, candidateFromCache, expiryYears, inWindow, parseContractDate, sweepCountries } from '../src/lib/noAgent/pools';
+import { isDue, isPausedForYield, runScan } from '../src/lib/noAgent/scan';
+import { readProfileFacts } from '../src/lib/noAgent/agentStatus';
+import { toMatchPlayer } from '../src/lib/noAgent/matchPlayer';
+import { evaluateMatch, resolveWeights, type MatchContext, type MatchRequest } from '../src/lib/matching/engine';
+import type { NoAgentPlayer } from '../src/lib/noAgent/types';
 import { dayNumber, memoryStore, statusCode } from '../src/lib/noAgent/store';
-import type { TmSearchPlayer, TmSearchResult } from '../src/lib/tmAdvancedSearch';
+import type { TmSearchFilters, TmSearchPlayer, TmSearchResult } from '../src/lib/tmAdvancedSearch';
 
 let passed = 0;
 const test = async (name: string, fn: () => void | Promise<void>) => {
@@ -25,6 +29,7 @@ const test = async (name: string, fn: () => void | Promise<void>) => {
 const INFO = (agentHtml: string, withTable = true) => `<html><body>
 ${withTable ? `<span class="info-table__content info-table__content--regular">Date of birth/Age:</span><span class="info-table__content info-table__content--bold">Jan 1, 2000</span>
 <span class="info-table__content info-table__content--regular">Height:</span><span class="info-table__content info-table__content--bold">1,80 m</span>
+<span class="info-table__content info-table__content--regular">Foot:</span><span class="info-table__content info-table__content--bold">left</span>
 <span class="info-table__content info-table__content--regular">Citizenship:</span><span class="info-table__content info-table__content--bold">Spain</span>
 <span class="info-table__content info-table__content--regular">Current club:</span><span class="info-table__content info-table__content--bold"><a href="/fc-test/startseite/verein/12" title="FC Test">FC Test</a></span>
 <span class="info-table__content info-table__content--regular">Contract expires:</span><span class="info-table__content info-table__content--bold">30/06/2026</span>` : ''}
@@ -80,18 +85,35 @@ const AGENT_ROW = (inner: string) =>
     assert.deepEqual(expiryYears(new Date(Date.UTC(2026, 2, 1))), { soon: 2026, next: 2027 });
     assert.deepEqual(expiryYears(new Date(Date.UTC(2026, 6, 1))), { soon: 2027, next: 2028 });
   });
-  await test('recipes: unique keys, all four new pools, free agents weighted first', () => {
+  await test('recipes: unique keys, five new pools, free agents first, finer slices only under a parent', () => {
     const r = buildRecipes(new Date(Date.UTC(2026, 2, 1)));
     assert.equal(new Set(r.map((x) => x.key)).size, r.length);
-    assert.deepEqual(new Set(r.map((x) => x.pool)), new Set(['free_agents', 'expiring_soon', 'expiring_next', 'market_sweep']));
+    assert.deepEqual(new Set(r.map((x) => x.pool)), new Set(['free_agents', 'expiring_soon', 'expiring_next', 'country_sweep', 'market_sweep']));
     assert.equal(r[0].pool, 'free_agents');
-    assert.equal(r[1].pool, 'free_agents');
     assert.ok(r.filter((x) => x.pool === 'free_agents').every((x) => x.filters.freeAgentsOnly));
     assert.ok(r.filter((x) => x.pool === 'expiring_soon').every((x) => x.filters.contractYear === 2026));
+    assert.ok(r.every((x) => (x.filters.minValue ?? 0) >= 100_000), 'nothing below the EUR 100K floor');
     assert.ok(r.every((x) => (x.filters.minAge ?? 0) >= 16));
+    const keys = new Set(r.map((x) => x.key));
+    for (const x of r) if (x.parent) assert.ok(keys.has(x.parent), `${x.key} has a parent`);
+    // a parent always comes before its children, so its hit count is known by then
+    r.forEach((x, i) => { if (x.parent) assert.ok(r.findIndex((y) => y.key === x.parent) < i); });
+  });
+  await test('country sweep resolves every country id and slices nationality > position > age', () => {
+    const c = sweepCountries();
+    assert.ok(c.length >= 85, `resolved ${c.length}`);
+    assert.ok(c.some((x) => x.name === 'Israel'));
+    const r = buildRecipes(new Date(Date.UTC(2026, 2, 1))).filter((x) => x.pool === 'country_sweep');
+    const brazil = r.filter((x) => x.key.startsWith('country_sweep:26'));
+    assert.equal(brazil.length, 1 + 10 * (1 + 3));
+    assert.equal(brazil[0].filters.countryId, 26);
+    assert.equal(brazil[0].filters.position, undefined);
+    assert.ok(brazil.slice(1).every((x) => x.filters.position));
+    assert.ok(r.every((x) => x.filters.minValue === 100_000 && x.filters.maxValue === 150_000));
   });
   await test('market window', () => {
-    assert.equal(inWindow({ marketValueEur: 100_000, age: 25 }), false);
+    assert.equal(inWindow({ marketValueEur: 99_000, age: 25 }), false);
+    assert.equal(inWindow({ marketValueEur: 100_000, age: 25 }), true);
     assert.equal(inWindow({ marketValueEur: 300_000, age: 25 }), true);
     assert.equal(inWindow({ marketValueEur: 9_000_000, age: 25 }), false);
     assert.equal(inWindow({ marketValueEur: 300_000, age: 40 }), false);
@@ -107,8 +129,8 @@ const AGENT_ROW = (inner: string) =>
   await test('recheck windows', () => {
     const now = Date.UTC(2026, 3, 10);
     assert.equal(isDue(undefined, now), true);
-    assert.equal(isDue([statusCode('blank'), dayNumber(now) - 3], now), false);
-    assert.equal(isDue([statusCode('blank'), dayNumber(now) - 7], now), true);
+    assert.equal(isDue([statusCode('blank'), dayNumber(now) - 13], now), false);
+    assert.equal(isDue([statusCode('blank'), dayNumber(now) - 14], now), true);
     assert.equal(isDue([statusCode('has_agent'), dayNumber(now) - 30], now), false);
     assert.equal(isDue([statusCode('has_agent'), dayNumber(now) - 45], now), true);
     assert.equal(isDue([statusCode('unknown'), dayNumber(now) - 1], now), true);
@@ -134,7 +156,8 @@ const AGENT_ROW = (inner: string) =>
     const deps = {
       store,
       now: () => NOW,
-      searchPlayers: async () => result(searchRows ?? Object.keys(kinds).map((id) => row(+id))),
+      sleep: async (_ms?: number) => {},
+      searchPlayers: async (_filters?: TmSearchFilters) => result(searchRows ?? Object.keys(kinds).map((id) => row(+id))),
       fetchProfile: async (url: string) => {
         const id = url.match(/spieler\/(\d+)/)![1];
         fetched.push(id);
@@ -177,7 +200,7 @@ const AGENT_ROW = (inner: string) =>
     await runScan(second.deps, OPTS);
     assert.equal(second.fetched.length, 0);
     const later = makeDeps({ 1: 'agent' }, store);
-    later.deps.now = () => NOW + 8 * 86_400_000;
+    later.deps.now = () => NOW + 15 * 86_400_000;
     const run = await runScan(later.deps, OPTS);
     assert.equal(store.players.has('1'), false);
     assert.equal(run.agentAppeared, 1);
@@ -223,6 +246,135 @@ const AGENT_ROW = (inner: string) =>
     await runScan(deps, { ...OPTS, skipExistingPools: false });
     assert.deepEqual(store.players.get('900')!.pools, ['releases']);
     assert.deepEqual(store.players.get('901')!.pools, ['contract_finishers']);
+  });
+
+  await test('profile facts carry foot and height', () => {
+    const f = readProfileFacts(INFO(AGENT_ROW('<span>no agent</span>')));
+    assert.equal(f.foot, 'left');
+    assert.equal(f.height, '1,80 m');
+    assert.equal(f.club, 'FC Test');
+  });
+  await test('scan stores foot and height for requests to match on', async () => {
+    const store = memoryStore();
+    await runScan(makeDeps({ 1: 'blank' }, store).deps, OPTS);
+    assert.equal(store.players.get('1')!.foot, 'left');
+    assert.equal(store.players.get('1')!.height, '1,80 m');
+  });
+  await test('yield pause: only after enough samples, only while recent', () => {
+    const now = Date.UTC(2026, 3, 10);
+    assert.equal(isPausedForYield(undefined, now), false);
+    assert.equal(isPausedForYield({ c: 10, o: 0, h: 250, t: now }, now), false, 'too few samples');
+    assert.equal(isPausedForYield({ c: 40, o: 0, h: 250, t: now }, now), true);
+    assert.equal(isPausedForYield({ c: 40, o: 10, h: 250, t: now }, now), false, 'productive');
+    assert.equal(isPausedForYield({ c: 40, o: 0, h: 250, t: now - 31 * 86_400_000 }, now), false, 'pause expired');
+  });
+  await test('a recipe is paused and a finer slice is skipped when its parent was not capped', async () => {
+    const store = memoryStore();
+    const first = buildRecipes(new Date(NOW));
+    const parent = first[0];
+    const kids = first.filter((r) => r.parent === parent.key);
+    assert.ok(kids.length === 3);
+    // search returns 3 hits (< cap), so none of the age splits may run
+    let searches = 0;
+    const { deps } = makeDeps({}, store, [row(1), row(2), row(3)]);
+    const orig = deps.searchPlayers;
+    deps.searchPlayers = async (f?: TmSearchFilters) => { searches++; return orig(f); };
+    const run = await runScan(deps, { ...OPTS, searchBudget: 4 });
+    assert.equal(searches, 4, 'four base recipes ran, the 3 age splits of the first were skipped');
+    assert.ok((run.recipesSkipped ?? 0) >= 3);
+    assert.equal(store.yields[parent.key].h, 3);
+  });
+  await test('a capped parent unlocks its finer slices', async () => {
+    const store = memoryStore();
+    const parent = buildRecipes(new Date(NOW))[0];
+    const hits = Array.from({ length: 50 }, (_, i) => row(500 + i));
+    let calls: number[] = [];
+    const { deps } = makeDeps({}, store, hits);
+    deps.searchPlayers = async (f?: TmSearchFilters) => { calls.push(f?.minAge ?? 0); return { ...result(hits), totalHits: 250, hasMore: false, pageCount: 1 }; };
+    await runScan(deps, { ...OPTS, searchBudget: 4, profileBudget: 500 });
+    assert.equal(store.yields[parent.key].h, 250);
+    assert.deepEqual(calls.slice(0, 4), [16, 16, 21, 26], 'parent (age 16 floor) then its three age splits');
+  });
+  await test('yield statistics count profiles read and open players per recipe', async () => {
+    const store = memoryStore();
+    const { deps } = makeDeps({ 1: 'blank', 2: 'agent', 3: 'agent', 4: 'family' }, store);
+    await runScan(deps, OPTS);
+    const key = buildRecipes(new Date(NOW))[0].key;
+    assert.deepEqual([store.yields[key].c, store.yields[key].o], [4, 2]);
+  });
+  await test('a TM block waits and retries the same request, then continues', async () => {
+    const store = memoryStore();
+    let blocked = 0;
+    const waits: number[] = [];
+    const { deps } = makeDeps({ 1: 'blank', 2: 'blank' }, store);
+    const orig = deps.fetchProfile;
+    deps.fetchProfile = async (u) => { if (u.endsWith('/1') && blocked++ < 2) throw new Error('HTTP 202'); return orig(u); };
+    deps.sleep = async (ms?: number) => { waits.push(ms ?? 0); };
+    const run = await runScan(deps, OPTS);
+    assert.deepEqual(waits, [45_000, 90_000]);
+    assert.equal(run.blockWaits, 2);
+    assert.equal(run.stoppedEarly, null);
+    assert.equal(store.players.size, 2);
+  });
+  await test('a TM block that never clears stops the run after the retries', async () => {
+    const store = memoryStore();
+    const { deps } = makeDeps({ 1: 'blank', 2: 'blank' }, store);
+    deps.fetchProfile = async () => { throw new Error('HTTP 202'); };
+    const run = await runScan(deps, OPTS);
+    assert.match(run.stoppedEarly ?? '', /blocked/i);
+    assert.equal(run.blockWaits, 4);
+  });
+
+  await test('only one run at a time: a second run exits at once and the lease is released afterwards', async () => {
+    const store = memoryStore();
+    store.lease = { owner: 'someone-else', until: NOW + 60_000 };
+    const blocked = await runScan(makeDeps({ 1: 'blank' }, store).deps, OPTS);
+    assert.equal(blocked.stoppedEarly, 'another run is in progress');
+    assert.equal(store.players.size, 0);
+    assert.equal(store.lastRun, null, 'does not overwrite the last real run');
+    store.lease = { owner: 'someone-else', until: NOW - 1 };
+    await runScan(makeDeps({ 1: 'blank' }, store).deps, OPTS);
+    assert.equal(store.players.size, 1, 'an expired lease is taken over');
+    assert.equal(store.lease, null, 'released at the end');
+  });
+
+  // ── request filter: the Requests-board engine run on No-Agent players ──
+  const ctx: MatchContext = {
+    euCountries: new Set(['spain', 'france']), mandatesByTmId: new Map(), offers: [], clubLevels: {}, clubStrength: {}, playerLevels: {},
+    feedback: {}, weights: resolveWeights(null), now: NOW,
+  };
+  const naPlayer = (o: Partial<NoAgentPlayer> = {}): NoAgentPlayer => ({
+    tmId: '7', tmUrl: 'https://www.transfermarkt.com/x/profil/spieler/7', name: 'Test', position: 'CF', otherPositions: ['LW'], age: 24,
+    nationality: 'Spain', nationalities: ['Spain'], club: null, clubUrl: null, marketValue: '€150k', marketValueEur: 150_000, contractExpires: undefined,
+    isFreeAgent: true, foot: 'left', height: '1,85 m', agentStatus: 'blank', agentRaw: '', pools: ['free_agents'], firstSeenAt: NOW, lastSeenAt: NOW, checkedAt: NOW, ...o,
+  });
+  const req = (o: Partial<MatchRequest> = {}): MatchRequest => ({ id: 'r1', position: 'CF', minAge: 20, maxAge: 28, dominateFoot: 'left', transferFee: 'Free/Free loan', clubName: 'Some FC', status: 'pending', ...o });
+
+  await test('request filter: a free agent striker fits a striker request', () => {
+    const e = evaluateMatch(req(), toMatchPlayer(naPlayer()), ctx);
+    assert.equal(e.ok, true);
+    if (e.ok) {
+      assert.equal(e.result.positionFit, 'primary');
+      assert.ok(e.result.reasons.includes('free_agent'));
+      assert.ok(e.result.score > 50);
+    }
+  });
+  await test('request filter: wrong position, age, foot and EU are gated out', () => {
+    const gate = (r: Partial<MatchRequest>, p: Partial<NoAgentPlayer> = {}) => { const e = evaluateMatch(req(r), toMatchPlayer(naPlayer(p)), ctx); return e.ok ? 'ok' : e.gate; };
+    assert.equal(gate({ position: 'GK' }), 'no_position');
+    assert.equal(gate({ minAge: 30, maxAge: 35 }), 'age');
+    assert.equal(gate({ dominateFoot: 'right' }), 'foot');
+    assert.equal(gate({ euOnly: true }, { nationality: 'Brazil', nationalities: ['Brazil'] }), 'eu');
+    assert.equal(gate({ euOnly: true }), 'ok');
+  });
+  await test('request filter: unknown foot or age never gates', () => {
+    const e = evaluateMatch(req(), toMatchPlayer(naPlayer({ foot: undefined, age: null })), ctx);
+    assert.equal(e.ok, true);
+  });
+  await test('request filter: a secondary position still matches', () => {
+    const e = evaluateMatch(req({ position: 'LW' }), toMatchPlayer(naPlayer()), ctx);
+    assert.equal(e.ok, true);
+    if (e.ok) assert.equal(e.result.positionFit, 'secondary');
   });
 
   console.log(`\n${passed} passed`);
