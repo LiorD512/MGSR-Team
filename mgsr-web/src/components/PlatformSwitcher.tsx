@@ -4,12 +4,14 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePlatform } from '@/contexts/PlatformContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const btnGrouped =
   'px-4 py-2 rounded-lg text-mgsr-muted hover:text-mgsr-teal transition text-sm font-medium flex items-center justify-center gap-1.5';
 
 export function PlatformSwitcher({ variant = 'default' }: { variant?: 'default' | 'compact' | 'grouped' }) {
   const { platform, setPlatform } = usePlatform();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -128,7 +130,10 @@ export function PlatformSwitcher({ variant = 'default' }: { variant?: 'default' 
         aria-haspopup="true"
       >
         <span className={platform === 'youth' ? 'text-[var(--youth-cyan)]' : platform === 'men' ? 'text-[var(--mgsr-accent)]' : 'text-[var(--women-rose)]'}>
-          {platform === 'youth' ? 'BRIT Sport Group Youth' : platform === 'men' ? 'BRIT Sport Group' : 'BRIT Sport Group Women'}
+          {isCompact
+            /* Mobile header: a short label so the page title and language toggle still fit. */
+            ? t(platform === 'youth' ? 'platform_switch_youth' : platform === 'men' ? 'platform_switch_men' : 'platform_switch_women')
+            : platform === 'youth' ? 'BRIT Sport Group Youth' : platform === 'men' ? 'BRIT Sport Group' : 'BRIT Sport Group Women'}
         </span>
         <svg
           className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`}

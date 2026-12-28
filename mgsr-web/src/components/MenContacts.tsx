@@ -431,7 +431,7 @@ export default function MenContacts() {
                   <button type="button" className="reset" onClick={() => setTypeFilter('all')}>{t('players_clear_filters')}</button>
                 )}
                 <button type="button" className="apply" onClick={() => setFilterSheetOpen(false)}>
-                  {filtered.length} / {contacts.length}
+                  {t('contacts_room_showing').replace('{n}', String(filtered.length)).replace('{total}', String(contacts.length)).replace('{markets}', String(countriesCount))}
                 </button>
               </div>
             </section>

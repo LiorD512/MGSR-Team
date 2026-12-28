@@ -493,7 +493,7 @@ export default function SignMandatePage() {
               {!playerSigned && (
                 <button
                   onClick={() => { setActiveRole('player'); setSignSuccess(null); clearCanvas(); }}
-                  className="px-4 py-2 rounded-lg bg-mgsr-teal text-mgsr-dark text-sm font-semibold hover:bg-mgsr-teal/90 transition"
+                  className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg bg-mgsr-teal text-mgsr-dark text-sm font-semibold hover:bg-mgsr-teal/90 transition"
                 >
                   Sign Now
                 </button>
@@ -523,7 +523,7 @@ export default function SignMandatePage() {
               {!agentSigned && (
                 <button
                   onClick={() => { setActiveRole('agent'); setSignSuccess(null); clearCanvas(); }}
-                  className="px-4 py-2 rounded-lg bg-mgsr-teal text-mgsr-dark text-sm font-semibold hover:bg-mgsr-teal/90 transition"
+                  className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg bg-mgsr-teal text-mgsr-dark text-sm font-semibold hover:bg-mgsr-teal/90 transition"
                 >
                   Sign Now
                 </button>

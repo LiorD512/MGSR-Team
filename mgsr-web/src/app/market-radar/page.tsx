@@ -265,11 +265,11 @@ export default function MarketRadarPage() {
         {/* ── Top Header ────────────────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-mgsr-gold/15 text-mgsr-gold border border-mgsr-gold/30 uppercase tracking-widest animate-pulse">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-mgsr-gold/15 text-mgsr-gold border border-mgsr-gold/30 uppercase tracking-widest animate-pulse">
                 ⚡ {t('radar_under_2_weeks')}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 uppercase tracking-widest">
+              <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 uppercase tracking-widest">
                 SECRET WIRES & ARBITRATION
               </span>
             </div>

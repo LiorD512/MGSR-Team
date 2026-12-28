@@ -24,6 +24,7 @@ const pageTitleKeys: Record<string, string> = {
   '/returnees': 'nav_returnee',
   '/no-agent': 'nav_no_agent',
   '/war-room': 'nav_war_room',
+  '/market-radar': 'nav_market_radar',
   '/portfolio': 'nav_portfolio',
   '/contacts': 'nav_contacts',
   '/requests': 'nav_requests',
@@ -85,7 +86,8 @@ export default function MobileHeader() {
         ) : (
           <Link href="/dashboard" className="flex items-center gap-2 shrink-0 min-w-0">
             <img src={logo} alt="BRIT Sport Group" className="w-9 h-9" />
-            <div className="min-w-0">
+            {/* Desk name duplicates the platform switcher — drop it on narrow phones so the page title isn't truncated. */}
+            <div className="min-w-0 hidden min-[420px]:block">
               <div className="text-[9px] uppercase tracking-[0.22em] text-mgsr-muted">BRIT</div>
               <div className="max-w-[92px] truncate text-[12px] font-semibold text-mgsr-text">{deskTitle}</div>
             </div>

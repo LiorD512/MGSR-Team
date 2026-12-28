@@ -835,7 +835,7 @@ export default function PlayersPage() {
                 isYouth
                   ? 'px-6 py-3 rounded-2xl text-white shadow-[0_0_30px_rgba(0,212,255,0.15)] hover:shadow-[0_0_40px_rgba(0,212,255,0.25)]'
                   : isWomen
-                    ? 'px-6 py-3 rounded-2xl bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                    ? 'px-6 py-3 rounded-2xl bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'px-5 py-3 rounded-2xl bg-[var(--mgsr-accent)] text-mgsr-dark hover:opacity-90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
               }`}
               style={isYouth ? { background: 'linear-gradient(135deg, var(--youth-cyan), var(--youth-violet))' } : undefined}
@@ -1375,7 +1375,7 @@ export default function PlayersPage() {
                   isYouth
                     ? 'rounded-2xl text-white hover:opacity-90 shadow-[0_0_20px_rgba(0,212,255,0.15)]'
                     : isWomen
-                      ? 'rounded-2xl bg-[var(--women-gradient)] text-white hover:opacity-90'
+                      ? 'rounded-2xl bg-[image:var(--women-gradient)] text-white hover:opacity-90'
                       : 'rounded-xl bg-mgsr-teal text-mgsr-dark hover:bg-mgsr-teal/90'
                 }`}
                 style={isYouth ? { background: 'linear-gradient(135deg, var(--youth-cyan), var(--youth-violet))' } : undefined}

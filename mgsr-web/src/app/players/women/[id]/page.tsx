@@ -1641,7 +1641,7 @@ export default function WomanPlayerPage() {
                   <button
                     type="submit"
                     disabled={saving || !fullName.trim()}
-                    className="flex-1 py-3 rounded-xl font-semibold bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition"
+                    className="flex-1 py-3 rounded-xl font-semibold bg-[image:var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
                     {saving ? t('add_woman_player_saving') : t('woman_player_save')}
                   </button>
@@ -1741,7 +1741,7 @@ export default function WomanPlayerPage() {
                       : handleEditNote(noteDraft)
                   }
                   disabled={noteSaving || !noteDraft.trim()}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--women-gradient)] text-white font-medium shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-[image:var(--women-gradient)] text-white font-medium shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {noteSaving ? '...' : t('player_info_note_save')}
                 </button>

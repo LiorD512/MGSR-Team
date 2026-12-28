@@ -212,7 +212,7 @@ export default function YouthDashboard({
                 </section>
 
                 {/* Prospects to review */}
-                <section className="brit-black-module">
+                <section className="brit-module brit-black-module">
                   <div className="brit-module-head">
                     <h2>{t('youth_review')}</h2>
                     <span>{toReview.length} —</span>

@@ -3005,7 +3005,13 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   }
   /* The TLV clock is the least important item — drop it on narrow phones so the
      switcher + language toggle always fit. (It stays on tablet/desktop.) */
-  .brit-topbar .brit-actions > span:last-child {
+  .brit-topbar .brit-actions > span:last-child,
+  .brit-topbar .brit-actions > span:not(.brit-avatar) {
+    display: none;
+  }
+  /* Dashboard topbar also carries an avatar after the clock — the decorative
+     initials chip doesn't fit next to the switcher on phones. */
+  .brit-topbar .brit-actions > .brit-avatar {
     display: none;
   }
   .brit-canvas {
@@ -3278,7 +3284,12 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-room .brit-players-table thead{display:none}
   .brit-room .brit-players-table tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 4px}
   .brit-room .brit-players-table td{padding:0;border:0}
-  .brit-room .brit-cell-player{grid-column:1/-1}
+  /* The player cell (first td) gets its own full-width line; the rest flow in 2 cols. */
+  .brit-room .brit-players-table tbody td:first-child{grid-column:1/-1}
+  .brit-room .brit-players-table tbody td{min-width:0}
+  .brit-room .brit-players-table tbody td:nth-child(even){text-align:start}
+  .brit-room .brit-players-table tbody td:nth-child(odd):not(:first-child){text-align:end}
+  .brit-room .brit-players-table tbody td:nth-child(odd):not(:first-child) .brit-flags{justify-content:flex-end}
   .brit-room .brit-flags{justify-content:flex-start}
 
   /* ── Roster gallery → 2 cards per row (was 1 via the 228px floor) ── */
@@ -3297,7 +3308,7 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   /* ── Mobile filter bar (search + Filter button) ── */
   .brit-room .brit-mfilter{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
   .brit-room .brit-mfilter-search{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:0 13px}
-  .brit-room .brit-mfilter-btn{flex:none;display:flex;align-items:center;gap:8px;padding:0 15px;border:1px solid var(--line);background:#fff;color:var(--ink);font:9px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
+  .brit-room .brit-mfilter-btn{flex:none;display:flex;align-items:center;gap:8px;padding:0 15px;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);font:9px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
   .brit-room .brit-mfilter-btn svg{width:15px;height:15px}
   .brit-room .brit-mfilter-btn:active{background:var(--gold-soft)}
   .brit-room .brit-mfilter-count{min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--gold-soft);color:var(--ink);font:700 9px/17px var(--body);text-align:center}
@@ -3325,6 +3336,8 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-room .brit-tray-bottom{display:block;border:0;border-bottom:1px solid var(--line);padding:18px var(--sheet-pad);margin:0;grid-template-columns:none}
   /* The tray's own inline search is redundant in the sheet (the bar has one). */
   .brit-room .brit-tray > .brit-tray-top > .brit-search{display:none}
+  /* …and when the search was the tray-top's only content, drop the empty band. */
+  .brit-room .brit-tray > .brit-tray-top:not(:has(> :not(.brit-search))){display:none}
 
   /* ── Section headings (real, localised <span>) ── */
   .brit-room .brit-sheet-label{display:block;color:var(--muted);font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
@@ -3641,6 +3654,10 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-profile .bp-signals{grid-template-columns:1fr 1fr}
   .brit-profile .bp-sig:nth-child(2n){border-inline-end:0}
   .brit-profile .bp-sig:nth-child(n+3){border-top:1px solid var(--line)}
+  /* 2-col grid: left column flush, right column indented; Costs gets its own full row. */
+  .brit-profile .bp-sig:nth-child(odd){padding-inline-start:0}
+  .brit-profile .bp-sig:nth-child(even){padding-inline-start:14px}
+  .brit-profile .bp-sig-costs{grid-column:1/-1;border-inline-end:0;padding-inline:0}
   .brit-profile .bp-sticky{flex-wrap:wrap}
   .brit-profile .bp-sticky button{flex:1 1 100%;border-inline-end:0;border-bottom:1px solid var(--line)}
 }
@@ -3942,8 +3959,11 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-room .brit-sl-body{padding:10px 11px 11px;gap:9px}
   .brit-room .brit-sl-vrow .v{font-size:16px}
   .brit-room .brit-sl-foot .watcher{font-size:7.5px}
-  .brit-room .brit-sl-actions{gap:9px}
-  .brit-room .brit-sl-actions button,.brit-room .brit-sl-actions a{font-size:7.5px}
+  /* Card actions → 2×2 grid of real tap targets (was a ragged 7.5px text row). */
+  .brit-room .brit-sl-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .brit-room .brit-sl-actions button,.brit-room .brit-sl-actions a{display:flex;align-items:center;justify-content:center;min-height:32px;padding:0 4px;border:1px solid var(--line);font-size:8.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brit-room .brit-sl-actions .rm{margin-inline-start:0}
+  .brit-room .brit-sl-actions > :first-child:nth-last-child(2){grid-column:auto}
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -4194,11 +4214,24 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .brit-room .brit-ct-tp-ops button.del:hover{color:var(--red)}
 
 @media(max-width:900px){
-  .brit-room .brit-signals.brit-signals-3{grid-template-columns:1fr}
+  /* 3 signals → 2 + 1 (matches the default mobile signals grid) instead of a
+     1-col stack that kept the desktop dividers/indent. */
+  .brit-room .brit-signals.brit-signals-3{grid-template-columns:1fr 1fr}
+  .brit-room .brit-signals .brit-signal:nth-child(3):last-child{grid-column:1/-1}
   .brit-room .brit-ct-grid{grid-template-columns:1fr}
   .brit-room .brit-ct-table{overflow-x:auto}
-  .brit-room .brit-ct-thead,.brit-room .brit-ct-trow{grid-template-columns:2.2fr 1.4fr 1fr 100px}
+  /* Ledger rows → two lines (name + actions / organisation + role) so names
+     aren't truncated to 4 characters on phones. Phone column is reachable via
+     the WhatsApp icon in the actions cell. */
+  .brit-room .brit-ct-thead{display:none}
+  .brit-room .brit-ct-trow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name ops" "org role";padding:4px 0}
+  .brit-room .brit-ct-trow>div{border-inline-end:0;padding:6px 14px}
+  .brit-room .brit-ct-tp-name{grid-area:name}
+  .brit-room .brit-ct-tp-org{grid-area:org;padding-top:0!important;font-size:12px;color:var(--muted)}
+  .brit-room .brit-ct-tp-role{grid-area:role;padding-top:0!important;text-align:end;justify-self:end}
+  .brit-room .brit-ct-tp-ops{grid-area:ops}
   .brit-room .brit-ct-tp-wa{display:grid}
+  .brit-room .brit-ct-tp-ops button,.brit-room .brit-ct-tp-wa{width:34px;height:34px}
   .brit-room .brit-ct-thead .h-phone,.brit-room .brit-ct-tp-phone{display:none}
   .brit-room .brit-ct-mast-actions{margin-top:16px}
 }
@@ -6194,6 +6227,7 @@ button.md2-text.g{color:var(--gold)}
   .brit-room .brit-ab-board { grid-template-columns: 1fr; }
   .brit-room .brit-ab-controls { flex-direction: column; align-items: stretch; }
   .brit-room .brit-ab-controls .brit-search { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .brit-room .brit-ab-rankby { padding: 10px 16px; }
   .brit-ab-sg,
   .brit-ab-cta { grid-template-columns: 1fr 1fr; }
 }
@@ -6512,8 +6546,8 @@ button.md2-text.g{color:var(--gold)}
 /* ── Refine bottom sheet (portaled to <body>; always mobile-only in practice) ── */
 .brit-room.wr-refine-portal .wr-rf-scrim { position: fixed; inset: 0; z-index: 1200; background: rgba(17,17,15,.55); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .brit-room.wr-refine-portal .wr-rf-scrim.open { opacity: 1; pointer-events: auto; }
-.brit-room.wr-refine-portal .wr-rf-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1210; max-height: 88vh; display: flex; flex-direction: column; background: var(--paper); border-top: 3px solid var(--gold); border-radius: 18px 18px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.4); transform: translateY(100%); transition: transform .32s cubic-bezier(.16,1,.3,1); }
-.brit-room.wr-refine-portal .wr-rf-sheet.open { transform: none; }
+.brit-room.wr-refine-portal .wr-rf-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1210; max-height: 88vh; display: flex; flex-direction: column; background: var(--paper); border-top: 3px solid var(--gold); border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.16,1,.3,1); }
+.brit-room.wr-refine-portal .wr-rf-sheet.open { transform: none; box-shadow: 0 -20px 60px rgba(0,0,0,.4); }
 .brit-room.wr-refine-portal .wr-rf-sheet::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 3px; background: rgba(22,22,19,.22); margin: 10px auto 0; flex: none; }
 .brit-room.wr-refine-portal .wr-rf-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 12px 20px 14px; border-bottom: 1px solid var(--line); }
 .brit-room.wr-refine-portal .wr-rf-head h3 { margin: 0; font: 500 22px/1 var(--display); text-transform: uppercase; }
@@ -7332,6 +7366,9 @@ button.md2-text.g{color:var(--gold)}
 }
 @media (max-width:900px){
   .brit-room .ts-work{grid-template-columns:1fr}
+  .brit-room .ts-sect{letter-spacing:.1em}
+  .brit-room .ts-sect > span:first-child b{display:block;margin-bottom:4px}
+  .brit-room .ts-sect > span:last-child{flex:none;white-space:nowrap}
   .brit-room .ts-mfilter{display:inline-flex}
   .brit-room .ts-filters{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:86vh;z-index:80;border:0;border-top:3px solid var(--gold);border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.16,1,.3,1)}
   .brit-room .ts-filters.open{transform:none;box-shadow:0 -20px 60px rgba(0,0,0,.4)}
