@@ -10,7 +10,6 @@ import { collection, query, orderBy, onSnapshot, where } from 'firebase/firestor
 import { db } from '@/lib/firebase';
 import { getCurrentAccountForShortlist, getAllAccounts, type AccountForShortlist } from '@/lib/accounts';
 import { subscribePlayersWomen, type WomanPlayer } from '@/lib/playersWomen';
-import { subscribePlayersYouth, type YouthPlayer } from '@/lib/playersYouth';
 import AppLayout from '@/components/AppLayout';
 import FilterBottomSheet from '@/components/mobile/FilterBottomSheet';
 import { useIsMobileOrTablet } from '@/hooks/useMediaQuery';
@@ -24,7 +23,6 @@ import type { Confederation } from '@/lib/api';
 import Link from 'next/link';
 import { MEN_ROSTER_ANALYSIS_ENABLED } from '@/lib/featureFlags';
 import MenPlayers from '@/components/MenPlayers';
-import YouthPlayers from '@/components/YouthPlayers';
 import BritLoader from '@/components/BritLoader';
 
 interface Player {
@@ -191,10 +189,8 @@ export default function PlayersPage() {
   const [players, setPlayers] = useState<Player[]>(cached?.players ?? []);
   const [rosterPlayers, setRosterPlayers] = useState<TeammatesRosterPlayer[]>([]);
   const [womenPlayers, setWomenPlayers] = useState<WomanPlayer[]>([]);
-  const [youthPlayers, setYouthPlayers] = useState<YouthPlayer[]>([]);
   const [playersLoading, setPlayersLoading] = useState(cached === undefined);
   const [womenLoading, setWomenLoading] = useState(true);
-  const [youthLoading, setYouthLoading] = useState(true);
   const [search, setSearch] = useState(cached?.search ?? '');
   const [positionFilter, setPositionFilter] = useState<string | null>(cached?.positionFilter ?? null);
   const [specificPositionFilter, setSpecificPositionFilter] = useState<string | null>(cached?.specificPositionFilter ?? null);
@@ -283,14 +279,6 @@ export default function PlayersPage() {
     const unsub = subscribePlayersWomen((list) => {
       setWomenPlayers(list);
       setWomenLoading(false);
-    });
-    return () => unsub();
-  }, []);
-
-  useEffect(() => {
-    const unsub = subscribePlayersYouth((list) => {
-      setYouthPlayers(list);
-      setYouthLoading(false);
     });
     return () => unsub();
   }, []);
@@ -388,31 +376,6 @@ export default function PlayersPage() {
   }, [players, search, positionFilter, specificPositionFilter, secondaryPositionFilter, regionFilter, freeAgents, contractExpiring, withMandate, myPlayersOnly, agentFilter, loanPlayersOnly, withoutRegisteredAgent, withNotes, footFilter, euNationalOnly, offeredNoFeedback, interestedInIsrael]);
 
   const filtered = useMemo(() => {
-    if (platform === 'youth') {
-      let result = youthPlayers;
-      if (search.trim()) {
-        const q = search.toLowerCase().trim();
-        result = result.filter(
-          (p) =>
-            p.fullName?.toLowerCase().includes(q) ||
-            p.fullNameHe?.includes(q) ||
-            p.positions?.some((pos) => pos?.toLowerCase().includes(q)) ||
-            p.currentClub?.clubName?.toLowerCase().includes(q) ||
-            p.ageGroup?.toLowerCase().includes(q) ||
-            p.academy?.toLowerCase().includes(q)
-        );
-      }
-      if (positionFilter && POSITION_CODES[positionFilter]) {
-        const codes = POSITION_CODES[positionFilter];
-        result = result.filter((p) =>
-          p.positions?.some((pos) => pos && codes.has(pos.toUpperCase()))
-        );
-      }
-      if (withNotes) {
-        result = result.filter((p) => p.noteList && p.noteList.length > 0);
-      }
-      return result;
-    }
     if (platform === 'women') {
       let result = womenPlayers;
       if (search.trim()) {
@@ -563,7 +526,6 @@ export default function PlayersPage() {
   }, [
     players,
     womenPlayers,
-    youthPlayers,
     platform,
     search,
     positionFilter,
@@ -593,7 +555,6 @@ export default function PlayersPage() {
     !!positionFilter ||
     !!specificPositionFilter ||
     !!secondaryPositionFilter ||
-    (platform === 'youth' && withNotes) ||
     (platform === 'men' &&
       (freeAgents ||
         !!regionFilter ||
@@ -719,7 +680,7 @@ export default function PlayersPage() {
   }, [filtered, sortOption, platform]);
 
   const displayList = sortedFiltered;
-  const isLoading = platform === 'youth' ? youthLoading : platform === 'women' ? womenLoading : playersLoading;
+  const isLoading = platform === 'women' ? womenLoading : playersLoading;
 
   // Restore scroll position after list renders
   useEffect(() => {
@@ -744,14 +705,11 @@ export default function PlayersPage() {
   }, [displayList.length, isLoading]);
 
   const dataSourceLabel =
-    platform === 'youth'
-      ? 'IFA · football.org.il'
-      : platform === 'women'
+    platform === 'women'
         ? 'Wosostat · SoccerDonna · FMInside'
         : 'Transfermarkt · Scout Server · FMInside';
 
   const isWomen = platform === 'women';
-  const isYouth = platform === 'youth';
 
   if (loading || !user) {
     if (!isWomen) return <BritLoader fullPage={true} />;
@@ -762,20 +720,16 @@ export default function PlayersPage() {
     );
   }
 
-  // ── Men & Youth platforms: "Light Management Room" full-bleed redesign ──
-  // Each renders standalone (outside AppLayout) with its own editorial shell and
-  // Firestore subscriptions (gold for men, pitch-teal for youth). Women keeps
-  // the standard AppLayout screen below.
+  // ── Men platform: "Light Management Room" full-bleed redesign ──
+  // Renders standalone (outside AppLayout) with its own editorial shell and
+  // Firestore subscriptions. Women keeps the standard AppLayout screen below.
   if (platform === 'men') {
     return <MenPlayers />;
   }
-  if (platform === 'youth') {
-    return <YouthPlayers />;
-  }
 
-  // From here on the platform is narrowed to 'women' | 'youth'. A few residual
+  // From here on the platform is narrowed to 'women'. A few residual
   // men-only branches remain in the markup below (harmless dead branches for
-  // women/youth); this widened alias keeps those comparisons well-typed.
+  // women); this widened alias keeps those comparisons well-typed.
   const platformStr: string = platform;
 
   return (
@@ -784,14 +738,6 @@ export default function PlayersPage() {
         dir={isRtl ? 'rtl' : 'ltr'}
         className={`max-w-6xl mx-auto ${isWomen ? 'p-3 sm:p-6 md:p-10' : ''}`}
       >
-        {/* Youth: glassmorphism glow */}
-        {isYouth && (
-          <div className="relative mb-10 overflow-hidden pointer-events-none">
-            <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full opacity-15" style={{ background: 'radial-gradient(circle, var(--youth-cyan) 0%, transparent 70%)' }} />
-            <div className="absolute -bottom-10 -left-10 w-60 h-60 rounded-full opacity-10" style={{ background: 'radial-gradient(circle, var(--youth-violet) 0%, transparent 70%)' }} />
-          </div>
-        )}
-
         {/* Women: curved hero with gradient */}
         {isWomen && (
           <div className="relative mb-10 overflow-hidden">
@@ -816,15 +762,15 @@ export default function PlayersPage() {
             <div>
               <h1
                 className={`font-display font-bold text-mgsr-text tracking-tight ${
-                  isYouth ? 'text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold' : isWomen ? 'text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold' : 'text-2xl sm:text-3xl md:text-4xl'
+                  isWomen ? 'text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold' : 'text-2xl sm:text-3xl md:text-4xl'
                 }`}
               >
-                {isYouth ? <span className="youth-gradient-text">{t('players_title_youth')}</span> : t(isWomen ? 'players_title_women' : 'players_title')}
+                {t(isWomen ? 'players_title_women' : 'players_title')}
               </h1>
               <p className="text-mgsr-muted mt-2 text-sm">
-                {platformStr === 'youth' ? youthPlayers.length : platform === 'women' ? womenPlayers.length : players.length} {isYouth ? t('players_subtitle_youth') : t(isWomen ? 'players_women' : 'players')}
-                {filtered.length !== (platformStr === 'youth' ? youthPlayers.length : platform === 'women' ? womenPlayers.length : players.length) && (
-                  <span className={isYouth ? 'text-[var(--youth-cyan)]' : isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-accent)]'}>{` → ${filtered.length}`}</span>
+                {platform === 'women' ? womenPlayers.length : players.length} {t(isWomen ? 'players_women' : 'players')}
+                {filtered.length !== (platform === 'women' ? womenPlayers.length : players.length) && (
+                  <span className={isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-accent)]'}>{` → ${filtered.length}`}</span>
                 )}
                 <span className="block text-xs text-mgsr-muted/80 mt-1">{dataSourceLabel}</span>
               </p>
@@ -832,16 +778,13 @@ export default function PlayersPage() {
             <Link
               href="/players/add"
               className={`inline-flex items-center justify-center gap-2 font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] ${
-                isYouth
-                  ? 'px-6 py-3 rounded-2xl text-white shadow-[0_0_30px_rgba(0,212,255,0.15)] hover:shadow-[0_0_40px_rgba(0,212,255,0.25)]'
-                  : isWomen
+                isWomen
                     ? 'px-6 py-3 rounded-2xl bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'px-5 py-3 rounded-2xl bg-[var(--mgsr-accent)] text-mgsr-dark hover:opacity-90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
               }`}
-              style={isYouth ? { background: 'linear-gradient(135deg, var(--youth-cyan), var(--youth-violet))' } : undefined}
             >
               <span>+</span>
-              {isYouth ? t('players_add_youth') : t(isWomen ? 'players_add_women' : 'players_add')}
+              {t(isWomen ? 'players_add_women' : 'players_add')}
             </Link>
           </div>
 
@@ -851,11 +794,9 @@ export default function PlayersPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={isYouth ? t('players_search_youth') : t('search_placeholder')}
+            placeholder={t('search_placeholder')}
             className={`flex-1 lg:max-w-md text-mgsr-text placeholder-mgsr-muted focus:outline-none transition ${
-              isYouth
-                ? 'px-5 py-3.5 rounded-2xl youth-glass-input'
-                : isWomen
+              isWomen
                   ? 'px-5 py-3.5 rounded-2xl bg-mgsr-card border border-mgsr-border focus:border-[var(--women-rose)]/50 focus:ring-2 focus:ring-[var(--women-rose)]/20'
                   : 'px-4 py-3 rounded-xl bg-mgsr-card border border-mgsr-border focus:border-mgsr-teal/60 focus:ring-1 focus:ring-mgsr-teal/30'
             }`}
@@ -899,14 +840,10 @@ export default function PlayersPage() {
                   isWomen ? 'rounded-xl' : 'rounded-lg'
                 } ${
                   positionFilter === pos
-                    ? isYouth
-                      ? 'bg-[var(--youth-cyan)]/20 text-[var(--youth-cyan)] border border-[var(--youth-cyan)]/40 shadow-[0_0_12px_rgba(0,212,255,0.15)]'
-                      : isWomen
+                    ? isWomen
                         ? 'bg-[var(--women-rose)] text-mgsr-dark shadow-sm shadow-[var(--women-rose)]/20'
                         : 'bg-[var(--mgsr-accent)] text-mgsr-dark shadow-sm'
-                    : isYouth
-                      ? 'bg-white/5 border border-white/10 text-mgsr-muted hover:text-mgsr-text hover:border-[var(--youth-cyan)]/30'
-                      : isWomen
+                    : isWomen
                         ? 'bg-mgsr-card border border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-[var(--women-rose)]/40'
                         : 'bg-mgsr-card border border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-[var(--mgsr-accent)]/40'
                 }`}
@@ -971,24 +908,6 @@ export default function PlayersPage() {
           </div>
           </div>
         </div>
-
-        {/* Advanced filters — youth */}
-        {platformStr === 'youth' && (
-          <div className="mb-6">
-            <div className="flex flex-wrap gap-2 pb-1">
-              <button
-                onClick={() => setWithNotes((v) => !v)}
-                className={`shrink-0 px-3 py-1.5 rounded-2xl text-sm font-medium transition-all duration-200 ${
-                  withNotes
-                    ? 'bg-[var(--youth-cyan)]/20 text-[var(--youth-cyan)] border border-[var(--youth-cyan)]/40 shadow-[0_0_12px_rgba(0,212,255,0.15)]'
-                    : 'bg-white/5 border border-white/10 text-mgsr-muted hover:text-mgsr-text hover:border-[var(--youth-cyan)]/30'
-                }`}
-              >
-                {t('players_filter_with_notes')}
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Advanced filters — desktop only (inline) */}
         {platformStr === 'men' && !isMobileOrTablet && (
@@ -1343,14 +1262,12 @@ export default function PlayersPage() {
 
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className={`animate-pulse ${isYouth ? 'youth-gradient-text' : 'text-mgsr-muted'}`}>{isYouth ? t('players_loading_youth') : t(isWomen ? 'players_loading_women' : 'players_loading')}</div>
+            <div className={`animate-pulse ${'text-mgsr-muted'}`}>{t(isWomen ? 'players_loading_women' : 'players_loading')}</div>
           </div>
         ) : displayList.length === 0 ? (
           <div
             className={`relative overflow-hidden p-16 border text-center ${
-              isYouth
-                ? 'youth-glass-card rounded-3xl'
-                : isWomen
+              isWomen
                   ? 'bg-mgsr-card/50 border-mgsr-border rounded-3xl'
                   : 'bg-mgsr-card/50 border-mgsr-border rounded-2xl'
             }`}
@@ -1358,29 +1275,24 @@ export default function PlayersPage() {
             <div
               className="absolute inset-0"
               style={{
-                background: isYouth
-                  ? 'radial-gradient(ellipse at center, rgba(0,212,255,0.08) 0%, transparent 70%)'
-                  : isWomen
+                background: isWomen
                     ? 'radial-gradient(ellipse at center, rgba(232,160,191,0.08) 0%, transparent 70%)'
                     : 'radial-gradient(ellipse at center, rgba(77,182,172,0.06) 0%, transparent 70%)',
               }}
             />
             <p className="text-mgsr-muted text-lg mb-4 relative">
-              {search.trim() || hasActiveFilters ? t('search_no_results') : isYouth ? t('players_empty_youth') : t(isWomen ? 'players_empty_women' : 'players_empty')}
+              {search.trim() || hasActiveFilters ? t('search_no_results') : t(isWomen ? 'players_empty_women' : 'players_empty')}
             </p>
             {!search.trim() && !hasActiveFilters && (
               <Link
                 href="/players/add"
                 className={`inline-block px-6 py-3 font-semibold transition relative ${
-                  isYouth
-                    ? 'rounded-2xl text-white hover:opacity-90 shadow-[0_0_20px_rgba(0,212,255,0.15)]'
-                    : isWomen
+                  isWomen
                       ? 'rounded-2xl bg-[image:var(--women-gradient)] text-white hover:opacity-90'
                       : 'rounded-xl bg-mgsr-teal text-mgsr-dark hover:bg-mgsr-teal/90'
                 }`}
-                style={isYouth ? { background: 'linear-gradient(135deg, var(--youth-cyan), var(--youth-violet))' } : undefined}
               >
-                {isYouth ? t('players_empty_hint_youth') : t(isWomen ? 'players_empty_hint_women' : 'players_empty_hint')}
+                {t(isWomen ? 'players_empty_hint_women' : 'players_empty_hint')}
               </Link>
             )}
             {hasActiveFilters && (
@@ -1405,9 +1317,7 @@ export default function PlayersPage() {
               <div
                 key={p.id}
                 className={`border transition-all duration-300 animate-fade-in overflow-visible ${
-                  isYouth
-                    ? 'youth-glass-card rounded-2xl hover:border-[var(--youth-cyan)]/40 hover:shadow-[0_0_20px_rgba(0,212,255,0.1)]'
-                    : isWomen
+                  isWomen
                       ? 'bg-mgsr-card border-mgsr-border hover:bg-mgsr-card/80 rounded-2xl hover:border-[var(--women-rose)]/40 hover:shadow-[0_0_30px_rgba(232,160,191,0.12)]'
                       : `bg-mgsr-card border-mgsr-border hover:bg-mgsr-card/80 rounded-xl ${matchCount > 0 ? 'border-mgsr-teal/15 hover:border-mgsr-teal/30' : 'hover:border-[var(--mgsr-accent)]/40'}`
                 }`}
@@ -1416,47 +1326,24 @@ export default function PlayersPage() {
               <Link
                 onClick={saveScrollPosition}
                 href={
-                  platformStr === 'youth'
-                    ? `/players/youth/${p.id}?from=/players`
-                    : platform === 'women'
+                  platform === 'women'
                       ? `/players/women/${p.id}?from=/players`
                       : `/players/${p.id}?from=/players`
                 }
                 className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4"
               >
                 <div className="relative shrink-0">
-                  {isYouth ? (
-                    <div className="relative w-12 h-12 sm:w-14 sm:h-14">
-                      {p.profileImage && (
-                        <img
-                          src={p.profileImage}
-                          alt=""
-                          className="absolute inset-0 w-full h-full rounded-full object-cover ring-2 ring-[var(--youth-cyan)]/20 group-hover:ring-[var(--youth-cyan)]/40 transition z-10"
-                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                        />
-                      )}
-                      <div
-                        className="w-full h-full rounded-full flex items-center justify-center ring-2 ring-[var(--youth-cyan)]/20 group-hover:ring-[var(--youth-cyan)]/40 transition"
-                        style={{ background: 'linear-gradient(135deg, #00D4FF, #A855F7)' }}
-                      >
-                        <span className="text-base font-extrabold text-white" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.3)' }}>
-                          {(p.fullName || '?').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <img
-                      src={p.profileImage || '/placeholder-player.png'}
-                      alt=""
-                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover bg-mgsr-dark ring-2 transition ${isWomen ? 'ring-mgsr-border group-hover:ring-[var(--women-rose)]/40' : 'ring-mgsr-border group-hover:ring-mgsr-teal/40'}`}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          platform === 'women'
-                            ? 'https://placehold.co/56x56/1A2736/E8A0BF?text=?'
-                            : 'https://via.placeholder.com/56?text=?';
-                      }}
-                    />
-                  )}
+                  <img
+                    src={p.profileImage || '/placeholder-player.png'}
+                    alt=""
+                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover bg-mgsr-dark ring-2 transition ${isWomen ? 'ring-mgsr-border group-hover:ring-[var(--women-rose)]/40' : 'ring-mgsr-border group-hover:ring-mgsr-teal/40'}`}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src =
+                        platform === 'women'
+                          ? 'https://placehold.co/56x56/1A2736/E8A0BF?text=?'
+                          : 'https://via.placeholder.com/56?text=?';
+                    }}
+                  />
                   {p.currentClub && 'clubLogo' in p.currentClub && p.currentClub.clubLogo && (
                     <img
                       src={p.currentClub.clubLogo}
@@ -1466,7 +1353,7 @@ export default function PlayersPage() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className={`font-semibold text-mgsr-text truncate transition ${isYouth ? 'group-hover:text-[var(--youth-cyan)]' : isWomen ? 'group-hover:text-[var(--women-rose)]' : 'group-hover:text-mgsr-teal'}`}>
+                  <p className={`font-semibold text-mgsr-text truncate transition ${isWomen ? 'group-hover:text-[var(--women-rose)]' : 'group-hover:text-mgsr-teal'}`}>
                     {p.fullName || 'Unknown'}
                   </p>
                   <p className="text-sm text-mgsr-muted truncate">
@@ -1485,20 +1372,14 @@ export default function PlayersPage() {
                   )}
                 </div>
                 <div className={`text-right shrink-0 ${isRtl ? 'text-left' : ''}`}>
-                  {isYouth && ('ageGroup' in p) && (p as YouthPlayer).ageGroup ? (
-                    <span className="px-2 py-0.5 rounded-lg bg-[var(--youth-violet)]/15 text-[var(--youth-violet)] text-xs font-semibold border border-[var(--youth-violet)]/20">
-                      {(p as YouthPlayer).ageGroup}
-                    </span>
-                  ) : (
-                    <div className="flex flex-col items-end gap-1">
-                      <p className={`font-semibold ${isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-accent)]'}`}>{p.marketValue || '—'}</p>
-                      {platformStr === 'men' && isEuNational(p.nationality, euCountries, (p as any).nationalities) && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-tight">
-                          🇪🇺 {t('eu_nat_tag')}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex flex-col items-end gap-1">
+                    <p className={`font-semibold ${isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-accent)]'}`}>{p.marketValue || '—'}</p>
+                    {platformStr === 'men' && isEuNational(p.nationality, euCountries, (p as any).nationalities) && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-tight">
+                        🇪🇺 {t('eu_nat_tag')}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </Link>
 
@@ -1627,67 +1508,6 @@ export default function PlayersPage() {
                         <span className="truncate">{agentName}</span>
                       </span>
                     )}
-                  </div>
-                );
-              })()}
-
-              {/* ── Notes Badge — youth only ── */}
-              {platformStr === 'youth' && (() => {
-                const yp = p as YouthPlayer;
-                const noteCount = yp.noteList?.length ?? 0;
-                if (noteCount === 0) return null;
-                return (
-                  <div className="px-3 sm:px-4 pb-2.5 pt-0.5 flex flex-wrap gap-1.5 items-center">
-                    {(() => {
-                      const noteTexts = yp.noteList?.filter(n => n.notes).map(n => {
-                        const rawBy = n.createBy;
-                        const byDisplay = rawBy && lang === 'he'
-                          ? (allAccounts.find(a => a.name?.toLowerCase() === rawBy.toLowerCase())?.hebrewName || rawBy)
-                          : rawBy;
-                        return { text: n.notes!, by: byDisplay, at: n.createdAt };
-                      }) ?? [];
-                      return (
-                        <span className="relative group/note inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-violet-500/12 text-violet-400 cursor-default">
-                          📝 {noteCount}
-                          {noteTexts.length > 0 && (
-                            <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/note:block z-50 animate-fade-in">
-                              <span className="block rounded-xl bg-gradient-to-b from-mgsr-card to-mgsr-dark border border-violet-500/20 shadow-[0_8px_30px_rgba(0,0,0,0.5)] px-4 py-3 min-w-[200px] max-w-[300px]" dir={isRtl ? 'rtl' : 'ltr'}>
-                                <span className="block text-[12px] font-semibold text-violet-400 mb-2 pb-1.5 border-b border-mgsr-border/30">
-                                  {isRtl ? 'הערות' : 'Notes'} ({noteCount})
-                                </span>
-                                <span className="flex flex-col gap-2.5 max-h-[180px] overflow-y-auto">
-                                  {noteTexts.map((n, ni) => (
-                                    <span key={ni} className="block" style={{ fontFamily: isRtl ? "'Heebo', 'Segoe UI', sans-serif" : "inherit" }}>
-                                      <span className="block text-[13px] leading-[1.6] text-mgsr-text/90 font-normal">{n.text.length > 120 ? n.text.slice(0, 117) + '…' : n.text}</span>
-                                      {(n.by || n.at) && (
-                                        <span className="block text-[10px] text-mgsr-muted/50 mt-0.5">
-                                          {n.by && <span>{n.by}</span>}
-                                          {n.by && n.at && <span> · </span>}
-                                          {n.at && <span>{new Date(n.at).toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { day: 'numeric', month: 'short' })}</span>}
-                                        </span>
-                                      )}
-                                    </span>
-                                  ))}
-                                </span>
-                              </span>
-                              <span className="block w-2.5 h-2.5 mx-auto bg-mgsr-dark border-b border-r border-violet-500/20 rotate-45 -mt-[6px]" />
-                            </span>
-                          )}
-                        </span>
-                      );
-                    })()}
-                    {yp.agentInChargeName && yp.agentInChargeName.toLowerCase() !== 'unknown' && (() => {
-                      const matchedAccount = allAccounts.find(a => a.name?.toLowerCase() === yp.agentInChargeName?.toLowerCase());
-                      const agentName = matchedAccount
-                        ? (lang === 'he' && matchedAccount.hebrewName ? matchedAccount.hebrewName : matchedAccount.name) ?? yp.agentInChargeName
-                        : yp.agentInChargeName;
-                      return (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-medium bg-[var(--youth-cyan)]/10 text-[var(--youth-cyan)]/80 max-w-[130px]">
-                          <span className="w-3.5 h-3.5 rounded-full bg-[var(--youth-cyan)]/20 flex items-center justify-center text-[7px] font-bold text-[var(--youth-cyan)] leading-none shrink-0">{agentName!.charAt(0).toUpperCase()}</span>
-                          <span className="truncate">{agentName}</span>
-                        </span>
-                      );
-                    })()}
                   </div>
                 );
               })()}

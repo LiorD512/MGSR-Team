@@ -50,7 +50,7 @@ export interface SharePayload {
   lang?: 'he' | 'en';
   includePlayerContact?: boolean;
   includeAgencyContact?: boolean;
-  platform?: 'men' | 'women' | 'youth';
+  platform?: 'men' | 'women';
   familyStatus?: {
     isMarried?: boolean;
     kidsCount?: number;

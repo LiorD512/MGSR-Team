@@ -11,7 +11,6 @@
 import { useMemo } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import BritRail, { type BritRailActive } from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 
 interface WarRoomShellProps {
   active: BritRailActive;
@@ -52,7 +51,6 @@ export default function WarRoomShell({ active, crumb, children }: WarRoomShellPr
               BRIT / <strong>{t('nav_war_room')}</strong> / {crumb} / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

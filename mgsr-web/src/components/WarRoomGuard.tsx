@@ -3,7 +3,7 @@
 /**
  * Auth + platform guard for War Room pages.
  *
- * War Room is men-only. Unauthenticated → /login. Women/youth → /dashboard.
+ * War Room is men-only. Unauthenticated → /login. Women → /dashboard.
  * While loading or redirecting, shows BritLoader full-page.
  */
 
@@ -27,7 +27,7 @@ export default function WarRoomGuard({ children }: WarRoomGuardProps) {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (platform === 'women' || platform === 'youth') router.replace('/dashboard');
+    if (platform === 'women') router.replace('/dashboard');
   }, [platform, router]);
 
   if (loading || !user) return <BritLoader fullPage />;

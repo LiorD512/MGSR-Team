@@ -29,14 +29,12 @@ export default function ManageSharedLinksDialog({
   isHebrew,
   isRtl,
   isWomen,
-  isYouth,
   user,
   onClose,
 }: {
   isHebrew: boolean;
   isRtl: boolean;
   isWomen: boolean;
-  isYouth: boolean;
   user: User | null;
   onClose: () => void;
 }) {
@@ -116,15 +114,11 @@ export default function ManageSharedLinksDialog({
   const activeLinks = links.filter((l) => !l.revoked);
   const revokedLinks = links.filter((l) => l.revoked);
 
-  const accentClass = isYouth
-    ? 'text-[var(--youth-cyan)]'
-    : isWomen
+  const accentClass = isWomen
     ? 'text-[var(--women-rose)]'
     : 'text-mgsr-teal';
 
-  const accentBorderClass = isYouth
-    ? 'border-[var(--youth-cyan)]/30'
-    : isWomen
+  const accentBorderClass = isWomen
     ? 'border-[var(--women-rose)]/30'
     : 'border-mgsr-teal/30';
 
@@ -241,7 +235,6 @@ function LinkCard({
   const platformLabels: Record<string, string> = {
     men: isHebrew ? 'גברים' : 'Men',
     women: isHebrew ? 'נשים' : 'Women',
-    youth: isHebrew ? 'נוער' : 'Youth',
   };
 
   return (

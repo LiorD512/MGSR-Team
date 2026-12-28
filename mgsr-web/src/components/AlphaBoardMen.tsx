@@ -17,7 +17,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import { callShortlistAdd } from '@/lib/callables';
 import { getCurrentAccountForShortlist } from '@/lib/accounts';
 
@@ -459,7 +458,6 @@ export default function AlphaBoardMen() {
               BRIT / <strong>{t('nav_war_room')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

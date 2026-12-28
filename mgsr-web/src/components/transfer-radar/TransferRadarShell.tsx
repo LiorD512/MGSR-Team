@@ -2,7 +2,7 @@
 
 /**
  * Press Room (formerly Transfer Radar) page shell: men-only guard + the shared "brit-room" chrome (BritRail, top bar), same as Roster / Contacts / Requests.
- * Unauthenticated -> /login. Women/Youth -> /dashboard (same rule as War Room).
+ * Unauthenticated -> /login. Women -> /dashboard (same rule as War Room).
  */
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,7 +11,6 @@ import { usePlatform } from '@/contexts/PlatformContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import BritLoader from '@/components/BritLoader';
 import BritRail, { type BritRailActive } from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import { TRANSFER_RADAR_ENABLED } from '@/lib/featureFlags';
 import { useRadarT } from '@/lib/transferRadar/i18n';
 import '@/app/transfer-radar/transfer-radar.css';
@@ -24,7 +23,7 @@ export default function TransferRadarShell({ active, crumb, children }: { active
   const router = useRouter();
 
   useEffect(() => { if (!loading && !user) router.replace('/login'); }, [user, loading, router]);
-  useEffect(() => { if (platform === 'women' || platform === 'youth') router.replace('/dashboard'); }, [platform, router]);
+  useEffect(() => { if (platform === 'women') router.replace('/dashboard'); }, [platform, router]);
   useEffect(() => { if (!TRANSFER_RADAR_ENABLED) router.replace('/dashboard'); }, [router]);
   useEffect(() => { const prev = document.title; document.title = `${tr('nav')} · BRIT Sport Group`; return () => { document.title = prev; }; }, [tr]);
 
@@ -41,7 +40,6 @@ export default function TransferRadarShell({ active, crumb, children }: { active
           <header className="brit-topbar">
             <div>BRIT / <strong>{tr('nav')}</strong> / {crumb ? `${crumb} / ` : ''}{dateStr}</div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

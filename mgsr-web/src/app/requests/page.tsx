@@ -214,19 +214,12 @@ export default function RequestsPage() {
 
   const isHebrew = lang === 'he';
   const isWomen = platform === 'women';
-  const isYouth = platform === 'youth';
   const feedEventsCollection = FEED_EVENTS_COLLECTIONS[platform];
   const playerDocumentsCollection = PLAYER_DOCUMENTS_COLLECTIONS[platform];
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
   }, [user, loading, router]);
-
-  // Club requests screen is not used on the youth platform — bounce to the
-  // dashboard if someone lands on /requests while on youth (direct URL / back).
-  useEffect(() => {
-    if (platform === 'youth') router.replace('/dashboard');
-  }, [platform, router]);
 
   // Load agent English→Hebrew name map from Accounts
   useEffect(() => {
@@ -691,7 +684,7 @@ export default function RequestsPage() {
     setShareCreating(true);
     try {
       const token = await user.getIdToken();
-      const platformParam = isWomen ? 'women' : isYouth ? 'youth' : 'men';
+      const platformParam = isWomen ? 'women' : 'men';
       const countriesPayload = shareCountriesMode === 'selected'
         ? shareSelectedCountries.filter((country) => country.trim().length > 0)
         : [];
@@ -746,18 +739,12 @@ export default function RequestsPage() {
     );
   }
 
-  // Youth has no club-requests screen — render nothing while the effect above
-  // redirects to the dashboard.
-  if (platform === 'youth') {
-    return <BritLoader fullPage={true} />;
-  }
-
   // ── Men platform: "Light Management Room" full-bleed board ──
   if (platform === 'men') {
     return <MenRequests />;
   }
 
-  // Narrowed to 'women' | 'youth' below; alias keeps residual men branches typed.
+  // Narrowed to 'women' below; alias keeps residual men branches typed.
   const platformStr: string = platform;
 
   return (
@@ -768,9 +755,9 @@ export default function RequestsPage() {
           <div className="relative z-[1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-5">
             <div>
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-mgsr-text tracking-tight">
-                {isYouth ? t('requests_title_youth') : isWomen ? t('requests_title_women') : t('requests_title')}
+                {isWomen ? t('requests_title_women') : t('requests_title')}
               </h1>
-              <p className="text-mgsr-muted mt-2 text-sm">{isYouth ? t('requests_subtitle_youth') : isWomen ? t('requests_subtitle_women') : t('requests_subtitle')}</p>
+              <p className="text-mgsr-muted mt-2 text-sm">{isWomen ? t('requests_subtitle_women') : t('requests_subtitle')}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {pendingRequests.length > 0 && (
@@ -778,9 +765,7 @@ export default function RequestsPage() {
                   type="button"
                   onClick={() => setShowShareDialog(true)}
                   className={`px-4 py-2.5 rounded-2xl font-semibold transition border ${
-                    isYouth
-                      ? 'border-[var(--youth-cyan)]/30 text-[var(--youth-cyan)] hover:bg-[var(--youth-cyan)]/10'
-                      : isWomen
+                    isWomen
                       ? 'border-[var(--women-rose)]/30 text-[var(--women-rose)] hover:bg-[var(--women-rose)]/10'
                       : 'border-[var(--mgsr-gold)]/30 text-[var(--mgsr-gold)] hover:bg-[var(--mgsr-gold-dim)]'
                   }`}
@@ -796,9 +781,7 @@ export default function RequestsPage() {
                 type="button"
                 onClick={() => setShowAddSheet(true)}
                 className={`px-5 py-3 rounded-2xl font-semibold transition ${
-                  isYouth
-                    ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:opacity-90'
-                    : isWomen
+                  isWomen
                     ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:opacity-90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
                 }`}
@@ -809,9 +792,9 @@ export default function RequestsPage() {
           </div>
 
           {/* Summary strip with match stats */}
-          <div className={`relative z-[1] flex flex-wrap gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-5 p-3 sm:p-4 rounded-2xl brit-filter-tray ${isYouth ? 'shadow-[0_0_30px_rgba(0,212,255,0.06)]' : isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.06)]' : ''}`}>
+          <div className={`relative z-[1] flex flex-wrap gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-5 p-3 sm:p-4 rounded-2xl brit-filter-tray ${isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.06)]' : ''}`}>
           <div className="flex items-center gap-2">
-            <div className={`w-1.5 h-1.5 rounded-full ${isYouth ? 'bg-[var(--youth-cyan)]' : isWomen ? 'bg-[var(--women-rose)]' : 'bg-mgsr-teal'}`} />
+            <div className={`w-1.5 h-1.5 rounded-full ${isWomen ? 'bg-[var(--women-rose)]' : 'bg-mgsr-teal'}`} />
             <span className="text-mgsr-text font-semibold">{pendingRequests.length}</span>
             <span className="text-mgsr-muted text-sm">{t('requests_stat_total')}</span>
           </div>
@@ -956,15 +939,15 @@ export default function RequestsPage() {
 
         {loadingList ? (
           <div className="flex items-center justify-center py-20">
-            <div className={`flex items-center gap-3 ${isYouth ? 'text-[var(--youth-cyan)]/70' : isWomen ? 'text-[var(--women-rose)]/70' : 'text-mgsr-muted'}`}>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${isYouth ? 'bg-[var(--youth-cyan)]/50' : isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-mgsr-teal/50'}`} />
-              {isYouth ? t('requests_loading_youth') : isWomen ? t('requests_loading_women') : t('requests_loading')}
+            <div className={`flex items-center gap-3 ${isWomen ? 'text-[var(--women-rose)]/70' : 'text-mgsr-muted'}`}>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-mgsr-teal/50'}`} />
+              {isWomen ? t('requests_loading_women') : t('requests_loading')}
             </div>
           </div>
         ) : pendingRequests.length === 0 ? (
-          <div className={`relative overflow-hidden p-16 bg-mgsr-card/50 border border-mgsr-border rounded-2xl text-center ${isYouth ? 'shadow-[0_0_30px_rgba(0,212,255,0.06)]' : isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.06)]' : ''}`}>
-            <div className={`absolute inset-0 ${isYouth ? 'bg-[radial-gradient(ellipse_at_center,rgba(0,212,255,0.08)_0%,transparent_70%)]' : isWomen ? 'bg-[radial-gradient(ellipse_at_center,rgba(232,160,191,0.08)_0%,transparent_70%)]' : 'bg-[radial-gradient(ellipse_at_center,rgba(77,182,172,0.06)_0%,transparent_70%)]'}`} />
-            <p className="text-mgsr-muted text-lg relative">{isYouth ? t('requests_empty_youth') : isWomen ? t('requests_empty_women') : t('requests_empty')}</p>
+          <div className={`relative overflow-hidden p-16 bg-mgsr-card/50 border border-mgsr-border rounded-2xl text-center ${isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.06)]' : ''}`}>
+            <div className={`absolute inset-0 ${isWomen ? 'bg-[radial-gradient(ellipse_at_center,rgba(232,160,191,0.08)_0%,transparent_70%)]' : 'bg-[radial-gradient(ellipse_at_center,rgba(77,182,172,0.06)_0%,transparent_70%)]'}`} />
+            <p className="text-mgsr-muted text-lg relative">{isWomen ? t('requests_empty_women') : t('requests_empty')}</p>
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="p-12 bg-mgsr-card/50 border border-mgsr-border rounded-2xl text-center">
@@ -1213,7 +1196,7 @@ export default function RequestsPage() {
                                   )}
                                 </div>
 
-                                <div className={`grid grid-cols-1 ${mandateCount > 0 && !isWomen && !isYouth ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
+                                <div className={`grid grid-cols-1 ${mandateCount > 0 && !isWomen ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
                                   {/* Left: Roster Matches */}
                                   <div className="rounded-xl bg-mgsr-card border border-mgsr-border p-4">
                                     <h4 className="text-[11px] font-semibold uppercase tracking-wider text-mgsr-muted mb-3 flex items-center gap-1.5">
@@ -1289,7 +1272,7 @@ export default function RequestsPage() {
                                   </div>
 
                                   {/* Right: AI Scout (men only) */}
-                                  {!isWomen && !isYouth && (
+                                  {!isWomen && (
                                     <div className="rounded-xl bg-mgsr-card border border-mgsr-border p-4">
                                       <h4 className="text-[11px] font-semibold uppercase tracking-wider text-mgsr-muted mb-3 flex items-center gap-1.5">
                                         🤖 {isHebrew ? 'שחקנים מ-AI Scout' : 'AI Scout Suggestions'}
@@ -1359,7 +1342,7 @@ export default function RequestsPage() {
                                 </div>
 
                                 {/* Club Intelligence — men only, needs clubTmProfile */}
-                                {!isWomen && !isYouth && r.clubTmProfile && (() => {
+                                {!isWomen && r.clubTmProfile && (() => {
                                   const clubUrl = r.clubTmProfile!;
                                   const reqId = r.id!;
                                   const isLoading = clubIntelLoading === reqId;
@@ -1406,7 +1389,6 @@ export default function RequestsPage() {
           onClose={() => { setShowAddSheet(false); setEditingRequest(null); }}
           onSaved={() => { setEditingRequest(null); }}
           isWomen={isWomen}
-          isYouth={isYouth}
           editRequest={editingRequest}
         />
 
@@ -1553,9 +1535,7 @@ export default function RequestsPage() {
                   disabled={shareCreating || (shareCountriesMode === 'selected' && shareSelectedCountries.length === 0)}
                   onClick={async () => createAndShareRequestLink(true)}
                   className={`w-full px-4 py-3 rounded-xl font-semibold transition text-sm ${
-                    isYouth
-                      ? 'bg-[var(--youth-cyan)]/10 text-[var(--youth-cyan)] hover:bg-[var(--youth-cyan)]/20 border border-[var(--youth-cyan)]/20'
-                      : isWomen
+                    isWomen
                       ? 'bg-[var(--women-rose)]/10 text-[var(--women-rose)] hover:bg-[var(--women-rose)]/20 border border-[var(--women-rose)]/20'
                       : 'bg-mgsr-teal/10 text-mgsr-teal hover:bg-mgsr-teal/20 border border-mgsr-teal/20'
                   } disabled:opacity-50`}
@@ -1606,7 +1586,6 @@ export default function RequestsPage() {
             isHebrew={isHebrew}
             isRtl={isRtl}
             isWomen={isWomen}
-            isYouth={isYouth}
             user={user}
             onClose={() => setShowManageLinks(false)}
           />

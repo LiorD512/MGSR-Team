@@ -5,7 +5,7 @@
  *
  * Self-contained full-bleed light layout (shared BritRail + .brit-room), for the
  * men platform only. Owns its Firestore subscription and reproduces the real
- * filter/sort/actions of the shortlist screen. Women & youth keep the standard
+ * filter/sort/actions of the shortlist screen. Women keeps the standard
  * shortlist screen. No market-value graph (per product request) — value change
  * is shown as a compact ▲/▼ % badge.
  */
@@ -36,7 +36,6 @@ import {
 import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import NoteTextarea, { type NoteAccount } from '@/components/NoteTextarea';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import MenAddPlayerDrawer from '@/components/MenAddPlayerDrawer';
 import MenShortlistDrawer, { type ShortlistDrawerEntry } from '@/components/MenShortlistDrawer';
@@ -436,7 +435,6 @@ export default function MenShortlist() {
               BRIT / <strong>{t('nav_shortlist')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

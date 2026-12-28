@@ -1,4 +1,4 @@
-/** Shared birthday logic for the "Light Management Room" dashboards (men + youth). */
+/** Shared birthday logic for the "Light Management Room" dashboards. */
 
 /** Parse dateOfBirth strings in common formats → { month (0-based), day, year }. */
 export function parseDob(dob: string | undefined): { month: number; day: number; year: number } | null {

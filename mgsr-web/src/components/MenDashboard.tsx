@@ -26,7 +26,6 @@ import BritBirthdaysModule from '@/components/BritBirthdaysModule';
 import BritRail from '@/components/BritRail';
 import RosterIntelligence from '@/components/tiering/RosterIntelligence';
 import { LEVEL_FOCUS_ENABLED } from '@/lib/featureFlags';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import { type MatchdaySeed } from '@/components/MatchdayGeneratorModal';
 import MatchdayDrawer from '@/components/MatchdayDrawer';
 import NotificationPrompt from '@/components/NotificationPrompt';
@@ -865,7 +864,6 @@ export default function MenDashboard({
               BRIT / <strong>{t('nav_dashboard')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>
                 {lang === 'en' ? 'HE / EN' : 'EN / HE'}
               </button>

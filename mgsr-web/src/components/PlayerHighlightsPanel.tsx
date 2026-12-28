@@ -246,9 +246,9 @@ interface PlayerHighlightsPanelProps {
   clubCountry?: string;
   isRtl?: boolean;
   /** Firestore collection for saving pinned highlights (default: Players) */
-  playerCollection?: 'Players' | 'PlayersWomen' | 'PlayersYouth';
+  playerCollection?: 'Players' | 'PlayersWomen';
   /** Accent variant for styling (women uses rose instead of teal) */
-  accentVariant?: 'teal' | 'women' | 'youth';
+  accentVariant?: 'teal' | 'women';
 }
 
 type Mode = 'pinned' | 'select' | 'replace';

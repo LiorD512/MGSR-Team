@@ -2,11 +2,9 @@
  * POST /api/share/generate-scout-report
  * Builds a short template scout report for sharing with clubs. No AI.
  * Men/Women: player profile + scout-server stats (similar_players, FM intelligence).
- * Youth: IFA (football.org.il) profile and stats when ifaUrl provided.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { extractPlayerIdFromUrl } from '@/lib/api';
-import { fetchIFAProfile, normalizeIfaUrl, isValidIfaUrl } from '@/lib/ifa';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,7 +29,6 @@ interface PlayerPayload {
   marketValueHistory?: { value?: string; date?: number }[];
   currentClub?: { clubName?: string; clubLogo?: string; clubCountry?: string };
   age?: string;
-  ageGroup?: string;
   dateOfBirth?: string;
   height?: string;
   nationality?: string;
@@ -41,8 +38,6 @@ interface PlayerPayload {
   onLoanFromClub?: string;
   agency?: string;
   tmProfile?: string;
-  ifaUrl?: string;
-  ifaStats?: { season?: string; matches?: number; goals?: number; assists?: number; yellowCards?: number; redCards?: number };
 }
 
 interface ScoutData {
@@ -134,68 +129,17 @@ function buildTemplateScoutReport(
   return parts.join(' ');
 }
 
-/** Youth-specific template when no Transfermarkt/FM data — one paragraph using IFA stats */
-function buildYouthTemplateScoutReport(
-  player: PlayerPayload,
-  ifaProfile: { fullName?: string; fullNameHe?: string; currentClub?: string; positions?: string[]; stats?: { matches?: number; goals?: number; assists?: number } },
-  lang: 'he' | 'en'
-): string {
-  const isHe = lang === 'he';
-  const name = (isHe ? player.fullNameHe || player.fullName : player.fullName || player.fullNameHe) || ifaProfile.fullName || ifaProfile.fullNameHe || '—';
-  const pos = player.positions?.filter(Boolean).join(', ') || ifaProfile.positions?.join(', ') || '—';
-  const club = player.currentClub?.clubName || (typeof player.currentClub === 'string' ? player.currentClub : null) || ifaProfile.currentClub || '—';
-  const ageGroup = player.ageGroup || '—';
-  const nat = player.nationality || '—';
-  const stats = player.ifaStats ?? ifaProfile.stats;
-
-  const parts: string[] = [];
-  parts.push(`${name}, ${ageGroup}, ${pos} ${isHe ? 'מ' : 'from'} ${club} (${nat}).`);
-
-  if (stats) {
-    const statParts: string[] = [];
-    if (stats.matches != null) statParts.push(`${stats.matches} ${isHe ? 'משחקים' : 'matches'}`);
-    if (stats.goals != null) statParts.push(`${stats.goals} ${isHe ? 'שערים' : 'goals'}`);
-    if (stats.assists != null) statParts.push(`${stats.assists} ${isHe ? 'בישולים' : 'assists'}`);
-    if (statParts.length) parts.push(statParts.join(', ') + '.');
-  }
-
-  parts.push(isHe ? 'שחקן נוער מבטיח עם פוטנציאל להתפתחות.' : 'Promising youth player with development potential.');
-
-  return parts.join(' ');
-}
-
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as { player: PlayerPayload; lang?: string; platform?: string; targetClub?: string; targetClubRequest?: { position?: string; salaryRange?: string; transferFee?: string; dominateFoot?: string } };
     // targetClub / targetClubRequest are still accepted for backward compatibility but unused (no AI).
-    const { player, lang = 'en', platform } = body;
+    const { player, lang = 'en' } = body;
     if (!player) return NextResponse.json({ scoutReport: '' });
 
     const langKey = (lang === 'he' || lang === 'iw' ? 'he' : 'en') as 'he' | 'en';
-    const isYouth = platform === 'youth';
-
-    let ifaProfile: { fullName?: string; fullNameHe?: string; currentClub?: string; positions?: string[]; dateOfBirth?: string; nationality?: string; height?: string; foot?: string; stats?: { matches?: number; goals?: number; assists?: number; yellowCards?: number; redCards?: number } } | null = null;
-    if (isYouth && player.ifaUrl && isValidIfaUrl(player.ifaUrl)) {
-      try {
-        const profile = await fetchIFAProfile(normalizeIfaUrl(player.ifaUrl));
-        ifaProfile = {
-          fullName: profile.fullName,
-          fullNameHe: profile.fullNameHe,
-          currentClub: profile.currentClub,
-          positions: profile.positions,
-          dateOfBirth: profile.dateOfBirth,
-          nationality: profile.nationality,
-          height: profile.height,
-          foot: profile.foot,
-          stats: profile.stats,
-        };
-      } catch (e) {
-        console.error('[share] IFA profile fetch failed for youth:', e);
-      }
-    }
 
     let scoutData: ScoutData | undefined;
-    if (!isYouth && player.tmProfile && player.fullName) {
+    if (player.tmProfile && player.fullName) {
       try {
         scoutData = await fetchScoutData(
           player.tmProfile,
@@ -209,9 +153,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const scoutReport = isYouth
-      ? buildYouthTemplateScoutReport(player, ifaProfile ?? {}, langKey)
-      : buildTemplateScoutReport(player, scoutData, langKey);
+    const scoutReport = buildTemplateScoutReport(player, scoutData, langKey);
 
     return NextResponse.json({ scoutReport });
   } catch (e) {

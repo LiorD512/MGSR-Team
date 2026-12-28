@@ -1,6 +1,6 @@
 'use client';
 
-/** "Player birthdays" module of the Light Management Room dashboards — shared by men and youth so both stay identical. */
+/** "Player birthdays" module of the Light Management Room dashboards. */
 import { useMemo } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { openWhatsAppWithMessage } from '@/lib/whatsapp';

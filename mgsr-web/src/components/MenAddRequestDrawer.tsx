@@ -6,7 +6,7 @@
  * Same drawer + guided-accordion pattern as MenAddPlayerDrawer, adapted for the
  * multi-position club-request flow: Club → Positions → Requirements (per
  * position) → Review → Done. Creates one ClubRequest per selected position via
- * callRequestsCreate. Men only — women/youth and men-edit keep AddRequestSheet.
+ * callRequestsCreate. Men only — women and men-edit keep AddRequestSheet.
  *
  * Step 1 also offers "Import from document": a club requirements file (PDF / image) is read by
  * /api/requests/extract-document and pre-fills club + positions + requirements. Salary and fee are

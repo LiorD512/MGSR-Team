@@ -30,7 +30,7 @@ export default function WindowFocusPage() {
     if (!authLoading && !user) router.replace('/login');
   }, [authLoading, user, router]);
 
-  // Men only for now (the rail entry is hidden for youth; women uses a different shell).
+  // Men only for now (women uses a different shell).
   useEffect(() => {
     if (platform && platform !== 'men') router.replace('/dashboard');
   }, [platform, router]);

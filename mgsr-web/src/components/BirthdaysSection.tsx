@@ -8,7 +8,6 @@ import { db } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { callBirthdayWishSend } from '@/lib/callables';
 import type { WomanPlayer } from '@/lib/playersWomen';
-import type { YouthPlayer } from '@/lib/playersYouth';
 
 export interface MenPlayerForBirthday {
   id: string;
@@ -28,14 +27,12 @@ interface BirthdayPlayer {
   club?: string;
   phone: string;
   turnsAge: number;
-  /** ageGroup for youth, e.g. "U-17" */
-  ageGroup?: string;
   /** Agent in charge name */
   agentInChargeName?: string;
   /** day-of-month + month for upcoming sorting */
   daysUntil: number;
   dateLabel: string;
-  platform: 'men' | 'women' | 'youth';
+  platform: 'men' | 'women';
 }
 
 /** Parse dateOfBirth strings in common formats → { month (0-based), day, year } */
@@ -68,14 +65,13 @@ function computeAge(year: number): number {
 interface Props {
   menPlayers?: MenPlayerForBirthday[];
   womenPlayers: WomanPlayer[];
-  youthPlayers: YouthPlayer[];
   userName: string;
   userNameEn: string;
 }
 
-export default function BirthdaysSection({ menPlayers = [], womenPlayers, youthPlayers, userName, userNameEn }: Props) {
+export default function BirthdaysSection({ menPlayers = [], womenPlayers, userName, userNameEn }: Props) {
   const { t, isRtl } = useLanguage();
-  const { isWomen, isYouth } = usePlatform();
+  const { isWomen } = usePlatform();
   const [showUpcoming, setShowUpcoming] = useState(false);
   const [sentWishes, setSentWishes] = useState<Set<string>>(new Set());
 
@@ -95,7 +91,7 @@ export default function BirthdaysSection({ menPlayers = [], womenPlayers, youthP
 
     // Only process players for the current platform
     // Men players
-    if (!isWomen && !isYouth) {
+    if (!isWomen) {
       for (const p of menPlayers) {
         if (!p.playerPhoneNumber) continue;
         const dob = p.dateOfBirth || p.passportDetails?.dateOfBirth;
@@ -142,35 +138,10 @@ export default function BirthdaysSection({ menPlayers = [], womenPlayers, youthP
       }
     }
 
-    // Youth players
-    if (isYouth) {
-      for (const p of youthPlayers) {
-        if (!p.playerPhoneNumber) continue;
-        const dob = p.dateOfBirth || (p.passportDetails as { dateOfBirth?: string } | undefined)?.dateOfBirth;
-        const parsed = parseDob(dob);
-        if (!parsed) continue;
-        const days = daysUntilBirthday(parsed);
-        all.push({
-          id: p.id,
-          fullName: p.fullName,
-          profileImage: p.profileImage,
-          club: p.currentClub?.clubName,
-          phone: p.playerPhoneNumber,
-          turnsAge: computeAge(parsed.year),
-          ageGroup: p.ageGroup,
-          agentInChargeName: p.agentInChargeName,
-          daysUntil: days === 0 ? 0 : days,
-          dateLabel: new Date(new Date().getFullYear(), parsed.month, parsed.day)
-            .toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric' }),
-          platform: 'youth',
-        });
-      }
-    }
-
     const today = all.filter((p) => p.daysUntil === 0);
     const upcoming = all.filter((p) => p.daysUntil > 0 && p.daysUntil <= 7).sort((a, b) => a.daysUntil - b.daysUntil);
     return { todayBirthdays: today, upcomingBirthdays: upcoming };
-  }, [menPlayers, womenPlayers, youthPlayers, isRtl, isWomen, isYouth]);
+  }, [menPlayers, womenPlayers, isRtl, isWomen]);
 
   // Hide entire section when nothing to show
   if (todayBirthdays.length === 0 && upcomingBirthdays.length === 0) return null;
@@ -184,29 +155,21 @@ export default function BirthdaysSection({ menPlayers = [], womenPlayers, youthP
     callBirthdayWishSend({ year, playerId: player.id, sentBy: userNameEn }).catch(() => {});
   };
 
-  const accentColor = isYouth ? 'var(--youth-cyan)' : isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)';
+  const accentColor = isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)';
 
-  const cardClass = isYouth
-    ? 'bg-mgsr-card/40 border-[var(--youth-cyan)]/15 hover:border-[var(--youth-cyan)]/40'
-    : isWomen
+  const cardClass = isWomen
     ? 'bg-mgsr-card/50 border-[var(--women-rose)]/15 hover:border-[var(--women-rose)]/40'
     : 'bg-mgsr-card/80 border-mgsr-border hover:border-[var(--mgsr-accent)]/40';
 
-  const iconBg = isYouth
-    ? 'bg-[rgba(0,212,255,0.15)]'
-    : isWomen
+  const iconBg = isWomen
     ? 'bg-[rgba(232,160,191,0.15)]'
     : 'bg-[rgba(77,182,172,0.15)]';
 
-  const badgeBg = isYouth
-    ? 'bg-[rgba(0,212,255,0.2)] text-[var(--youth-cyan)]'
-    : isWomen
+  const badgeBg = isWomen
     ? 'bg-[rgba(232,160,191,0.2)] text-[var(--women-rose)]'
     : 'bg-[rgba(77,182,172,0.2)] text-[var(--mgsr-accent)]';
 
-  const ageBadge = isYouth
-    ? 'bg-[rgba(0,212,255,0.12)] text-[var(--youth-cyan)]'
-    : isWomen
+  const ageBadge = isWomen
     ? 'bg-[rgba(232,160,191,0.12)] text-[var(--women-rose)]'
     : 'bg-[rgba(77,182,172,0.12)] text-[var(--mgsr-accent)]';
 
@@ -246,9 +209,7 @@ export default function BirthdaysSection({ menPlayers = [], womenPlayers, youthP
                 <p className="text-sm font-semibold text-white truncate">{player.fullName}</p>
                 <div className="flex items-center gap-1.5 mt-0.5 text-xs text-mgsr-muted">
                   {player.club && <span className="truncate">{player.club}</span>}
-                  {player.club && player.ageGroup && <span>·</span>}
-                  {player.ageGroup && <span>{player.ageGroup}</span>}
-                  {(player.club || player.ageGroup) && <span>·</span>}
+                  {player.club && <span>·</span>}
                   <span className={`font-bold px-1.5 py-px rounded ${ageBadge}`}>
                     {t(player.platform === 'women' ? 'birthdays_turns_female' : 'birthdays_turns_male')} {player.turnsAge}
                   </span>
