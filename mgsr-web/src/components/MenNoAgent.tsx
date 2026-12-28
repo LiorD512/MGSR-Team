@@ -370,7 +370,7 @@ function MatchStrip({ match }: { match: MatchResult }) {
   );
 }
 
-function NoAgentCard({
+export function NoAgentCard({
   row, isInShortlist, isAdding, onAddToShortlist, onSetTriage, onClearTriage,
 }: {
   row: NoAgentRow;
