@@ -6,6 +6,9 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import BritLoader from '@/components/BritLoader';
 import BritRail from '@/components/BritRail';
 import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
@@ -303,6 +306,9 @@ const VARIANTS = {
 } as const;
 
 export default function NoAgentFilterMock() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  useEffect(() => { if (!loading && !user) router.replace('/login'); }, [user, loading, router]);
   const f = useFilters();
   const [v, setV] = useState<keyof typeof VARIANTS>('a');
   useEffect(() => {
@@ -321,6 +327,8 @@ export default function NoAgentFilterMock() {
       )}
     </>
   );
+
+  if (loading || !user) return <BritLoader fullPage={true} />;
 
   return (
     <div className="brit-room" dir="ltr" lang="en">
