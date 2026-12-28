@@ -284,7 +284,7 @@ export default function AddContactSheet({
             disabled={saving}
             className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
               isWomen
-                  ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                  ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                   : 'bg-mgsr-teal text-mgsr-dark hover:bg-mgsr-teal/90'
             }`}
           >

@@ -215,7 +215,7 @@ export default function ContactsPage() {
               onClick={() => setShowAddSheet(true)}
               className={`shrink-0 px-5 py-2.5 rounded-xl font-semibold transition ${
                 isWomen
-                    ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                    ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:bg-[var(--mgsr-accent)]/90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
               }`}
             >

@@ -11,7 +11,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import BritRail from '@/components/BritRail';
+import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 
 type SortMode = 'date_desc' | 'date_asc' | 'value_desc' | 'value_asc';
 
@@ -106,6 +108,10 @@ export default function MenClubChanges(props: MenClubChangesProps) {
   } = props;
 
   const { t, lang, setLang, isRtl } = useLanguage();
+  // Mobile: filter tray becomes a bottom sheet (see BritFilterSheetPortal).
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const isMobileSheet = useMediaQuery('(max-width: 900px)');
+  const activeFilterCount = positionFilter ? 1 : 0;
 
   const dateStr = new Date().toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   const timeStr = new Date().toLocaleTimeString(isRtl ? 'he-IL' : 'en-US', { hour: '2-digit', minute: '2-digit' });
@@ -156,8 +162,28 @@ export default function MenClubChanges(props: MenClubChangesProps) {
               </div>
             </section>
 
-            {/* Filters */}
-            <section className="brit-tray">
+            {/* Mobile filter bar — search + Filter button (opens tray as sheet) */}
+            <div className="brit-mfilter">
+              <label className="brit-search brit-mfilter-search">
+                <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('club_change_notifications_search')} aria-label={t('club_change_notifications_search')} />
+                {search && <button type="button" className="brit-search-clear" onClick={() => setSearch('')} aria-label={t('players_clear_filters')}>×</button>}
+              </label>
+              <button type="button" className="brit-mfilter-btn" onClick={() => setFilterSheetOpen(true)} aria-expanded={filterSheetOpen}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h18M6 12h12M10 20h4" /></svg>
+                <span>{t('filters')}</span>
+                {activeFilterCount > 0 && <span className="brit-mfilter-count">{activeFilterCount}</span>}
+              </button>
+            </div>
+
+            {/* Filter tray — inline on desktop; bottom sheet (portaled to <body>) on mobile */}
+            <BritFilterSheetPortal active={isMobileSheet} isRtl={isRtl}>
+            <div className={`brit-tray-scrim${filterSheetOpen ? ' open' : ''}`} onClick={() => setFilterSheetOpen(false)} aria-hidden />
+            <section className="brit-tray" aria-label={t('filters')} data-sheet-open={filterSheetOpen ? 'true' : 'false'}>
+              <div className="brit-tray-sheet-head">
+                <h3>{t('filters')}</h3>
+                <button type="button" onClick={() => setFilterSheetOpen(false)} aria-label={t('common_close') || 'Close'}>×</button>
+              </div>
               <label className="brit-search">
                 <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('club_change_notifications_search')} />
@@ -173,7 +199,18 @@ export default function MenClubChanges(props: MenClubChangesProps) {
                   ))}
                 </div>
               </div>
+
+              {/* Sticky sheet footer (mobile only) */}
+              <div className="brit-tray-sheet-foot">
+                {activeFilterCount > 0 && (
+                  <button type="button" className="reset" onClick={() => setPositionFilter(null)}>{t('players_clear_filters')}</button>
+                )}
+                <button type="button" className="apply" onClick={() => setFilterSheetOpen(false)}>
+                  {t('club_change_notifications_room_showing').replace('{n}', String(filteredCount)).replace('{total}', String(totalCount))}
+                </button>
+              </div>
             </section>
+            </BritFilterSheetPortal>
 
             {/* Sort row */}
             <div className="brit-cc-sortrow">

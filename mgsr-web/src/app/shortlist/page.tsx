@@ -862,7 +862,7 @@ export default function ShortlistPage() {
               href="/players/add?shortlist=1"
               className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold transition-all hover:scale-[1.02] ${
                 isWomen
-                    ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                    ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:bg-[var(--mgsr-accent)]/90'
               }`}
             >
@@ -1075,7 +1075,7 @@ export default function ShortlistPage() {
                   href="/players/add?shortlist=1"
                   className={`inline-block px-5 py-2.5 rounded-xl font-semibold transition ${
                     isWomen
-                        ? 'bg-[var(--women-gradient)] text-white hover:opacity-90'
+                        ? 'bg-[image:var(--women-gradient)] text-white hover:opacity-90'
                         : 'border border-[var(--mgsr-accent)] text-[var(--mgsr-accent)] hover:bg-[var(--mgsr-accent)]/10'
                   }`}
                 >

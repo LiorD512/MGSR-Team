@@ -912,7 +912,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                 (step === 1 && !canProceedStep1) ||
                 (step === 2 && !canProceedStep2)
               }
-              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
+              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
             >
               {t('requests_next')}
             </button>
@@ -921,7 +921,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
+              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 ${isWomen ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
             >
               {saving
                 ? (savingProgress.total > 1

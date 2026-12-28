@@ -779,7 +779,7 @@ export default function PlayersPage() {
               href="/players/add"
               className={`inline-flex items-center justify-center gap-2 font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] ${
                 isWomen
-                    ? 'px-6 py-3 rounded-2xl bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                    ? 'px-6 py-3 rounded-2xl bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'px-5 py-3 rounded-2xl bg-[var(--mgsr-accent)] text-mgsr-dark hover:opacity-90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
               }`}
             >
@@ -1288,7 +1288,7 @@ export default function PlayersPage() {
                 href="/players/add"
                 className={`inline-block px-6 py-3 font-semibold transition relative ${
                   isWomen
-                      ? 'rounded-2xl bg-[var(--women-gradient)] text-white hover:opacity-90'
+                      ? 'rounded-2xl bg-[image:var(--women-gradient)] text-white hover:opacity-90'
                       : 'rounded-xl bg-mgsr-teal text-mgsr-dark hover:bg-mgsr-teal/90'
                 }`}
               >

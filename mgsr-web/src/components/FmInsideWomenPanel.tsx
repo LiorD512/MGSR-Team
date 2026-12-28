@@ -154,7 +154,7 @@ function NoMatchState({
                   value={pasteValue}
                   onChange={(e) => setPasteValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handlePaste()}
-                  className="flex-1 px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-sm text-mgsr-text placeholder:text-mgsr-muted/70 focus:outline-none focus:border-[var(--women-rose)]/50 focus:ring-2 focus:ring-[var(--women-rose)]/15"
+                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-sm text-mgsr-text placeholder:text-mgsr-muted/70 focus:outline-none focus:border-[var(--women-rose)]/50 focus:ring-2 focus:ring-[var(--women-rose)]/15"
                 />
                 <button
                   type="button"

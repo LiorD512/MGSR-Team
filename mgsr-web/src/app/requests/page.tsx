@@ -782,7 +782,7 @@ export default function RequestsPage() {
                 onClick={() => setShowAddSheet(true)}
                 className={`px-5 py-3 rounded-2xl font-semibold transition ${
                   isWomen
-                    ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
+                    ? 'bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:opacity-90 shadow-[0_16px_40px_rgba(200,169,104,0.18)]'
                 }`}
               >
@@ -969,7 +969,7 @@ export default function RequestsPage() {
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden sm:table-cell">{isHebrew ? 'דמי העברה' : 'Fee'}</th>
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden sm:table-cell">{isHebrew ? 'גיל' : 'Age'}</th>
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted">{isHebrew ? 'התאמות' : 'Matches'}</th>
-                    <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted">{isHebrew ? 'מנדט' : 'Mandate'}</th>
+                    <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden sm:table-cell">{isHebrew ? 'מנדט' : 'Mandate'}</th>
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden md:table-cell">{isHebrew ? 'איש קשר' : 'Contact'}</th>
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden lg:table-cell">{isHebrew ? 'הערות' : 'Notes'}</th>
                     <th className="text-start px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-mgsr-muted hidden sm:table-cell">{isHebrew ? 'תגיות' : 'Tags'}</th>
@@ -1070,8 +1070,8 @@ export default function RequestsPage() {
                             </div>
                           </td>
 
-                          {/* Mandate */}
-                          <td className="px-3 py-3">
+                          {/* Mandate (desktop column; shown in the expanded row on mobile) */}
+                          <td className="px-3 py-3 hidden sm:table-cell">
                             <div className="flex items-center gap-1.5">
                               {mandateCount > 0 ? (
                                 <>
@@ -1180,6 +1180,9 @@ export default function RequestsPage() {
                                       <p className="text-sm font-semibold text-mgsr-text">{ageStr || '—'}</p>
                                     </div>
                                   </div>
+                                  {mandateCount > 0 && (
+                                    <p className="text-xs text-emerald-400 font-semibold">✍ {mandateCount} {isHebrew ? 'מנדט' : 'Mandate'}</p>
+                                  )}
                                   {r.notes && (
                                     <p className="text-xs text-mgsr-muted italic border-s-2 border-purple-500/40 ps-2" dir={isHebrew ? 'rtl' : 'ltr'}>{r.notes}</p>
                                   )}

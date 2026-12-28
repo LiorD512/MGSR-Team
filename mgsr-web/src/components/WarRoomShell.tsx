@@ -20,7 +20,7 @@ interface WarRoomShellProps {
 }
 
 export default function WarRoomShell({ active, crumb, children }: WarRoomShellProps) {
-  const { t, isRtl, lang } = useLanguage();
+  const { t, isRtl, lang, setLang } = useLanguage();
 
   const dateStr = useMemo(() => {
     const now = new Date();
@@ -51,6 +51,7 @@ export default function WarRoomShell({ active, crumb, children }: WarRoomShellPr
               BRIT / <strong>{t('nav_war_room')}</strong> / {crumb} / {dateStr}
             </div>
             <div className="brit-actions">
+              <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>
           </header>

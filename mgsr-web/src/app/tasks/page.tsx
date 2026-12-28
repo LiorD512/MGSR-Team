@@ -550,7 +550,7 @@ export default function TasksPage() {
               onClick={() => setShowAdd(true)}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-semibold transition ${
                 isWomen
-                  ? 'rounded-2xl bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90 hover:-translate-y-0.5'
+                  ? 'rounded-2xl bg-[image:var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90 hover:-translate-y-0.5'
                     : 'rounded-2xl bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-lg shadow-[rgba(245,200,116,0.20)] hover:shadow-[rgba(245,200,116,0.32)] hover:-translate-y-0.5'
               }`}
             >
@@ -1147,7 +1147,7 @@ export default function TasksPage() {
                 <button
                   onClick={createTask}
                   disabled={addSaving || !addTitle.trim()}
-                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
+                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[image:var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
                 >
                   {addSaving ? '...' : t('tasks_create')}
                 </button>
@@ -1265,7 +1265,7 @@ export default function TasksPage() {
                 <button
                   onClick={updateTask}
                   disabled={editSaving || !editTitle.trim()}
-                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
+                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[image:var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
                 >
                   {editSaving ? '...' : t('tasks_save')}
                 </button>

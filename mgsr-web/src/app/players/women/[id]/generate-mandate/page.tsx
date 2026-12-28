@@ -734,7 +734,7 @@ export default function GenerateMandateWomenPage() {
                 type="button"
                 onClick={confirmModalSelection}
                 disabled={!canAddInModal}
-                className="w-full py-3 rounded-xl bg-[var(--women-gradient)] text-white font-semibold shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-3 rounded-xl bg-[image:var(--women-gradient)] text-white font-semibold shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('mandate_sheet_add_button')}
               </button>
