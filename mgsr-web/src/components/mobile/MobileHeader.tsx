@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { usePlatform } from '@/contexts/PlatformContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PlatformSwitcher } from '@/components/PlatformSwitcher';
 import NotificationBell from '@/components/NotificationBell';
 import { WEB_TASKS_ENABLED } from '@/lib/featureFlags';
 
@@ -52,9 +51,7 @@ export default function MobileHeader() {
   const deskTitle =
     platform === 'women'
       ? t('mobile_header_desk_women')
-      : platform === 'youth'
-        ? t('mobile_header_desk_youth')
-        : t('mobile_header_desk_men');
+      : t('mobile_header_desk_men');
 
   // Show back button on detail pages
   const isDetailPage = pathname.startsWith('/players/') && pathname !== '/players' && pathname !== '/players/add';
@@ -98,10 +95,9 @@ export default function MobileHeader() {
           <h1 className="text-sm font-semibold text-mgsr-text truncate">{title}</h1>
         </div>
 
-        {/* Right: notification bell + platform switch + language */}
+        {/* Right: notification bell + language */}
         <div className="flex items-center gap-1 shrink-0">
           <NotificationBell variant="header" />
-          <PlatformSwitcher variant="compact" />
           <button
             onClick={() => setLang(isRtl ? 'en' : 'he')}
             className="w-10 h-10 flex items-center justify-center rounded-lg text-xs font-medium text-mgsr-muted hover:text-[var(--mgsr-accent)] hover:bg-mgsr-dark/50 transition"

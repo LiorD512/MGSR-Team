@@ -9,7 +9,7 @@
  * automatically switches the type to Heebo (see the [dir=rtl] overrides).
  *
  * This component owns its Firestore subscriptions and reproduces the exact
- * filter/sort behavior of the previous men players screen. Women & youth keep
+ * filter/sort behavior of the previous men players screen. Women keeps
  * the standard AppLayout players screen.
  */
 
@@ -30,7 +30,6 @@ import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import BritRail from '@/components/BritRail';
 import WindowFocusButton from '@/components/WindowFocusButton';
 import { useWindowFocusIndex } from '@/lib/windowFocusHooks';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import MenAddPlayerDrawer from '@/components/MenAddPlayerDrawer';
 import { isPlayerOurAsset } from '@/lib/transfermarkt-utils';
@@ -600,7 +599,6 @@ export default function MenPlayers() {
               BRIT / <strong>{t('nav_players')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>
                 {lang === 'en' ? 'HE / EN' : 'EN / HE'}
               </button>

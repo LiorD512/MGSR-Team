@@ -6,7 +6,7 @@
  * Same drawer + guided-accordion pattern as the other add drawers, for the
  * contacts CRM: Type (Club/Agency) → Organisation (name, country, role) →
  * Person (name, phone) → Done. Saves via callContactsCreate. Men only —
- * women/youth and men-edit keep AddContactSheet.
+ * women and men-edit keep AddContactSheet.
  */
 
 import { useCallback, useEffect, useState } from 'react';

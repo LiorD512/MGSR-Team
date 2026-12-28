@@ -94,12 +94,12 @@ const MAX_PINNED = 2;
 export async function savePinnedHighlights(
   playerId: string,
   videos: HighlightVideo[],
-  playerCollection: 'Players' | 'PlayersWomen' | 'PlayersYouth' = 'Players'
+  playerCollection: 'Players' | 'PlayersWomen' = 'Players'
 ): Promise<void> {
   const { callPlayersUpdate } = await import('@/lib/callables');
-  const platform = playerCollection === 'PlayersWomen' ? 'women' : playerCollection === 'PlayersYouth' ? 'youth' : 'men';
-  // Youth has no video limit; men/women are capped at MAX_PINNED
-  const limited = playerCollection === 'PlayersYouth' ? videos : videos.slice(0, MAX_PINNED);
+  const platform = playerCollection === 'PlayersWomen' ? 'women' : 'men';
+  // men/women are capped at MAX_PINNED
+  const limited = videos.slice(0, MAX_PINNED);
   const toSave = limited.map((v) => ({
     id: v.id,
     source: v.source,

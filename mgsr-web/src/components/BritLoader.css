@@ -241,12 +241,7 @@
     background-position: 200% 0;
   }
 }
-
 /* Dark mode support */
-[data-platform='women'] .brit-loader-fullpage,
-[data-platform='youth'] .brit-loader-fullpage {
-  background: linear-gradient(135deg, #f5f1e8 0%, #faf7f0 100%);
-}
 
 /* Responsive design */
 @media (max-width: 768px) {

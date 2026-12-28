@@ -149,7 +149,7 @@ export default function SharedPlayerContent({
           scoutReport: editedReport,
           highlights: data.highlights,
           lang: data.lang,
-          platform: (platformParam || data.platform || 'men') as 'men' | 'women' | 'youth',
+          platform: (platformParam || data.platform || 'men') as 'men' | 'women',
         },
         getIdToken
       );

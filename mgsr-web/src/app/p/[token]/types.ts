@@ -34,7 +34,7 @@ export interface ShareData {
   scoutReport?: string;
   highlights?: SharedHighlightVideo[];
   lang?: 'he' | 'en';
-  platform?: 'men' | 'women' | 'youth';
+  platform?: 'men' | 'women';
   familyStatus?: { isMarried?: boolean; kidsCount?: number };
   englishLevel?: string;
   gpsData?: SharedGpsData;

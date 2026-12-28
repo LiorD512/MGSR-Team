@@ -35,10 +35,8 @@ import { useIsMobile } from '@/hooks/useMediaQuery';
 import { getCountryDisplayName } from '@/lib/countryTranslations';
 import { toWhatsAppUrl } from '@/lib/whatsapp';
 import { usePlatform } from '@/contexts/PlatformContext';
-import { PlatformSwitcher } from '@/components/PlatformSwitcher';
 import NotificationBell from '@/components/NotificationBell';
 import { subscribePlayersWomen, type WomanPlayer } from '@/lib/playersWomen';
-import { subscribePlayersYouth, type YouthPlayer } from '@/lib/playersYouth';
 import { saveAccountLanguage } from '@/lib/accounts';
 import {
   FEED_EVENTS_COLLECTIONS,
@@ -52,7 +50,6 @@ import ForeignArrivalsPanel from '@/components/ForeignArrivalsPanel';
 import BirthdaysSection from '@/components/BirthdaysSection';
 import { MEN_ROSTER_ANALYSIS_ENABLED, WEB_TASKS_ENABLED } from '@/lib/featureFlags';
 import MenDashboard from '@/components/MenDashboard';
-import YouthDashboard from '@/components/YouthDashboard';
 import BritLoader from '@/components/BritLoader';
 
 interface FeedEvent {
@@ -62,7 +59,6 @@ interface FeedEvent {
   playerImage?: string;
   playerTmProfile?: string;
   playerWomenId?: string;
-  playerYouthId?: string;
   oldValue?: string;
   newValue?: string;
   extraInfo?: string;
@@ -264,20 +260,16 @@ function getFeedEventLink(
   ev: FeedEvent,
   rosterPlayers: RosteredPlayer[],
   womenPlayers: WomanPlayer[],
-  youthPlayers: YouthPlayer[],
   platform: string
 ): { href: string; hasLink: boolean; external?: boolean } {
   const scrollTo = `scrollTo=${encodeURIComponent(ev.id)}`;
   const isShortlistAdded = ev.type === 'SHORTLIST_ADDED';
-  if (isShortlistAdded && (ev.playerTmProfile || ev.playerWomenId || ev.playerYouthId)) {
-    const highlight = ev.playerTmProfile || ev.playerWomenId || ev.playerYouthId || '';
+  if (isShortlistAdded && (ev.playerTmProfile || ev.playerWomenId)) {
+    const highlight = ev.playerTmProfile || ev.playerWomenId || '';
     return { href: `/shortlist?highlight=${encodeURIComponent(highlight)}`, hasLink: true };
   }
   if (ev.playerWomenId) {
     return { href: `/players/women/${ev.playerWomenId}?from=/dashboard&${scrollTo}`, hasLink: true };
-  }
-  if (ev.playerYouthId) {
-    return { href: `/players/youth/${ev.playerYouthId}?from=/dashboard&${scrollTo}`, hasLink: true };
   }
   if (ev.playerTmProfile && platform === 'men') {
     const tmId = extractPlayerIdFromUrl(ev.playerTmProfile);
@@ -330,7 +322,6 @@ export default function DashboardPage() {
   const [expandedConfederations, setExpandedConfederations] = useState<Set<string>>(new Set(['PRIORITY']));
   const [expandedWindowCountries, setExpandedWindowCountries] = useState<Set<string>>(new Set());
   const [womenPlayers, setWomenPlayers] = useState<WomanPlayer[]>([]);
-  const [youthPlayers, setYouthPlayers] = useState<YouthPlayer[]>([]);
   const [mandateProfiles, setMandateProfiles] = useState<Set<string>>(new Set());
   const [mandateExpiryMap, setMandateExpiryMap] = useState<Map<string, number>>(new Map());
   const searchParams = useSearchParams();
@@ -355,11 +346,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (platform !== 'women') return;
     return subscribePlayersWomen(setWomenPlayers);
-  }, [platform]);
-
-  useEffect(() => {
-    if (platform !== 'youth') return;
-    return subscribePlayersYouth(setYouthPlayers);
   }, [platform]);
 
   useEffect(() => {
@@ -410,8 +396,7 @@ export default function DashboardPage() {
       const raw = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() } as FeedEvent));
       // Filter out cross-platform events that leaked due to legacy bugs
       const filtered = raw.filter((ev) => {
-        if (platform === 'men') return !ev.playerWomenId && !ev.playerYouthId;
-        if (platform === 'women') return !ev.playerYouthId;
+        if (platform === 'men') return !ev.playerWomenId;
         return true;
       });
       const deduped = deduplicateFeedEvents(filtered);
@@ -422,7 +407,7 @@ export default function DashboardPage() {
   }, [platform]);
 
   useEffect(() => {
-    if (platform === 'women' || platform === 'youth') return;
+    if (platform === 'women') return;
     const unsub = onSnapshot(collection(db, 'Players'), (snap) => {
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as RosteredPlayer));
       setPlayers(list.map((p) => ({ id: p.id })));
@@ -432,7 +417,7 @@ export default function DashboardPage() {
   }, [platform]);
 
   useEffect(() => {
-    if (platform === 'women' || platform === 'youth') return;
+    if (platform === 'women') return;
     const mandateQuery = query(
       collection(db, 'PlayerDocuments'),
       where('type', '==', 'MANDATE')
@@ -902,7 +887,6 @@ export default function DashboardPage() {
   }, [rosterPlayers, mandateExpiryMap, platform]);
 
   const isWomen = platform === 'women';
-  const isYouth = platform === 'youth';
 
   // Filter pending agent transfer requests relevant to current user
   const myPendingTransfers = useMemo(() => {
@@ -941,7 +925,7 @@ export default function DashboardPage() {
 
   // ── Men platform: new "Light Management Room" full-bleed redesign ──
   // Renders standalone (outside AppLayout) with its own light-themed shell.
-  // Women & youth keep the standard AppLayout dashboard below.
+  // Women keeps the standard AppLayout dashboard below.
   if (platform === 'men') {
     return (
       <MenDashboard
@@ -954,30 +938,17 @@ export default function DashboardPage() {
       />
     );
   }
-  if (platform === 'youth') {
-    return (
-      <YouthDashboard
-        userName={userName}
-        greeting={greeting}
-        youthPlayers={youthPlayers}
-        events={events}
-        requests={requests}
-        contactsCount={contacts.length}
-        shortlistCount={shortlistCount}
-      />
-    );
-  }
 
-  // From here on the platform is narrowed to 'women' | 'youth'. A few residual
+  // From here on the platform is narrowed to 'women'. A few residual
   // men-only branches remain in the markup below (harmless dead branches for
-  // women/youth); this widened alias keeps those comparisons well-typed without
+  // women); this widened alias keeps those comparisons well-typed without
   // changing runtime behavior.
   const platformStr: string = platform;
 
   return (
     <AppLayout>
       <div
-        className={`max-w-7xl ${isRtl ? 'text-right' : 'text-left'} ${isWomen || isYouth ? 'relative' : ''}`}
+        className={`max-w-7xl ${isRtl ? 'text-right' : 'text-left'} ${isWomen ? 'relative' : ''}`}
         dir={isRtl ? 'rtl' : 'ltr'}
       >
         {/* Women: ambient gradient orbs */}
@@ -994,21 +965,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Youth: ambient glassmorphism glow orbs */}
-        {isYouth && (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden -z-10">
-            <div
-              className="absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-20"
-              style={{ background: 'radial-gradient(circle, var(--youth-cyan) 0%, transparent 65%)' }}
-            />
-            <div
-              className="absolute top-1/3 -left-16 w-72 h-72 rounded-full opacity-15"
-              style={{ background: 'radial-gradient(circle, var(--youth-violet) 0%, transparent 65%)' }}
-            />
-          </div>
-        )}
-
-        <div className={`brit-hero-panel rounded-[28px] p-5 sm:p-6 lg:p-7 mb-6 sm:mb-10 animate-fade-in ${isWomen || isYouth ? 'sm:mb-12' : ''}`}>
+        <div className={`brit-hero-panel rounded-[28px] p-5 sm:p-6 lg:p-7 mb-6 sm:mb-10 animate-fade-in ${isWomen ? 'sm:mb-12' : ''}`}>
           {/* Header: greeting + platform switch & language */}
           <div className="relative z-[1] flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div className="space-y-2">
@@ -1021,14 +978,12 @@ export default function DashboardPage() {
               <p className="text-mgsr-muted text-sm mt-1">{dateStr}</p>
             </div>
             {/* Hide platform/lang controls on mobile — MobileHeader handles them */}
-            <div className={`hidden lg:flex items-center gap-2 p-1.5 rounded-2xl brit-filter-tray relative ${isWomen ? 'border-[var(--women-rose)]/20' : isYouth ? 'border-[var(--youth-cyan)]/20' : 'border-white/10'}`}>
+            <div className={`hidden lg:flex items-center gap-2 p-1.5 rounded-2xl brit-filter-tray relative ${isWomen ? 'border-[var(--women-rose)]/20' : 'border-white/10'}`}>
               <NotificationBell variant="header" />
-              <span className={`w-px h-6 ${isYouth ? 'bg-[var(--youth-cyan)]/30' : isWomen ? 'bg-[var(--women-rose)]/30' : 'bg-mgsr-border/80'}`} aria-hidden />
-              <PlatformSwitcher variant="grouped" />
-              <span className={`w-px h-6 ${isYouth ? 'bg-[var(--youth-cyan)]/30' : isWomen ? 'bg-[var(--women-rose)]/30' : 'bg-mgsr-border/80'}`} aria-hidden />
+              <span className={`w-px h-6 ${isWomen ? 'bg-[var(--women-rose)]/30' : 'bg-mgsr-border/80'}`} aria-hidden />
               <button
                 onClick={() => setLang(lang === 'en' ? 'he' : 'en')}
-                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${isYouth ? 'text-mgsr-muted hover:text-[var(--youth-cyan)]' : isWomen ? 'text-mgsr-muted hover:text-[var(--women-rose)]' : 'text-mgsr-muted hover:text-[var(--mgsr-gold)]'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${isWomen ? 'text-mgsr-muted hover:text-[var(--women-rose)]' : 'text-mgsr-muted hover:text-[var(--mgsr-gold)]'}`}
                 aria-label={lang === 'en' ? t('dashboard_switch_to_hebrew') : t('dashboard_switch_to_english')}
               >
                 {lang === 'en' ? 'עברית' : 'English'}
@@ -1038,17 +993,9 @@ export default function DashboardPage() {
 
           {/* Stats row — horizontally scrollable on phone, grid on tablet/desktop */}
           <div className={`relative z-[1] mt-6 ${isWomen ? '' : ''}`}>
-            <div className={`${isWomen || isYouth ? 'grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5' : 'flex lg:grid lg:grid-cols-6 gap-3 lg:gap-4 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-2 px-2 lg:mx-0 lg:px-0'}`}
-               style={!isWomen && !isYouth ? { scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' } : undefined}>
-          {(platformStr === 'youth'
-            ? [
-                { href: '/players', count: youthPlayers.length, label: t('nav_players_youth') },
-                { href: tasksRoute, count: tasks.filter((t) => !t.isCompleted).length, label: t('tasks') },
-                { href: '/shortlist', count: shortlistCount, label: t('shortlist') },
-                { href: '/contacts', count: contacts.length, label: t('contacts') },
-                { href: '/requests', count: requests.length, label: t('requests') },
-              ]
-            : platform === 'women'
+            <div className={`${isWomen ? 'grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5' : 'flex lg:grid lg:grid-cols-6 gap-3 lg:gap-4 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-2 px-2 lg:mx-0 lg:px-0'}`}
+               style={!isWomen ? { scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' } : undefined}>
+          {(platform === 'women'
             ? [
                 { href: '/players', count: womenPlayers.length, label: t('players_women') },
                 { href: tasksRoute, count: tasks.filter((t) => !t.isCompleted).length, label: t('tasks') },
@@ -1069,17 +1016,15 @@ export default function DashboardPage() {
               key={item.href}
               href={item.href}
               className={`group brit-metric-card relative p-3 sm:p-5 rounded-2xl transition-all duration-300 animate-slide-up min-h-[72px] sm:min-h-[80px] flex flex-col justify-center shrink-0 ${
-                !isWomen && !isYouth ? 'min-w-[120px] lg:min-w-0' : ''
+                !isWomen ? 'min-w-[120px] lg:min-w-0' : ''
               } ${
-                isYouth
-                  ? 'bg-mgsr-card/40 border-[var(--youth-cyan)]/15 hover:border-[var(--youth-cyan)]/40 hover:bg-mgsr-card/60 shadow-[0_0_30px_rgba(0,212,255,0.06)] backdrop-blur-sm'
-                  : isWomen
+                isWomen
                   ? 'bg-mgsr-card/60 border-[var(--women-rose)]/15 hover:border-[var(--women-rose)]/40 hover:bg-mgsr-card/80 shadow-[0_0_30px_rgba(232,160,191,0.06)]'
                   : 'bg-mgsr-card/80 border border-mgsr-border hover:border-[var(--mgsr-accent)]/40 hover:bg-mgsr-card'
               }`}
               style={{ animationDelay: `${i * 50}ms` }}
             >
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold font-display" style={{ color: isYouth ? 'var(--youth-cyan)' : isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)' }}>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-bold font-display" style={{ color: isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)' }}>
                 {item.arrow ? (isRtl ? '←' : '→') : item.count}
               </p>
               <p className="text-xs lg:text-sm text-mgsr-muted mt-1">{item.label}</p>
@@ -1211,12 +1156,11 @@ export default function DashboardPage() {
         <BirthdaysSection
           menPlayers={rosterPlayers}
           womenPlayers={womenPlayers}
-          youthPlayers={youthPlayers}
           userName={userName}
           userNameEn={currentAccount ? (currentAccount.name || currentAccount.hebrewName || 'Agent') : (user?.displayName || 'Agent')}
         />
 
-        {/* Charts row (men only; women & youth have simplified dashboards) */}
+        {/* Charts row (men only; women has a simplified dashboard) */}
         {platformStr === 'men' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-10">
           <div className="p-6 bg-mgsr-card/60 border border-mgsr-border rounded-2xl backdrop-blur-sm">
@@ -1670,11 +1614,11 @@ export default function DashboardPage() {
 
         {/* Staff, Top agents & Leading agencies — hidden on men dashboard per user request */}
         {platformStr !== 'men' && (
-        <div className={`grid gap-3 sm:gap-4 md:gap-6 mb-6 sm:mb-10 ${isWomen || isYouth ? 'grid-cols-1 max-w-md' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
+        <div className={`grid gap-3 sm:gap-4 md:gap-6 mb-6 sm:mb-10 ${isWomen ? 'grid-cols-1 max-w-md' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
           <div className={`p-4 md:p-6 border rounded-2xl backdrop-blur-sm ${
-            isYouth ? 'bg-mgsr-card/40 border-[var(--youth-cyan)]/20' : isWomen ? 'bg-mgsr-card/50 border-[var(--women-rose)]/20' : 'bg-mgsr-card/60 border border-mgsr-border'
+            isWomen ? 'bg-mgsr-card/50 border-[var(--women-rose)]/20' : 'bg-mgsr-card/60 border border-mgsr-border'
           }`}>
-            <h3 className={`text-sm font-semibold text-mgsr-text mb-4 font-display ${isYouth ? 'text-[var(--youth-cyan)]' : isWomen ? 'text-[var(--women-rose)]' : ''}`}>
+            <h3 className={`text-sm font-semibold text-mgsr-text mb-4 font-display ${isWomen ? 'text-[var(--women-rose)]' : ''}`}>
               {t('staff_tasks')}
             </h3>
             {staffWithTasks.length > 0 ? (
@@ -1687,7 +1631,7 @@ export default function DashboardPage() {
                     <span className="text-mgsr-text">{s.name}</span>
                     <Link
                       href={tasksRoute}
-                      className={`text-sm hover:underline font-medium ${isYouth ? 'text-[var(--youth-cyan)]' : isWomen ? 'text-[var(--women-rose)]' : 'text-mgsr-teal'}`}
+                      className={`text-sm hover:underline font-medium ${isWomen ? 'text-[var(--women-rose)]' : 'text-mgsr-teal'}`}
                     >
                       {s.pending} {t('pending')}
                     </Link>
@@ -1699,7 +1643,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {!isWomen && !isYouth && (
+          {!isWomen && (
           <div className="p-4 md:p-6 bg-mgsr-card/60 border border-mgsr-border rounded-2xl backdrop-blur-sm">
             <h3 className="text-sm font-semibold text-mgsr-text mb-4 font-display">
               {t('top_agents_this_week')}
@@ -1726,7 +1670,7 @@ export default function DashboardPage() {
           </div>
           )}
 
-          {!isWomen && !isYouth && (
+          {!isWomen && (
           <div className="p-4 md:p-6 bg-mgsr-card/60 border border-mgsr-border rounded-2xl backdrop-blur-sm">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-mgsr-text font-display">
@@ -2084,18 +2028,10 @@ export default function DashboardPage() {
         )} */}
 
         {/* Quick actions — scrollable on mobile */}
-        <div className={`mb-6 sm:mb-10 ${platform === 'women' || platform === 'youth' ? '' : ''}`}>
-          <div className={`${platform === 'women' || platform === 'youth' ? 'grid grid-cols-2 md:grid-cols-3 gap-4' : 'flex lg:grid lg:grid-cols-6 gap-3 lg:gap-4 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-4 px-4 lg:mx-0 lg:px-0'}`}
+        <div className={`mb-6 sm:mb-10 ${platform === 'women' ? '' : ''}`}>
+          <div className={`${platform === 'women' ? 'grid grid-cols-2 md:grid-cols-3 gap-4' : 'flex lg:grid lg:grid-cols-6 gap-3 lg:gap-4 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-4 px-4 lg:mx-0 lg:px-0'}`}
                style={platformStr === 'men' ? { scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' } : undefined}>
-          {(platformStr === 'youth'
-            ? [
-                { href: '/players', label: t('nav_players_youth') },
-                { href: tasksRoute, label: t('tasks') },
-                { href: '/shortlist', label: t('shortlist') },
-                { href: '/contacts', label: t('contacts') },
-                // TEMP HIDDEN (user request): { href: '/portfolio', label: t('nav_portfolio') },
-              ]
-            : platform === 'women'
+          {(platform === 'women'
             ? [
                 { href: '/players', label: t('players_women') },
                 { href: tasksRoute, label: t('tasks') },
@@ -2117,13 +2053,11 @@ export default function DashboardPage() {
               className={`p-4 border rounded-xl transition text-center font-medium shrink-0 ${
                 platformStr === 'men' ? 'min-w-[120px] lg:min-w-0' : ''
               } ${
-                isYouth
-                  ? 'bg-mgsr-card/40 border-[var(--youth-cyan)]/20 hover:border-[var(--youth-cyan)]/50 hover:bg-mgsr-card/60 backdrop-blur-sm'
-                  : isWomen
+                isWomen
                   ? 'bg-mgsr-card/50 border-[var(--women-rose)]/20 hover:border-[var(--women-rose)]/50 hover:bg-mgsr-card/70'
                   : 'bg-mgsr-card/60 border border-mgsr-border hover:border-[var(--mgsr-accent)]/50 hover:bg-mgsr-card'
               }`}
-              style={{ color: isYouth ? 'var(--youth-cyan)' : isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)' }}
+              style={{ color: isWomen ? 'var(--women-rose)' : 'var(--mgsr-accent)' }}
             >
               {item.label}
             </Link>
@@ -2132,21 +2066,21 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent activity */}
-        <div className={`relative ${isWomen || isYouth ? 'rounded-2xl' : ''}`}>
-          <h2 className={`text-lg font-semibold text-mgsr-text mb-6 font-display ${isYouth ? 'text-[var(--youth-cyan)]' : isWomen ? 'text-[var(--women-rose)]' : ''}`}>
+        <div className={`relative ${isWomen ? 'rounded-2xl' : ''}`}>
+          <h2 className={`text-lg font-semibold text-mgsr-text mb-6 font-display ${isWomen ? 'text-[var(--women-rose)]' : ''}`}>
             {t('recent_activity')}
           </h2>
           {eventsLoading ? (
             <div className="flex items-center gap-3 py-8 text-mgsr-muted">
-              <div className={`w-2 h-2 rounded-full animate-pulse ${isYouth ? 'bg-[var(--youth-cyan)]/50' : isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-mgsr-teal/50'}`} />
+              <div className={`w-2 h-2 rounded-full animate-pulse ${isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-mgsr-teal/50'}`} />
               <span>{t('loading_feed')}</span>
             </div>
           ) : events.length === 0 ? (
             <div className={`relative overflow-hidden p-12 bg-mgsr-card/40 border rounded-2xl text-center ${
-              isYouth ? 'border-[var(--youth-cyan)]/20' : isWomen ? 'border-[var(--women-rose)]/20' : 'border border-mgsr-border'
+              isWomen ? 'border-[var(--women-rose)]/20' : 'border border-mgsr-border'
             }`}>
-              <div className={`absolute inset-0 ${isYouth ? 'bg-gradient-to-b from-[var(--youth-cyan)]/8 to-transparent' : isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/8 to-transparent' : 'bg-gradient-to-b from-mgsr-teal/5 to-transparent'}`} />
-              <p className="relative text-mgsr-muted">{t(platformStr === 'youth' ? 'no_recent_activity' : platform === 'women' ? 'no_recent_activity_women' : 'no_recent_activity')}</p>
+              <div className={`absolute inset-0 ${isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/8 to-transparent' : 'bg-gradient-to-b from-mgsr-teal/5 to-transparent'}`} />
+              <p className="relative text-mgsr-muted">{t(platform === 'women' ? 'no_recent_activity_women' : 'no_recent_activity')}</p>
             </div>
           ) : isWomen ? (
             /* Women: timeline with rose styling */
@@ -2159,7 +2093,7 @@ export default function DashboardPage() {
                 {events.slice(0, 15).map((ev, i) => {
                   const color = getEventColor(ev.type || '');
                   const typeLabel = translateType(ev.type || '', t, platform) || ev.type;
-                  const { href, hasLink, external } = getFeedEventLink(ev, rosterPlayers, womenPlayers, youthPlayers, platform);
+                  const { href, hasLink, external } = getFeedEventLink(ev, rosterPlayers, womenPlayers, platform);
                   const cardContent = (
                     <div
                       className={`flex-1 min-w-0 rounded-xl border bg-mgsr-card/70 px-4 py-3.5 transition-all duration-200 ${
@@ -2252,99 +2186,7 @@ export default function DashboardPage() {
                 })}
               </div>
             </div>
-          ) : isYouth ? (
-            /* Youth: timeline with cyan/violet glassmorphism */
-            <div className="relative">
-              <div
-                className="absolute top-0 bottom-0 w-px bg-gradient-to-b from-[var(--youth-cyan)]/50 via-[var(--youth-violet)]/20 to-transparent"
-                style={{ [isRtl ? 'right' : 'left']: '19px' }}
-              />
-              <div className="space-y-0">
-                {events.slice(0, 15).map((ev, i) => {
-                  const color = getEventColor(ev.type || '');
-                  const typeLabel = translateType(ev.type || '', t, platform) || ev.type;
-                  const { href, hasLink, external } = getFeedEventLink(ev, rosterPlayers, womenPlayers, youthPlayers, platform);
-                  const cardContent = (
-                    <div
-                      className={`flex-1 min-w-0 rounded-xl border bg-mgsr-card/40 backdrop-blur-sm px-4 py-3.5 transition-all duration-200 ${
-                        hasLink ? 'border-[var(--youth-cyan)]/15 hover:border-[var(--youth-cyan)]/40 hover:bg-mgsr-card/60 cursor-pointer' : ''
-                      }`}
-                      style={{
-                        borderInlineStartWidth: '3px',
-                        borderInlineStartColor: color,
-                      }}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <span
-                            className="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-md mb-1.5"
-                            style={{ backgroundColor: `${color}25`, color }}
-                          >
-                            {typeLabel}
-                          </span>
-                          <p className="text-mgsr-text font-medium leading-snug">
-                            {ev.playerName || ev.extraInfo || '—'}
-                          </p>
-                          {ev.oldValue && ev.newValue && (
-                            <p className="text-sm text-mgsr-muted mt-1 font-mono">
-                              {ev.oldValue}
-                              <span className="mx-1.5 text-[var(--youth-cyan)]/70">→</span>
-                              {ev.newValue}
-                            </p>
-                          )}
-                          {ev.agentName && (
-                            <p className="text-xs text-mgsr-muted/90 mt-1">
-                              {t('by')} {resolveAgentDisplayName(ev.agentName, accounts, isRtl)}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-xs text-mgsr-muted shrink-0 tabular-nums">
-                          {formatTime(ev.timestamp, t, isRtl)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                  return (
-                    <div
-                      key={ev.id}
-                      id={`feed-event-${ev.id}`}
-                      className="group relative flex gap-3 sm:gap-5 py-3 sm:py-4 animate-slide-up"
-                      style={{ animationDelay: `${i * 40}ms` }}
-                    >
-                      <div
-                        className="relative z-10 shrink-0 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-mgsr-dark bg-mgsr-card"
-                        style={{
-                          borderColor: color,
-                          boxShadow: `0 0 0 1px ${color}40, 0 0 16px rgba(0,212,255,0.15)`,
-                        }}
-                      >
-                        {ev.playerImage ? (
-                          <img src={ev.playerImage} alt="" className="w-full h-full rounded-full object-cover" />
-                        ) : (
-                          <span className="text-sm font-bold font-display" style={{ color }}>
-                            {(ev.playerName || typeLabel || '?').charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                      {hasLink ? (
-                        external ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 block">
-                            {cardContent}
-                          </a>
-                        ) : (
-                          <Link href={href} className="flex-1 min-w-0 block">
-                            {cardContent}
-                          </Link>
-                        )
-                      ) : (
-                        <div className="flex-1 min-w-0">{cardContent}</div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
+                    ) : (
             /* Men: timeline design */
             <div className="relative">
               <div
@@ -2355,7 +2197,7 @@ export default function DashboardPage() {
                 {events.slice(0, 15).map((ev, i) => {
                   const color = getEventColor(ev.type || '');
                   const typeLabel = translateType(ev.type || '', t, platform) || ev.type;
-                  const { href, hasLink, external } = getFeedEventLink(ev, rosterPlayers, womenPlayers, youthPlayers, platform);
+                  const { href, hasLink, external } = getFeedEventLink(ev, rosterPlayers, womenPlayers, platform);
                   const cardContent = (
                     <div
                       className={`flex-1 min-w-0 rounded-xl border border-mgsr-border bg-mgsr-card/60 px-4 py-3 transition-all duration-200 ${

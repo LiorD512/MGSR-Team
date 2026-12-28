@@ -5,7 +5,7 @@
  *
  * Self-contained full-bleed light layout (shared BritRail + .brit-room), men only.
  * Owns its Firestore subscription and reproduces the real filters / actions.
- * Women & youth keep the standard contacts screen. Add AND Edit both use the
+ * Women keeps the standard contacts screen. Add AND Edit both use the
  * guided MenAddContactDrawer (edit opens it prefilled); Delete uses callContactsDelete.
  *
  * Two views: Directory (cards grouped by country) and Ledger (compact table).
@@ -21,7 +21,6 @@ import { getCountryDisplayName } from '@/lib/countryTranslations';
 import { toWhatsAppUrl } from '@/lib/whatsapp';
 import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import MenAddContactDrawer from '@/components/MenAddContactDrawer';
 
 interface Contact {
@@ -344,7 +343,6 @@ export default function MenContacts() {
               BRIT / <strong>{t('nav_contacts')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

@@ -13,7 +13,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import type { AccountForShortlist } from '@/lib/accounts';
 import {
   AUTO_REASONS, CLUB_STATES, FOCUS_OUTCOMES, FOCUS_TIERS, MANUAL_REASONS, MAX_FOCUS_SLOTS, MAX_TIER_A,
@@ -240,7 +239,6 @@ export default function MenWindowFocus({ windows, windowId, setWindowId, entries
               BRIT / <strong>{t('nav_window_focus')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
             </div>
           </header>

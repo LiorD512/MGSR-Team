@@ -65,25 +65,24 @@ interface AddRequestSheetProps {
   onClose: () => void;
   onSaved: () => void;
   isWomen?: boolean;
-  isYouth?: boolean;
   editRequest?: EditRequest | null;
 }
 
-export default function AddRequestSheet({ open, onClose, onSaved, isWomen = false, isYouth = false, editRequest = null }: AddRequestSheetProps) {
+export default function AddRequestSheet({ open, onClose, onSaved, isWomen = false, editRequest = null }: AddRequestSheetProps) {
   const { t, isRtl, lang } = useLanguage();
   const { user } = useAuth();
   const isHebrew = lang === 'he';
   const isEditing = !!editRequest;
 
   // Multi-position bulk mode: Men platform + not editing
-  const isBulkMode = !isWomen && !isYouth && !isEditing;
+  const isBulkMode = !isWomen && !isEditing;
 
   const [step, setStep] = useState(0);
   const [clubQuery, setClubQuery] = useState('');
   const [clubResults, setClubResults] = useState<ClubSearchResult[]>([]);
   const [clubSearching, setClubSearching] = useState(false);
   const [selectedClub, setSelectedClub] = useState<ClubSearchResult | null>(null);
-  // Single-position state (edit / women / youth modes)
+  // Single-position state (edit / women modes)
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [ageDoesntMatter, setAgeDoesntMatter] = useState(true);
   const [minAge, setMinAge] = useState('');
@@ -107,7 +106,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
   // Populate fields when editing
   useEffect(() => {
     if (editRequest && open) {
-      if (isWomen || isYouth) {
+      if (isWomen) {
         setManualClubName(editRequest.clubName || '');
         setManualClubCountry(editRequest.clubCountry || '');
       } else {
@@ -130,7 +129,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
       setEuOnly(editRequest.euOnly === true);
       setStep(0);
     }
-  }, [editRequest, open, isWomen, isYouth]);
+  }, [editRequest, open, isWomen]);
 
   // Bulk mode: step labels differ
   const stepLabels = isBulkMode
@@ -155,19 +154,19 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
   }, []);
 
   useEffect(() => {
-    if (isWomen || isYouth) return;
+    if (isWomen) return;
     const timer = setTimeout(() => searchClubsDebounced(clubQuery), 300);
     return () => clearTimeout(timer);
-  }, [clubQuery, searchClubsDebounced, isWomen, isYouth]);
+  }, [clubQuery, searchClubsDebounced, isWomen]);
 
-  const canProceedStep0 = (isWomen || isYouth) ? manualClubName.trim().length >= 2 : !!selectedClub;
+  const canProceedStep0 = (isWomen) ? manualClubName.trim().length >= 2 : !!selectedClub;
   const canProceedStep1 = isBulkMode ? selectedPositions.length > 0 : !!selectedPosition;
   const canProceedStep2 = isBulkMode
     ? selectedPositions.every((pos) => {
         const cfg = positionConfigs[pos];
         return cfg && !!cfg.selectedSalary && !!cfg.selectedFee;
       })
-    : isYouth ? true : (!!selectedSalary && !!selectedFee);
+    : (!!selectedSalary && !!selectedFee);
 
   // Bulk mode helpers
   const togglePosition = (pos: string) => {
@@ -227,28 +226,28 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
   const handleSave = async () => {
     setSaving(true);
     setError(null);
-    const platform = isWomen ? 'women' : isYouth ? 'youth' : 'men';
-    const clubName = (isWomen || isYouth) ? manualClubName.trim() : selectedClub?.clubName || '';
-    const clubCountry = (isWomen || isYouth) ? manualClubCountry.trim() : selectedClub?.clubCountry || '';
+    const platform = isWomen ? 'women' : 'men';
+    const clubName = (isWomen) ? manualClubName.trim() : selectedClub?.clubName || '';
+    const clubCountry = (isWomen) ? manualClubCountry.trim() : selectedClub?.clubCountry || '';
 
     try {
       if (isEditing && editRequest) {
-        if (!clubName || !selectedPosition || (!isYouth && (!selectedSalary || !selectedFee))) return;
+        if (!clubName || !selectedPosition || ((!selectedSalary || !selectedFee))) return;
         await callRequestsUpdate({
           platform,
           requestId: editRequest.id,
-          clubTmProfile: (isWomen || isYouth) ? '' : (selectedClub?.clubTmProfile || ''),
+          clubTmProfile: (isWomen) ? '' : (selectedClub?.clubTmProfile || ''),
           clubName,
-          clubLogo: (isWomen || isYouth) ? '' : (selectedClub?.clubLogo || ''),
+          clubLogo: (isWomen) ? '' : (selectedClub?.clubLogo || ''),
           clubCountry,
-          clubCountryFlag: (isWomen || isYouth) ? '' : (selectedClub?.clubCountryFlag || ''),
+          clubCountryFlag: (isWomen) ? '' : (selectedClub?.clubCountryFlag || ''),
           position: selectedPosition,
           notes: notes.trim() || '',
-          minAge: isYouth ? 0 : (minAge ? parseInt(minAge, 10) : 0),
-          maxAge: isYouth ? 0 : (maxAge ? parseInt(maxAge, 10) : 0),
-          ageDoesntMatter: isYouth ? true : ageDoesntMatter,
-          salaryRange: isYouth ? 'N/A' : (selectedSalary ?? undefined),
-          transferFee: isYouth ? 'N/A' : (selectedFee ?? undefined),
+          minAge: (minAge ? parseInt(minAge, 10) : 0),
+          maxAge: (maxAge ? parseInt(maxAge, 10) : 0),
+          ageDoesntMatter,
+          salaryRange: (selectedSalary ?? undefined),
+          transferFee: (selectedFee ?? undefined),
           dominateFoot: selectedFoot === 'any' ? '' : selectedFoot,
           euOnly: euOnly || false,
         });
@@ -262,11 +261,11 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
       const agentHebrewName = account?.hebrewName ?? '';
       const clubFields = {
         platform,
-        clubTmProfile: (isWomen || isYouth) ? '' : (selectedClub?.clubTmProfile || ''),
+        clubTmProfile: (isWomen) ? '' : (selectedClub?.clubTmProfile || ''),
         clubName,
-        clubLogo: (isWomen || isYouth) ? '' : (selectedClub?.clubLogo || ''),
+        clubLogo: (isWomen) ? '' : (selectedClub?.clubLogo || ''),
         clubCountry,
-        clubCountryFlag: (isWomen || isYouth) ? '' : (selectedClub?.clubCountryFlag || ''),
+        clubCountryFlag: (isWomen) ? '' : (selectedClub?.clubCountryFlag || ''),
         createdByAgent: agentName,
         createdByAgentHebrew: agentHebrewName,
       };
@@ -303,17 +302,17 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
         onSaved();
         if (failed.length === 0) onClose();
       } else {
-        // Single create (women / youth)
-        if (!clubName || !selectedPosition || (!isYouth && (!selectedSalary || !selectedFee))) return;
+        // Single create (women)
+        if (!clubName || !selectedPosition || ((!selectedSalary || !selectedFee))) return;
         await callRequestsCreate({
           ...clubFields,
           position: selectedPosition,
           notes: notes.trim() || '',
-          minAge: isYouth ? 0 : (minAge ? parseInt(minAge, 10) : 0),
-          maxAge: isYouth ? 0 : (maxAge ? parseInt(maxAge, 10) : 0),
-          ageDoesntMatter: isYouth ? true : ageDoesntMatter,
-          salaryRange: isYouth ? 'N/A' : (selectedSalary ?? undefined),
-          transferFee: isYouth ? 'N/A' : (selectedFee ?? undefined),
+          minAge: (minAge ? parseInt(minAge, 10) : 0),
+          maxAge: (maxAge ? parseInt(maxAge, 10) : 0),
+          ageDoesntMatter,
+          salaryRange: (selectedSalary ?? undefined),
+          transferFee: (selectedFee ?? undefined),
           dominateFoot: selectedFoot === 'any' ? '' : selectedFoot,
           euOnly: euOnly || false,
         });
@@ -533,7 +532,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
           {stepLabels.map((label, i) => (
             <div
               key={i}
-              className={`h-1.5 rounded-full flex-1 ${i <= step ? (isYouth ? 'bg-[var(--youth-cyan)]' : isWomen ? 'bg-[var(--women-rose)]' : 'bg-mgsr-teal') : 'bg-mgsr-border'}`}
+              className={`h-1.5 rounded-full flex-1 ${i <= step ? (isWomen ? 'bg-[var(--women-rose)]' : 'bg-mgsr-teal') : 'bg-mgsr-border'}`}
               title={label}
             />
           ))}
@@ -568,30 +567,6 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                       onChange={(e) => setManualClubCountry(e.target.value)}
                       placeholder={isHebrew ? 'ישראל, גרמניה...' : 'Israel, Germany...'}
                       className="w-full px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none focus:border-[var(--women-rose)]"
-                    />
-                  </div>
-                </>
-              ) : isYouth ? (
-                <>
-                  <p className="text-sm text-mgsr-muted">{t('requests_manual_club_hint_youth')}</p>
-                  <div>
-                    <label className="block text-xs text-mgsr-muted mb-1.5">{t('requests_club_name')}</label>
-                    <input
-                      type="text"
-                      value={manualClubName}
-                      onChange={(e) => setManualClubName(e.target.value)}
-                      placeholder={t('requests_search_club')}
-                      className="w-full px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none focus:border-[var(--youth-cyan)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-mgsr-muted mb-1.5">{t('requests_club_country')}</label>
-                    <input
-                      type="text"
-                      value={manualClubCountry}
-                      onChange={(e) => setManualClubCountry(e.target.value)}
-                      placeholder={isHebrew ? 'ישראל, גרמניה...' : 'Israel, Germany...'}
-                      className="w-full px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none focus:border-[var(--youth-cyan)]"
                     />
                   </div>
                 </>
@@ -705,9 +680,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                         onClick={() => setSelectedPosition(pos)}
                         className={`px-4 py-3 rounded-xl text-sm font-medium border transition ${
                           selectedPosition === pos
-                            ? isYouth
-                              ? 'bg-[var(--youth-cyan)]/20 border-[var(--youth-cyan)] text-[var(--youth-cyan)]'
-                              : isWomen
+                            ? isWomen
                               ? 'bg-[var(--women-rose)]/20 border-[var(--women-rose)] text-[var(--women-rose)]'
                               : 'bg-mgsr-teal/20 border-mgsr-teal text-mgsr-teal'
                             : 'bg-mgsr-dark/50 border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-mgsr-teal/30'
@@ -756,7 +729,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                 </>
               ) : (
                 <>
-                  {!isYouth && (
+                  {(
                   <div>
                     <p className="text-sm text-mgsr-muted mb-2">Age</p>
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -793,7 +766,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                   </div>
                   )}
 
-                  {!isWomen && !isYouth && (
+                  {!isWomen && (
                     <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-mgsr-border hover:border-mgsr-teal/40 transition">
                       <input
                         type="checkbox"
@@ -815,7 +788,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                           onClick={() => setSelectedFoot(value)}
                           className={`flex-1 px-3 py-2 rounded-lg text-sm border ${
                             selectedFoot === value
-                              ? isYouth ? 'bg-[var(--youth-cyan)]/20 border-[var(--youth-cyan)] text-[var(--youth-cyan)]' : isWomen ? 'bg-[var(--women-rose)]/20 border-[var(--women-rose)] text-[var(--women-rose)]' : 'bg-mgsr-teal/20 border-mgsr-teal text-mgsr-teal'
+                              ? isWomen ? 'bg-[var(--women-rose)]/20 border-[var(--women-rose)] text-[var(--women-rose)]' : 'bg-mgsr-teal/20 border-mgsr-teal text-mgsr-teal'
                               : 'bg-mgsr-dark/50 border-mgsr-border text-mgsr-muted'
                           }`}
                         >
@@ -825,7 +798,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                     </div>
                   </div>
 
-                  {!isYouth && (
+                  {(
                     <div>
                       <p className="text-sm text-mgsr-muted mb-2">{t('requests_label_salary')}</p>
                       <div className="flex flex-wrap gap-2">
@@ -847,7 +820,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                     </div>
                   )}
 
-                  {!isYouth && (
+                  {(
                     <div>
                       <p className="text-sm text-mgsr-muted mb-2">{t('requests_label_fee')}</p>
                       <div className="flex flex-wrap gap-2">
@@ -921,7 +894,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                     placeholder={t('requests_notes_placeholder')}
                     rows={4}
                     dir={isHebrew ? 'rtl' : 'ltr'}
-                    className={`w-full px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none resize-none ${isYouth ? 'focus:border-[var(--youth-cyan)]' : isWomen ? 'focus:border-[var(--women-rose)]' : 'focus:border-mgsr-teal'}`}
+                    className={`w-full px-4 py-3 rounded-xl bg-mgsr-dark border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none resize-none ${isWomen ? 'focus:border-[var(--women-rose)]' : 'focus:border-mgsr-teal'}`}
                   />
                 </>
               )}
@@ -939,7 +912,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
                 (step === 1 && !canProceedStep1) ||
                 (step === 2 && !canProceedStep2)
               }
-              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${isYouth ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.3)]' : isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
+              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
             >
               {t('requests_next')}
             </button>
@@ -948,7 +921,7 @@ export default function AddRequestSheet({ open, onClose, onSaved, isWomen = fals
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 ${isYouth ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.3)]' : isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
+              className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)]' : 'bg-mgsr-teal text-mgsr-dark'}`}
             >
               {saving
                 ? (savingProgress.total > 1

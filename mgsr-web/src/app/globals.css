@@ -205,62 +205,6 @@ textarea {
   --women-dialog-glow: 0 0 60px rgba(232, 160, 191, 0.12);
 }
 
-/* ═══ Youth platform — Glassmorphism: frosted glass, cyan + violet ═══ */
-[data-platform="youth"] {
-  --mgsr-dark: #0B0E17;
-  --mgsr-card: rgba(255, 255, 255, 0.06);
-  --mgsr-card-border: rgba(255, 255, 255, 0.1);
-  --mgsr-accent: #00D4FF;
-  --mgsr-accent-dim: rgba(0, 212, 255, 0.12);
-  --mgsr-teal: #00D4FF;
-  --mgsr-teal-dim: rgba(0, 212, 255, 0.12);
-  --youth-cyan: #00D4FF;
-  --youth-cyan-dim: rgba(0, 212, 255, 0.12);
-  --youth-violet: #A855F7;
-  --youth-violet-dim: rgba(168, 85, 247, 0.12);
-  --youth-gradient: linear-gradient(135deg, #00D4FF 0%, #A855F7 100%);
-  --youth-glass: rgba(255, 255, 255, 0.06);
-  --youth-glass-border: rgba(255, 255, 255, 0.12);
-  --youth-glass-hover: rgba(255, 255, 255, 0.1);
-  --youth-glow: 0 0 40px rgba(0, 212, 255, 0.15), 0 0 80px rgba(168, 85, 247, 0.08);
-  --youth-card-radius: 1rem;
-}
-
-/* Youth glass card */
-[data-platform="youth"] .bg-mgsr-card {
-  background: var(--youth-glass) !important;
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border-color: var(--youth-glass-border) !important;
-}
-
-/* Youth sidebar special treatment */
-[data-platform="youth"] aside.bg-mgsr-card {
-  background: rgba(11, 14, 23, 0.85) !important;
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* Youth active nav item glow */
-[data-platform="youth"] .bg-\[var\(--youth-cyan\)\]\/15 {
-  box-shadow: inset 0 0 20px rgba(0, 212, 255, 0.08);
-}
-
-/* Youth dialog entrance animation */
-@keyframes youth-dialog-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: blur(0);
-  }
-}
-
 /* Skeleton shimmer — animated loading placeholder */
 @keyframes skeleton-shimmer {
   0% { background-position: -200% 0; }
@@ -475,97 +419,6 @@ textarea {
 .war-dots span:nth-child(2) { animation-delay: 0.2s; }
 .war-dots span:nth-child(3) { animation-delay: 0.4s; }
 
-.youth-dialog-backdrop {
-  backdrop-filter: blur(16px) saturate(1.5);
-  background: rgba(11, 14, 23, 0.75);
-  animation: youth-dialog-in 0.25s ease-out;
-}
-
-.youth-dialog-content {
-  animation: youth-dialog-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 60px rgba(0, 212, 255, 0.12), 0 0 120px rgba(168, 85, 247, 0.06), 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-}
-
-.youth-dialog-accent {
-  height: 3px;
-  background: linear-gradient(90deg, #00D4FF 0%, #A855F7 100%);
-  border-radius: 2px 2px 0 0;
-}
-
-/* Youth gradient text utility */
-.youth-gradient-text {
-  background: linear-gradient(135deg, #00D4FF, #A855F7);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Youth glass input styling */
-.youth-glass-input {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.youth-glass-input:focus {
-  border-color: rgba(0, 212, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1), 0 0 20px rgba(0, 212, 255, 0.08);
-}
-
-/* Youth glass card component */
-.youth-glass-card {
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.youth-glass-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 30px rgba(0, 212, 255, 0.06);
-}
-
-/* Youth gradient border effect */
-.youth-gradient-border {
-  position: relative;
-  border: none;
-}
-.youth-gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(0, 212, 255, 0.3), rgba(168, 85, 247, 0.3));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* Youth stat card glow */
-.youth-stat-glow-cyan {
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.1), inset 0 0 20px rgba(0, 212, 255, 0.04);
-}
-.youth-stat-glow-violet {
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.1), inset 0 0 20px rgba(168, 85, 247, 0.04);
-}
-
-/* Youth neon pulse */
-@keyframes youth-glow-pulse {
-  0%, 100% { box-shadow: 0 0 15px rgba(0, 212, 255, 0.15); }
-  50% { box-shadow: 0 0 25px rgba(0, 212, 255, 0.25), 0 0 50px rgba(168, 85, 247, 0.1); }
-}
-.youth-glow-pulse {
-  animation: youth-glow-pulse 3s ease-in-out infinite;
-}
-
 /* Women dialog entrance animation */
 @keyframes women-dialog-in {
   from {
@@ -744,11 +597,6 @@ body {
   box-shadow: 0 0 0 2px var(--women-rose), 0 0 20px rgba(232, 160, 191, 0.35);
 }
 
-[data-platform="youth"] .shortlist-entry-highlight {
-  animation: shortlist-highlight-pulse 0.6s ease-out 3;
-  box-shadow: 0 0 0 2px var(--youth-cyan), 0 0 20px rgba(0, 212, 255, 0.35);
-}
-
 .shortlist-entry-highlight {
   animation: shortlist-highlight-pulse 0.6s ease-out 3;
   box-shadow: 0 0 0 2px var(--mgsr-teal), 0 0 20px rgba(77, 182, 172, 0.35);
@@ -804,10 +652,6 @@ body {
 /* Women platform override */
 [data-platform="women"] .mgsr-switch input:checked + .mgsr-slider {
   background-color: var(--women-rose);
-}
-/* Youth platform override */
-[data-platform="youth"] .mgsr-switch input:checked + .mgsr-slider {
-  background-color: var(--youth-cyan);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1217,35 +1061,7 @@ body {
 .brit-room[dir='rtl'] .brit-masthead h1 {
   line-height: 0.95;
 }
-
-/* ═══════════════════════════════════════════════════════
-   YOUTH editorial variant — same Light Management Room,
-   re-tuned from gold to pitch-teal. Every gold reference in
-   .brit-room flows through --gold / --gold-soft, so overriding
-   those two (plus a few literal gold tints) re-skins the whole
-   room without duplicating the stylesheet.
-   ═══════════════════════════════════════════════════════ */
-body[data-platform='youth'] .brit-room {
-  --gold: #2f7d6e;        /* pitch teal */
-  --gold-soft: #5fa391;   /* soft teal */
-  --gold-bright: #8fc9b8; /* bright teal */
-}
 /* Retint the handful of literal gold rgba tints used in-room */
-body[data-platform='youth'] .brit-room .brit-platform-switch .brit-ps-thumb {
-  box-shadow: 0 3px 12px -4px rgba(95, 163, 145, 0.7);
-}
-body[data-platform='youth'] .brit-gsearch-row.active,
-body[data-platform='youth'] .brit-gsearch-row:hover,
-body[data-platform='youth'] .brit-room .brit-areq-euchip.on {
-  background: rgba(95, 163, 145, 0.12);
-}
-body[data-platform='youth'] .brit-gsearch-badge.shortlist {
-  background: rgba(95, 163, 145, 0.16);
-  border-color: rgba(95, 163, 145, 0.45);
-}
-body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
-  background: rgba(95, 163, 145, 0.14) !important;
-}
 
 /* ── Youth-only editorial helpers (age group, IFA stats, guardian) ── */
 .brit-room .brit-agtag {
@@ -1498,77 +1314,6 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   background: var(--gold-soft);
   color: var(--ink);
   font: 11px/1 var(--display);
-}
-
-/* ═══ Platform switch — editorial sliding pill (Men / Youth) ═══
-   Lives in the dark .brit-topbar. Men = gold, Youth = cyan.
-   The thumb glides between the two stops and re-tints. */
-.brit-platform-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border: 1px solid var(--dark-line);
-  border-radius: 999px;
-  background: rgba(17, 17, 15, 0.6);
-  user-select: none;
-}
-.brit-platform-switch:focus-visible {
-  outline: 2px solid var(--gold-soft);
-  outline-offset: 3px;
-}
-.brit-platform-switch .brit-ps-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  inset-inline-start: 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: var(--gold-soft);
-  box-shadow: 0 3px 12px -4px rgba(201, 166, 107, 0.7);
-  transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1), background 0.45s ease,
-    box-shadow 0.45s ease;
-}
-.brit-platform-switch.is-youth .brit-ps-thumb {
-  transform: translateX(100%);
-  background: var(--youth-cyan);
-  box-shadow: 0 3px 12px -4px rgba(0, 212, 255, 0.75);
-}
-[dir='rtl'] .brit-platform-switch.is-youth .brit-ps-thumb {
-  transform: translateX(-100%);
-}
-.brit-platform-switch button {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: transparent;
-  color: #8e8b82;
-  font: 600 11px/1 var(--display);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: color 0.3s ease;
-}
-.brit-platform-switch button .brit-ps-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.5;
-  transition: opacity 0.3s ease;
-}
-.brit-platform-switch button.is-on {
-  color: var(--ink);
-}
-.brit-platform-switch button.is-on .brit-ps-dot {
-  opacity: 1;
-}
-.brit-platform-switch:hover button:not(.is-on) {
-  color: #c4c0b6;
 }
 
 .brit-canvas {
@@ -3000,9 +2745,6 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
     white-space: nowrap;
     flex: none;
   }
-  .brit-platform-switch {
-    flex: none;
-  }
   /* The TLV clock is the least important item — drop it on narrow phones so the
      switcher + language toggle always fit. (It stays on tablet/desktop.) */
   .brit-topbar .brit-actions > span:last-child {
@@ -3372,7 +3114,6 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-room .brit-tray-sheet-foot .reset{flex:0 0 auto;background:transparent;color:var(--muted);border-color:var(--line)}
   .brit-room .brit-tray-sheet-foot .apply{flex:1;background:var(--black);color:var(--gold-soft);border-color:var(--black)}
 }
-
 
 /* ═══════════════════════════════════════════════════════
    MEN PLAYER PROFILE — "Light Management Room" redesign.
@@ -5832,7 +5573,6 @@ button.md2-text.g{color:var(--gold)}
   animation: brit-row-highlight-pulse 0.9s ease-out 2;
 }
 
-
 /* ═══════════════════════════════════════════════════════
    Generate-mandate wizard — editorial "Light Management Room"
    (scoped under .brit-room; mirrors docs/.../generate-mandate-flow.html)
@@ -5939,7 +5679,6 @@ button.md2-text.g{color:var(--gold)}
 .brit-room .brit-md-selcountry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--gold-soft);background:rgba(164,125,67,.07)}
 .brit-room .brit-md-selcountry span{font:500 13px/1 var(--body);font-weight:600}
 .brit-room .brit-md-selcountry button{color:var(--gold);font:9px/1 var(--mono);text-transform:uppercase}
-
 
 /* ═══════════════════════════════════════════════════════
    LOGIN — "Light Management Room" editorial sign-in.
@@ -6910,7 +6649,6 @@ button.md2-text.g{color:var(--gold)}
 .brit-room .brit-dossier-kv:last-child { border-bottom: 0; }
 .brit-room .brit-dossier-kv .k { color: var(--muted); font: 11px var(--body); }
 .brit-room .brit-dossier-kv .v { font: 600 14px/1 var(--display); color: var(--ink); }
-
 
 /* ═══════════════════════════════════════════════════════
    Roster Intelligence — "what needs attention this week"

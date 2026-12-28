@@ -13,7 +13,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { getCountryDisplayName } from '@/lib/countryTranslations';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import type { Confederation } from '@/lib/api';
 import { TM_COUNTRIES } from '@/lib/tmCountries';
@@ -521,7 +520,6 @@ export default function MenTmSearch(props: MenTmSearchProps) {
           <header className="brit-topbar">
             <div>BRIT / <strong>{t('nav_tm_search')}</strong> / {dateStr}</div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

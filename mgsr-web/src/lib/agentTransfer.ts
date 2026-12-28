@@ -55,8 +55,7 @@ export async function approveTransfer(
   playersCollection: string
 ): Promise<void> {
   // Derive platform from playersCollection name for backward compatibility
-  const platform = playersCollection === 'PlayersWomen' ? 'women'
-    : playersCollection === 'PlayersYouth' ? 'youth' : 'men';
+  const platform = playersCollection === 'PlayersWomen' ? 'women' : 'men';
   await callAgentTransferApprove({ platform, requestId });
 }
 

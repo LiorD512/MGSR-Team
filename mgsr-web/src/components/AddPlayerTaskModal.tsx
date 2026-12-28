@@ -49,8 +49,8 @@ interface AddPlayerTaskModalProps {
   currentUserId: string;
   currentUserEmail?: string;
   getDisplayName: (a: Account, isRtl: boolean) => string;
-  /** Firestore collection for tasks (AgentTasks or AgentTasksWomen or AgentTasksYouth) */
-  taskCollection?: 'AgentTasks' | 'AgentTasksWomen' | 'AgentTasksYouth';
+  /** Firestore collection for tasks (AgentTasks or AgentTasksWomen) */
+  taskCollection?: 'AgentTasks' | 'AgentTasksWomen';
 }
 
 const PRIORITY_COLORS = {
@@ -88,8 +88,7 @@ export default function AddPlayerTaskModal({
   const [selectedAgentContact, setSelectedAgentContact] = useState<AgentContact | null>(null);
 
   const isWomen = taskCollection === 'AgentTasksWomen';
-  const isYouth = taskCollection === 'AgentTasksYouth';
-  const contactsCollectionName = isYouth ? 'ContactsYouth' : isWomen ? 'ContactsWomen' : 'Contacts';
+  const contactsCollectionName = isWomen ? 'ContactsWomen' : 'Contacts';
 
   useEffect(() => {
     if (open && accounts.length > 0 && !agentId) {
@@ -110,7 +109,7 @@ export default function AddPlayerTaskModal({
   }, [open]);
 
   // Fetch agent contacts when modal opens (men only), filtered by player's agency
-  const isMen = !isWomen && !isYouth;
+  const isMen = !isWomen;
   useEffect(() => {
     if (!open || !isMen) return;
     const unsub = onSnapshot(collection(db, contactsCollectionName), (snap) => {
@@ -165,7 +164,7 @@ export default function AddPlayerTaskModal({
       const dueTs = dueDate ? new Date(dueDate).getTime() : undefined;
       const createdBy = accounts.find((a) => a.email?.toLowerCase() === currentUserEmail?.toLowerCase());
       const createdByName = createdBy ? getDisplayName(createdBy, isRtl) : (currentUserEmail || '');
-      const platform = isYouth ? 'youth' : isWomen ? 'women' : 'men';
+      const platform = isWomen ? 'women' : 'men';
       const payload: Record<string, unknown> = {
         platform,
         agentId: agentId || currentUserId,

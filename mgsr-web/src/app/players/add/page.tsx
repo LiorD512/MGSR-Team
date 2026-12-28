@@ -6,7 +6,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { usePlatform } from '@/contexts/PlatformContext';
 import AddWomanPlayerForm from './AddWomanPlayerForm';
-import AddYouthPlayerForm from './AddYouthPlayerForm';
 import {
   collection,
   query,
@@ -41,9 +40,6 @@ export default function AddPlayerPage() {
 
   if (platform === 'women') {
     return <AddWomanPlayerForm />;
-  }
-  if (platform === 'youth') {
-    return <AddYouthPlayerForm />;
   }
   const forShortlist = searchParams.get('shortlist') === '1';
   const fromParam = searchParams.get('from');

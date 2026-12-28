@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { usePlatform } from '@/contexts/PlatformContext';
-import { PlatformSwitcher } from '@/components/PlatformSwitcher';
 import { useIsMobileOrTablet } from '@/hooks/useMediaQuery';
 import { useChatUnread } from '@/hooks/useChatUnread';
 import MobileHeader from '@/components/mobile/MobileHeader';
@@ -46,7 +45,7 @@ const navSections: NavSection[] = [
   // NOTE: the old "Intelligence / War Room" nav section was removed — the men
   // platform no longer uses AppLayout, and War Room now lives in BritRail as an
   // expandable group (/war-room/alpha-board etc.). AppLayout remains only as the
-  // shell for the women platform (and a few shared/youth pages).
+  // shell for the women platform (and a few shared pages).
 ];
 
 const womenNavSections: NavSection[] = [
@@ -57,22 +56,6 @@ const womenNavSections: NavSection[] = [
       { href: '/dashboard', labelKey: 'nav_dashboard' },
       ...(WEB_TASKS_ENABLED ? [{ href: '/tasks', labelKey: 'nav_tasks' }] : []),
       { href: '/players', labelKey: 'nav_players_women' },
-      { href: '/shortlist', labelKey: 'nav_shortlist' },
-      { href: '/requests', labelKey: 'nav_requests' },
-      { href: '/contacts', labelKey: 'nav_contacts' },
-      // TEMP HIDDEN (user request): { href: '/portfolio', labelKey: 'nav_portfolio' },
-    ],
-  },
-];
-
-const youthNavSections: NavSection[] = [
-  {
-    id: 'core',
-    titleKey: 'app_shell_section_core_ops',
-    items: [
-      { href: '/dashboard', labelKey: 'nav_dashboard' },
-      ...(WEB_TASKS_ENABLED ? [{ href: '/tasks', labelKey: 'nav_tasks' }] : []),
-      { href: '/players', labelKey: 'nav_players_youth' },
       { href: '/shortlist', labelKey: 'nav_shortlist' },
       { href: '/requests', labelKey: 'nav_requests' },
       { href: '/contacts', labelKey: 'nav_contacts' },
@@ -97,7 +80,6 @@ function NavContent({
   onNavClick,
   platform,
   sections,
-  platformSwitcher,
   chatUnreadCount,
 }: {
   pathname: string;
@@ -107,21 +89,18 @@ function NavContent({
   user: { email?: string | null } | null;
   signOut: () => void;
   onNavClick?: () => void;
-  platform: 'men' | 'women' | 'youth';
+  platform: 'men' | 'women';
   sections: NavSection[];
-  platformSwitcher: React.ReactNode;
   chatUnreadCount: number;
 }) {
-  const brandName = platform === 'youth' ? 'BRIT Sport Group Youth' : platform === 'women' ? 'BRIT Sport Group Women' : 'BRIT Sport Group';
+  const brandName = platform === 'women' ? 'BRIT Sport Group Women' : 'BRIT Sport Group';
   const logo = '/brit_circle_black_gold.svg';
-  const accentClass = platform === 'youth' ? 'text-[var(--youth-cyan)]' : platform === 'women' ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-gold)]';
-  const activeClass = platform === 'youth' ? 'bg-[var(--youth-cyan)]/15 text-[var(--youth-cyan)] border-[var(--youth-cyan)]/30' : platform === 'women' ? 'bg-[var(--women-rose)]/15 text-[var(--women-rose)] border-[var(--women-rose)]/30' : 'bg-[var(--mgsr-gold-dim)] text-[var(--mgsr-gold)] border-[var(--mgsr-gold)]/30';
+  const accentClass = platform === 'women' ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-gold)]';
+  const activeClass = platform === 'women' ? 'bg-[var(--women-rose)]/15 text-[var(--women-rose)] border-[var(--women-rose)]/30' : 'bg-[var(--mgsr-gold-dim)] text-[var(--mgsr-gold)] border-[var(--mgsr-gold)]/30';
   const platformLabel =
     platform === 'men'
       ? t('app_shell_platform_men')
-      : platform === 'women'
-        ? t('app_shell_platform_women')
-        : t('app_shell_platform_youth');
+      : t('app_shell_platform_women');
   return (
     <>
       <Link
@@ -192,7 +171,6 @@ function NavContent({
           <div className="text-[10px] uppercase tracking-[0.22em] text-mgsr-muted">{t('app_shell_workspace_label')}</div>
           <div className="mt-1 text-sm font-semibold text-mgsr-text">{platformLabel}</div>
         </div>
-        {platformSwitcher}
         <button
           onClick={() => {
             setLang();
@@ -228,17 +206,6 @@ function isWomenAllowedPath(pathname: string | null): boolean {
   return false;
 }
 
-const YOUTH_ALLOWED_PATHS = ['/dashboard', ...(WEB_TASKS_ENABLED ? ['/tasks'] : []), '/players', '/players/add', '/portfolio', '/shortlist', '/contacts', '/requests'];
-function isYouthAllowedPath(pathname: string | null): boolean {
-  if (!pathname) return false;
-  if (pathname === '/dashboard' || (WEB_TASKS_ENABLED && pathname === '/tasks')) return true;
-  if (pathname === '/players' || pathname === '/players/add') return true;
-  if (pathname === '/portfolio') return true;
-  if (pathname === '/shortlist' || pathname === '/contacts' || pathname === '/requests') return true;
-  if (pathname.startsWith('/players/youth/')) return true;
-  return false;
-}
-
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -247,18 +214,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { platform, setPlatform } = usePlatform();
   const isMobileOrTablet = useIsMobileOrTablet();
 
-  // Route guard: when women/youth platform, only allow specific paths
+  // Route guard: when women platform, only allow specific paths
   useEffect(() => {
     if (platform === 'women' && !isWomenAllowedPath(pathname)) {
-      router.replace('/dashboard');
-    }
-    if (platform === 'youth' && !isYouthAllowedPath(pathname)) {
       router.replace('/dashboard');
     }
   }, [platform, pathname, router]);
 
   const toggleLang = () => setLang(isRtl ? 'en' : 'he');
-  const currentSections = platform === 'youth' ? youthNavSections : platform === 'women' ? womenNavSections : navSections;
+  const currentSections = platform === 'women' ? womenNavSections : navSections;
   const chatUnreadCount = useChatUnread();
 
   /* ═══════════════════════════════════════════════════════════
@@ -304,7 +268,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           signOut={signOut}
           platform={platform}
           sections={currentSections}
-          platformSwitcher={<PlatformSwitcher variant="compact" />}
           chatUnreadCount={chatUnreadCount}
         />
       </aside>

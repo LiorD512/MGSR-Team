@@ -6,7 +6,7 @@
  * Opens as a right-side drawer (same shell as the roster quick-view drawer) with
  * a 3-step guided accordion: Find → Confirm & contacts → Added. Reuses the exact
  * data layer as the old /players/add page (searchPlayers, getPlayerDetails,
- * callPlayersCreate). Men only — women/youth keep the /players/add route.
+ * callPlayersCreate). Men only — women keep the /players/add route.
  */
 
 import { useCallback, useEffect, useState } from 'react';

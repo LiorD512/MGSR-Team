@@ -5,7 +5,7 @@
  *
  * Self-contained full-bleed light layout (shared BritRail + .brit-room), men only.
  * Owns its Firestore subscriptions and reproduces the real matching / actions.
- * Women & youth keep the standard requests screen. Add/Edit share the
+ * Women keeps the standard requests screen. Add/Edit share the
  * MenAddRequestDrawer (pre-loaded); Delete uses callRequestsDelete; Share posts to
  * /api/shared-requests/create like the original.
  */
@@ -29,7 +29,6 @@ import { formatHeight, requestMinHeight } from '@/lib/matching/height';
 import { useMatchingContext } from '@/hooks/useMatchingContext';
 import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import MenAddRequestDrawer from '@/components/MenAddRequestDrawer';
 import MenManageSharedLinks from '@/components/MenManageSharedLinks';
 
@@ -267,7 +266,6 @@ export default function MenRequests() {
               BRIT / <strong>{t('nav_requests')}</strong> / {dateStr}
             </div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
               <span>TLV {timeStr}</span>
             </div>

@@ -97,7 +97,7 @@ export default function MenManageSharedLinks({
     new Date(ts).toLocaleDateString(isRtl ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   const platformLabel = (p: string) =>
-    ({ men: isRtl ? 'גברים' : 'Men', women: isRtl ? 'נשים' : 'Women', youth: isRtl ? 'נוער' : 'Youth' } as Record<string, string>)[p] || p;
+    ({ men: isRtl ? 'גברים' : 'Men', women: isRtl ? 'נשים' : 'Women' } as Record<string, string>)[p] || p;
 
   const active = links.filter((l) => !l.revoked);
   const revoked = links.filter((l) => l.revoked);

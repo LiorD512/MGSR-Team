@@ -68,17 +68,6 @@ const AGENT_COLORS_WOMEN = [
   '#D4B5A5',
 ];
 
-const AGENT_COLORS_YOUTH = [
-  '#00D4FF',
-  '#A855F7',
-  '#06B6D4',
-  '#8B5CF6',
-  '#22D3EE',
-  '#C084FC',
-  '#67E8F9',
-  '#D8B4FE',
-];
-
 const PRIORITY_COLORS = {
   0: { bg: 'rgba(245, 200, 116, 0.18)', accent: '#F5C874', label: 'low' },
   1: { bg: 'rgba(217, 169, 76, 0.24)', accent: '#D8A94C', label: 'medium' },
@@ -91,12 +80,6 @@ const PRIORITY_COLORS_WOMEN = {
   2: { bg: 'rgba(229, 57, 53, 0.25)', accent: '#E53935', label: 'high' },
 };
 
-const PRIORITY_COLORS_YOUTH = {
-  0: { bg: 'rgba(0, 212, 255, 0.20)', accent: '#00D4FF', label: 'low' },
-  1: { bg: 'rgba(168, 85, 247, 0.25)', accent: '#A855F7', label: 'medium' },
-  2: { bg: 'rgba(229, 57, 53, 0.25)', accent: '#E53935', label: 'high' },
-};
-
 const getDisplayName = (a: Account, isRtl: boolean) =>
   isRtl ? a.hebrewName || a.name || a.email || '—' : a.name || a.hebrewName || a.email || '—';
 
@@ -106,7 +89,7 @@ interface TasksCache {
   filter: 'all' | 'mine';
 }
 
-const TASKS_COLLECTIONS = { men: 'AgentTasks', women: 'AgentTasksWomen', youth: 'AgentTasksYouth' } as const;
+const TASKS_COLLECTIONS = { men: 'AgentTasks', women: 'AgentTasksWomen' } as const;
 
 export default function TasksPage() {
   const { user, loading } = useAuth();
@@ -115,16 +98,15 @@ export default function TasksPage() {
   const router = useRouter();
   const taskCollection = TASKS_COLLECTIONS[platform];
   const isWomen = platform === 'women';
-  const isYouth = platform === 'youth';
 
   // Platform-aware accent helpers
-  const accentText = isYouth ? 'text-[var(--youth-cyan)]' : isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-gold)]';
-  const accentBg = isYouth ? 'bg-[var(--youth-cyan)]' : isWomen ? 'bg-[var(--women-rose)]' : 'bg-[var(--mgsr-gold)]';
-  const accentBg20 = isYouth ? 'bg-[var(--youth-cyan)]/20' : isWomen ? 'bg-[var(--women-rose)]/20' : 'bg-[var(--mgsr-gold)]/16';
-  const accentHoverBg30 = isYouth ? 'hover:bg-[var(--youth-cyan)]/30' : isWomen ? 'hover:bg-[var(--women-rose)]/30' : 'hover:bg-[var(--mgsr-gold)]/24';
-  const focusBorder = isYouth ? 'focus:border-[var(--youth-cyan)]/50' : isWomen ? 'focus:border-[var(--women-rose)]/50' : 'focus:border-[var(--mgsr-gold)]/55';
-  const borderAccent = isYouth ? 'border-[var(--youth-cyan)]' : isWomen ? 'border-[var(--women-rose)]' : 'border-[var(--mgsr-gold)]';
-  const hoverBorderAccent = isYouth ? 'hover:border-[var(--youth-cyan)]' : isWomen ? 'hover:border-[var(--women-rose)]' : 'hover:border-[var(--mgsr-gold)]';
+  const accentText = isWomen ? 'text-[var(--women-rose)]' : 'text-[var(--mgsr-gold)]';
+  const accentBg = isWomen ? 'bg-[var(--women-rose)]' : 'bg-[var(--mgsr-gold)]';
+  const accentBg20 = isWomen ? 'bg-[var(--women-rose)]/20' : 'bg-[var(--mgsr-gold)]/16';
+  const accentHoverBg30 = isWomen ? 'hover:bg-[var(--women-rose)]/30' : 'hover:bg-[var(--mgsr-gold)]/24';
+  const focusBorder = isWomen ? 'focus:border-[var(--women-rose)]/50' : 'focus:border-[var(--mgsr-gold)]/55';
+  const borderAccent = isWomen ? 'border-[var(--women-rose)]' : 'border-[var(--mgsr-gold)]';
+  const hoverBorderAccent = isWomen ? 'hover:border-[var(--women-rose)]' : 'hover:border-[var(--mgsr-gold)]';
   const cached = getScreenCache<TasksCache>('tasks');
   const [tasks, setTasks] = useState<AgentTask[]>(cached?.tasks ?? []);
   const [accounts, setAccounts] = useState<Account[]>(cached?.accounts ?? []);
@@ -446,7 +428,7 @@ export default function TasksPage() {
     }
   };
 
-  const priorityColors = isYouth ? PRIORITY_COLORS_YOUTH : isWomen ? PRIORITY_COLORS_WOMEN : PRIORITY_COLORS;
+  const priorityColors = isWomen ? PRIORITY_COLORS_WOMEN : PRIORITY_COLORS;
 
   if (loading || !user) {
     return (
@@ -463,13 +445,11 @@ export default function TasksPage() {
         dir={isRtl ? 'rtl' : 'ltr'}
       >
         {/* Hero stats strip */}
-        <div className={`brit-hero-panel relative overflow-hidden mb-8 ${isYouth ? 'rounded-2xl shadow-[0_0_40px_rgba(0,212,255,0.12)]' : isWomen ? 'rounded-2xl shadow-[0_0_40px_rgba(232,160,191,0.12)]' : 'rounded-3xl border border-[var(--mgsr-gold)]/15 shadow-[0_24px_70px_rgba(2,4,8,0.42)]'}`}>
+        <div className={`brit-hero-panel relative overflow-hidden mb-8 ${isWomen ? 'rounded-2xl shadow-[0_0_40px_rgba(232,160,191,0.12)]' : 'rounded-3xl border border-[var(--mgsr-gold)]/15 shadow-[0_24px_70px_rgba(2,4,8,0.42)]'}`}>
           <div
             className="absolute inset-0 opacity-30"
             style={
-              isYouth
-                ? { background: 'linear-gradient(135deg, #00D4FF 0%, #1A2736 45%, #A855F7 100%)' }
-                : isWomen
+              isWomen
                 ? { background: 'linear-gradient(135deg, #E8A0BF 0%, #1A2736 45%, #C9B1BD 100%)' }
                 : { background: 'linear-gradient(135deg, rgba(245,200,116,0.34) 0%, rgba(27,23,18,0.96) 42%, rgba(111,85,48,0.78) 100%)' }
             }
@@ -477,9 +457,7 @@ export default function TasksPage() {
           <div
             className="absolute inset-0"
             style={
-              isYouth
-                ? { background: 'radial-gradient(ellipse at top right, rgba(0,212,255,0.2) 0%, transparent 50%)' }
-                : isWomen
+              isWomen
                 ? { background: 'radial-gradient(ellipse at top right, rgba(232,160,191,0.2) 0%, transparent 50%)' }
                 : { background: 'radial-gradient(ellipse at top right, rgba(245,200,116,0.22) 0%, transparent 52%)' }
             }
@@ -487,9 +465,7 @@ export default function TasksPage() {
           <div
             className="absolute inset-0"
             style={
-              isYouth
-                ? { background: 'radial-gradient(ellipse at bottom left, rgba(168,85,247,0.12) 0%, transparent 50%)' }
-                : isWomen
+              isWomen
                 ? { background: 'radial-gradient(ellipse at bottom left, rgba(212,165,165,0.12) 0%, transparent 50%)' }
                 : { background: 'radial-gradient(ellipse at bottom left, rgba(169,124,58,0.18) 0%, transparent 54%)' }
             }
@@ -497,7 +473,7 @@ export default function TasksPage() {
           <div className="relative flex flex-wrap items-center justify-between gap-3 sm:gap-6 p-4 sm:p-6 md:p-8">
             <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
               <h1 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold text-mgsr-text font-display tracking-tight">
-                {isYouth ? t('tasks_title') : isWomen ? t('tasks_title_women') : t('tasks_title')}
+                {isWomen ? t('tasks_title_women') : t('tasks_title')}
               </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-6">
@@ -527,7 +503,7 @@ export default function TasksPage() {
 
         {/* Toolbar */}
         <div className="brit-filter-tray rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className={`flex overflow-hidden border border-mgsr-border bg-mgsr-card/60 p-0.5 ${isYouth || isWomen ? 'rounded-2xl' : 'rounded-2xl border-[var(--mgsr-gold)]/15'}`}>
+          <div className={`flex overflow-hidden border border-mgsr-border bg-mgsr-card/60 p-0.5 ${isWomen ? 'rounded-2xl' : 'rounded-2xl border-[var(--mgsr-gold)]/15'}`}>
             {(['all', 'mine'] as const).map((f) => (
               <button
                 key={f}
@@ -547,9 +523,7 @@ export default function TasksPage() {
               onClick={handleSyncCalendar}
               disabled={syncing}
               className={`flex items-center gap-2 px-3 sm:px-5 py-2.5 sm:py-3 text-sm font-medium transition border ${
-                isYouth
-                  ? 'rounded-2xl border-[var(--youth-cyan)]/30 bg-[var(--youth-cyan)]/10 text-[var(--youth-cyan)] hover:bg-[var(--youth-cyan)]/20'
-                  : isWomen
+                isWomen
                   ? 'rounded-2xl border-[var(--women-rose)]/30 bg-[var(--women-rose)]/10 text-[var(--women-rose)] hover:bg-[var(--women-rose)]/20'
                     : 'rounded-2xl border-[var(--mgsr-gold)]/30 bg-[var(--mgsr-gold)]/10 text-[var(--mgsr-gold)] hover:bg-[var(--mgsr-gold)]/18'
               } ${syncing ? 'opacity-60 cursor-not-allowed' : 'hover:-translate-y-0.5'}`}
@@ -575,9 +549,7 @@ export default function TasksPage() {
             <button
               onClick={() => setShowAdd(true)}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-semibold transition ${
-                isYouth
-                  ? 'rounded-2xl bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-mgsr-dark shadow-lg shadow-[var(--youth-cyan)]/25 hover:opacity-90 hover:-translate-y-0.5'
-                  : isWomen
+                isWomen
                   ? 'rounded-2xl bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90 hover:-translate-y-0.5'
                     : 'rounded-2xl bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-lg shadow-[rgba(245,200,116,0.20)] hover:shadow-[rgba(245,200,116,0.32)] hover:-translate-y-0.5'
               }`}
@@ -593,8 +565,6 @@ export default function TasksPage() {
           <div className={`mb-6 px-5 py-3 rounded-xl text-sm font-medium flex items-center gap-2 transition-all ${
             syncToast.isError
               ? 'bg-red-500/15 text-red-400 border border-red-500/20'
-              : isYouth
-              ? 'bg-[var(--youth-cyan)]/15 text-[var(--youth-cyan)] border border-[var(--youth-cyan)]/20'
               : isWomen
               ? 'bg-[var(--women-rose)]/15 text-[var(--women-rose)] border border-[var(--women-rose)]/20'
                 : 'bg-[var(--mgsr-gold)]/12 text-[var(--mgsr-gold)] border border-[var(--mgsr-gold)]/20'
@@ -611,14 +581,14 @@ export default function TasksPage() {
         {/* Content: My tasks (personal view) vs All agents (team lanes) */}
         {loadingList ? (
           <div className={`flex items-center gap-3 py-20 text-mgsr-muted`}>
-            <div className={`w-3 h-3 rounded-full animate-pulse ${isYouth ? 'bg-[var(--youth-cyan)]/50' : isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-[var(--mgsr-gold)]/60'}`} />
+            <div className={`w-3 h-3 rounded-full animate-pulse ${isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-[var(--mgsr-gold)]/60'}`} />
             {t('tasks_loading')}
           </div>
         ) : filter === 'mine' ? (
           /* ─── My tasks: personal, informative, grouped by time ─── */
           myTasks.length === 0 ? (
-            <div className={`relative overflow-hidden py-24 px-8 text-center ${isYouth ? 'rounded-2xl border border-[var(--youth-cyan)]/20 bg-mgsr-card/30 shadow-[0_0_30px_rgba(0,212,255,0.06)] backdrop-blur-sm' : isWomen ? 'rounded-2xl border border-mgsr-border bg-mgsr-card/30 shadow-[0_0_30px_rgba(232,160,191,0.06)]' : 'rounded-2xl border border-mgsr-border bg-mgsr-card/30'}`}>
-              <div className={`absolute inset-0 ${isYouth ? 'bg-gradient-to-b from-[var(--youth-cyan)]/5 to-transparent' : isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/5 to-transparent' : 'bg-gradient-to-b from-[var(--mgsr-gold)]/8 to-transparent'}`} />
+            <div className={`relative overflow-hidden py-24 px-8 text-center ${isWomen ? 'rounded-2xl border border-mgsr-border bg-mgsr-card/30 shadow-[0_0_30px_rgba(232,160,191,0.06)]' : 'rounded-2xl border border-mgsr-border bg-mgsr-card/30'}`}>
+              <div className={`absolute inset-0 ${isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/5 to-transparent' : 'bg-gradient-to-b from-[var(--mgsr-gold)]/8 to-transparent'}`} />
               <p className="relative text-mgsr-muted text-xl">{isWomen ? t('tasks_empty_women') : t('tasks_empty')}</p>
               <p className="relative text-mgsr-muted/80 text-sm mt-2">{isWomen ? t('tasks_empty_hint_women') : t('tasks_empty_hint')}</p>
               <button
@@ -631,13 +601,11 @@ export default function TasksPage() {
           ) : (
             <div className="space-y-8">
               {/* Personal stats & progress */}
-              <div className={`relative overflow-hidden rounded-2xl border border-mgsr-border ${isYouth ? 'shadow-[0_0_30px_rgba(0,212,255,0.08)]' : isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.08)]' : ''}`}>
+              <div className={`relative overflow-hidden rounded-2xl border border-mgsr-border ${isWomen ? 'shadow-[0_0_30px_rgba(232,160,191,0.08)]' : ''}`}>
                 <div
                   className="absolute inset-0 opacity-20"
                   style={
-                    isYouth
-                      ? { background: 'linear-gradient(120deg, #00D4FF 0%, transparent 40%, #A855F7 100%)' }
-                      : isWomen
+                    isWomen
                       ? { background: 'linear-gradient(120deg, #E8A0BF 0%, transparent 40%, #C9B1BD 100%)' }
                       : { background: 'linear-gradient(120deg, rgba(245,200,116,0.24) 0%, transparent 38%, rgba(169,124,58,0.22) 100%)' }
                   }
@@ -730,9 +698,7 @@ export default function TasksPage() {
                             className={`group relative flex items-start gap-3 sm:gap-4 p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
                               isDone
                                 ? 'bg-mgsr-card/30 border-mgsr-border/50'
-                                : isYouth
-                                  ? 'bg-mgsr-card/70 border-mgsr-border hover:border-[var(--youth-cyan)]/30 hover:shadow-[0_0_20px_rgba(0,212,255,0.1)]'
-                                  : isWomen
+                                : isWomen
                                     ? 'bg-mgsr-card/70 border-mgsr-border hover:border-[var(--women-rose)]/30 hover:shadow-[0_0_20px_rgba(232,160,191,0.1)]'
                                         : 'bg-mgsr-card/70 border-mgsr-border hover:border-[var(--mgsr-gold)]/35 hover:shadow-[0_18px_30px_rgba(245,200,116,0.08)]'
                             }`}
@@ -814,7 +780,7 @@ export default function TasksPage() {
                                 </span>
                                 {task.playerId && task.playerName && (
                                   <Link
-                                    href={platform === 'youth' ? `/players/youth/${task.playerId}?from=/tasks` : platform === 'women' ? `/players/women/${task.playerId}?from=/tasks` : `/players/${task.playerId}?from=/tasks`}
+                                    href={platform === 'women' ? `/players/women/${task.playerId}?from=/tasks` : `/players/${task.playerId}?from=/tasks`}
                                     className={`text-xs px-2.5 py-1 rounded-lg font-medium transition ${accentBg20} ${accentText} ${accentHoverBg30}`}
                                     onClick={(e) => e.stopPropagation()}
                                   >
@@ -860,8 +826,8 @@ export default function TasksPage() {
             </div>
           )
         ) : tasksByAgent.length === 0 ? (
-          <div className={`relative overflow-hidden py-24 px-8 text-center ${isYouth ? 'rounded-2xl border border-[var(--youth-cyan)]/20 bg-mgsr-card/30 shadow-[0_0_30px_rgba(0,212,255,0.06)] backdrop-blur-sm' : isWomen ? 'rounded-2xl border border-mgsr-border bg-mgsr-card/30 shadow-[0_0_30px_rgba(232,160,191,0.06)]' : 'rounded-2xl border border-mgsr-border bg-mgsr-card/30'}`}>
-            <div className={`absolute inset-0 ${isYouth ? 'bg-gradient-to-b from-[var(--youth-cyan)]/5 to-transparent' : isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/5 to-transparent' : 'bg-gradient-to-b from-[var(--mgsr-gold)]/8 to-transparent'}`} />
+          <div className={`relative overflow-hidden py-24 px-8 text-center ${isWomen ? 'rounded-2xl border border-mgsr-border bg-mgsr-card/30 shadow-[0_0_30px_rgba(232,160,191,0.06)]' : 'rounded-2xl border border-mgsr-border bg-mgsr-card/30'}`}>
+            <div className={`absolute inset-0 ${isWomen ? 'bg-gradient-to-b from-[var(--women-rose)]/5 to-transparent' : 'bg-gradient-to-b from-[var(--mgsr-gold)]/8 to-transparent'}`} />
             <p className="relative text-mgsr-muted text-xl">{isWomen ? t('tasks_empty_women') : t('tasks_empty')}</p>
             <p className="relative text-mgsr-muted/80 text-sm mt-2">{isWomen ? t('tasks_empty_hint_women') : t('tasks_empty_hint')}</p>
             <button
@@ -891,7 +857,7 @@ export default function TasksPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
             {tasksByAgent.map(({ id, account, tasks: agentTasks }, agentIdx) => {
-              const colors = isYouth ? AGENT_COLORS_YOUTH : isWomen ? AGENT_COLORS_WOMEN : AGENT_COLORS;
+              const colors = isWomen ? AGENT_COLORS_WOMEN : AGENT_COLORS;
               const color = colors[agentIdx % colors.length];
               const pending = agentTasks.filter((t) => !t.isCompleted).length;
               const isMe = account.id === user?.uid;
@@ -945,9 +911,7 @@ export default function TasksPage() {
                             className={`group relative flex items-start gap-3 p-4 rounded-xl border transition-all duration-200 hover:shadow-lg ${
                               task.isCompleted
                                 ? 'bg-mgsr-card/30 border-mgsr-border/50 opacity-75'
-                                : isYouth
-                                  ? 'bg-mgsr-card/80 border-mgsr-border hover:border-[var(--youth-cyan)]/30'
-                                  : isWomen
+                                : isWomen
                                     ? 'bg-mgsr-card/80 border-mgsr-border hover:border-[var(--women-rose)]/30'
                                         : 'bg-mgsr-card/80 border-mgsr-border hover:border-[var(--mgsr-gold)]/35'
                             }`}
@@ -1028,7 +992,7 @@ export default function TasksPage() {
                                 </span>
                                 {task.playerId && task.playerName && (
                                   <Link
-                                    href={platform === 'youth' ? `/players/youth/${task.playerId}?from=/tasks` : platform === 'women' ? `/players/women/${task.playerId}?from=/tasks` : `/players/${task.playerId}?from=/tasks`}
+                                    href={platform === 'women' ? `/players/women/${task.playerId}?from=/tasks` : `/players/${task.playerId}?from=/tasks`}
                                     className={`text-[10px] px-2 py-0.5 rounded font-medium transition ${accentBg20} ${accentText} ${accentHoverBg30}`}
                                     onClick={(e) => e.stopPropagation()}
                                   >
@@ -1040,7 +1004,7 @@ export default function TasksPage() {
                             <div className="flex items-center gap-1 shrink-0 opacity-70 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                               <button
                                 onClick={(e) => { e.stopPropagation(); openEditTask(task); }}
-                                className={`p-1.5 rounded-lg text-mgsr-muted transition ${isYouth ? 'hover:text-[var(--youth-cyan)] hover:bg-[var(--youth-cyan)]/10' : isWomen ? 'hover:text-[var(--women-rose)] hover:bg-[var(--women-rose)]/10' : 'hover:text-[var(--mgsr-gold)] hover:bg-[var(--mgsr-gold)]/10'}`}
+                                className={`p-1.5 rounded-lg text-mgsr-muted transition ${isWomen ? 'hover:text-[var(--women-rose)] hover:bg-[var(--women-rose)]/10' : 'hover:text-[var(--mgsr-gold)] hover:bg-[var(--mgsr-gold)]/10'}`}
                                 title={t('tasks_edit')}
                               >
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1077,15 +1041,14 @@ export default function TasksPage() {
         {/* Add task modal */}
         {showAdd && (
           <div
-            className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${isYouth ? 'bg-black/70 backdrop-blur-md animate-fade-in' : isWomen ? 'women-dialog-backdrop' : 'bg-black/70 backdrop-blur-md animate-fade-in'}`}
+            className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${isWomen ? 'women-dialog-backdrop' : 'bg-black/70 backdrop-blur-md animate-fade-in'}`}
             onClick={() => !addSaving && setShowAdd(false)}
           >
             <div
-              className={`w-full max-w-md rounded-2xl bg-mgsr-card animate-slide-up overflow-hidden ${isYouth ? 'border border-[var(--youth-cyan)]/20 shadow-[0_0_40px_rgba(0,212,255,0.15)]' : isWomen ? 'women-dialog-content' : 'border border-mgsr-border shadow-2xl'}`}
+              className={`w-full max-w-md rounded-2xl bg-mgsr-card animate-slide-up overflow-hidden ${isWomen ? 'women-dialog-content' : 'border border-mgsr-border shadow-2xl'}`}
               onClick={(e) => e.stopPropagation()}
               dir={isRtl ? 'rtl' : 'ltr'}
             >
-              {isYouth && <div className="h-1 w-full bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)]" />}
               {isWomen && <div className="women-dialog-accent" />}
               <div className={`p-6 ${isWomen ? 'border-b border-mgsr-border/50' : 'border-b border-mgsr-border'}`}>
                 <h2 className="text-xl font-bold text-mgsr-text font-display">
@@ -1177,14 +1140,14 @@ export default function TasksPage() {
                 <button
                   onClick={() => setShowAdd(false)}
                   disabled={addSaving}
-                  className={`flex-1 py-3 rounded-xl border transition disabled:opacity-50 ${isYouth ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--youth-cyan)]/10 hover:text-[var(--youth-cyan)] hover:border-[var(--youth-cyan)]/30' : isWomen ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--women-rose)]/10 hover:text-[var(--women-rose)] hover:border-[var(--women-rose)]/30' : 'border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-mgsr-border/80'}`}
+                  className={`flex-1 py-3 rounded-xl border transition disabled:opacity-50 ${isWomen ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--women-rose)]/10 hover:text-[var(--women-rose)] hover:border-[var(--women-rose)]/30' : 'border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-mgsr-border/80'}`}
                 >
                   {t('tasks_cancel')}
                 </button>
                 <button
                   onClick={createTask}
                   disabled={addSaving || !addTitle.trim()}
-                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isYouth ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.25)] hover:opacity-95' : isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
+                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
                 >
                   {addSaving ? '...' : t('tasks_create')}
                 </button>
@@ -1196,15 +1159,14 @@ export default function TasksPage() {
         {/* Edit task modal */}
         {editTaskId && (
           <div
-            className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${isYouth ? 'bg-black/70 backdrop-blur-md animate-fade-in' : isWomen ? 'women-dialog-backdrop' : 'bg-black/70 backdrop-blur-md animate-fade-in'}`}
+            className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${isWomen ? 'women-dialog-backdrop' : 'bg-black/70 backdrop-blur-md animate-fade-in'}`}
             onClick={() => !editSaving && setEditTaskId(null)}
           >
             <div
-              className={`w-full max-w-md rounded-2xl bg-mgsr-card animate-slide-up overflow-hidden ${isYouth ? 'border border-[var(--youth-cyan)]/20 shadow-[0_0_40px_rgba(0,212,255,0.15)]' : isWomen ? 'women-dialog-content' : 'border border-mgsr-border shadow-2xl'}`}
+              className={`w-full max-w-md rounded-2xl bg-mgsr-card animate-slide-up overflow-hidden ${isWomen ? 'women-dialog-content' : 'border border-mgsr-border shadow-2xl'}`}
               onClick={(e) => e.stopPropagation()}
               dir={isRtl ? 'rtl' : 'ltr'}
             >
-              {isYouth && <div className="h-1 w-full bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)]" />}
               {isWomen && <div className="women-dialog-accent" />}
               <div className={`p-6 ${isWomen ? 'border-b border-mgsr-border/50' : 'border-b border-mgsr-border'}`}>
                 <h2 className="text-xl font-bold text-mgsr-text font-display">
@@ -1296,14 +1258,14 @@ export default function TasksPage() {
                 <button
                   onClick={() => setEditTaskId(null)}
                   disabled={editSaving}
-                  className={`flex-1 py-3 rounded-xl border transition disabled:opacity-50 ${isYouth ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--youth-cyan)]/10 hover:text-[var(--youth-cyan)] hover:border-[var(--youth-cyan)]/30' : isWomen ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--women-rose)]/10 hover:text-[var(--women-rose)] hover:border-[var(--women-rose)]/30' : 'border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-mgsr-border/80'}`}
+                  className={`flex-1 py-3 rounded-xl border transition disabled:opacity-50 ${isWomen ? 'border-mgsr-border text-mgsr-muted hover:bg-[var(--women-rose)]/10 hover:text-[var(--women-rose)] hover:border-[var(--women-rose)]/30' : 'border-mgsr-border text-mgsr-muted hover:text-mgsr-text hover:border-mgsr-border/80'}`}
                 >
                   {t('tasks_cancel')}
                 </button>
                 <button
                   onClick={updateTask}
                   disabled={editSaving || !editTitle.trim()}
-                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isYouth ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.25)] hover:opacity-95' : isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
+                  className={`flex-1 py-3 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${isWomen ? 'bg-[var(--women-gradient)] text-white shadow-[0_0_20px_rgba(232,160,191,0.25)] hover:opacity-95' : 'bg-[var(--mgsr-gold)] text-mgsr-dark hover:bg-[#e8bb67] shadow-[0_0_20px_rgba(245,200,116,0.18)]'}`}
                 >
                   {editSaving ? '...' : t('tasks_save')}
                 </button>

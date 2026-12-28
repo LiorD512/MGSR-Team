@@ -46,7 +46,6 @@ interface AddContactSheetProps {
   contactsCollection: string;
   platform: string;
   isWomen?: boolean;
-  isYouth?: boolean;
   /** When set, sheet opens in edit mode */
   initialContact?: Contact | null;
 }
@@ -58,11 +57,10 @@ export default function AddContactSheet({
   contactsCollection,
   platform,
   isWomen = false,
-  isYouth = false,
   initialContact = null,
 }: AddContactSheetProps) {
   const { t, isRtl } = useLanguage();
-  const focusBorder = isYouth ? 'focus:border-[var(--youth-cyan)]' : isWomen ? 'focus:border-[var(--women-rose)]' : 'focus:border-mgsr-teal';
+  const focusBorder = isWomen ? 'focus:border-[var(--women-rose)]' : 'focus:border-mgsr-teal';
   const [name, setName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [contactType, setContactType] = useState<'CLUB' | 'AGENCY'>('CLUB');
@@ -194,16 +192,14 @@ export default function AddContactSheet({
           <div>
             <label className="block text-sm text-mgsr-muted mb-1">{t('contacts_add_type')}</label>
             <div className="flex gap-2">
-              {(isYouth ? CONTACT_TYPES.filter(ct => ct.value === 'CLUB') : CONTACT_TYPES).map(({ value, labelKey }) => (
+              {CONTACT_TYPES.map(({ value, labelKey }) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setContactType(value as 'CLUB' | 'AGENCY')}
                   className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium border transition ${
                     contactType === value
-                      ? isYouth
-                        ? 'bg-[var(--youth-cyan)]/20 border-[var(--youth-cyan)] text-[var(--youth-cyan)]'
-                        : isWomen
+                      ? isWomen
                           ? 'bg-[var(--women-rose)]/20 border-[var(--women-rose)] text-[var(--women-rose)]'
                           : 'bg-mgsr-teal/20 border-mgsr-teal text-mgsr-teal'
                       : 'bg-mgsr-dark/50 border-mgsr-border text-mgsr-muted'
@@ -287,9 +283,7 @@ export default function AddContactSheet({
             onClick={handleSave}
             disabled={saving}
             className={`w-full py-3 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
-              isYouth
-                ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.2)] hover:opacity-90'
-                : isWomen
+              isWomen
                   ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                   : 'bg-mgsr-teal text-mgsr-dark hover:bg-mgsr-teal/90'
             }`}

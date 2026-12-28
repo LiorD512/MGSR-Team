@@ -14,7 +14,6 @@ import NoteTextarea, { type NoteAccount } from '@/components/NoteTextarea';
 import { getTeammates, extractPlayerIdFromUrl, getPlayerDetails, getPlayerPerformanceStats, getCurrentSeasonLabel } from '@/lib/api';
 import { SHORTLISTS_COLLECTIONS, PLAYERS_COLLECTIONS, FEED_EVENTS_COLLECTIONS, CLUB_REQUESTS_COLLECTIONS } from '@/lib/platformCollections';
 import { subscribePlayersWomen, type WomanPlayer } from '@/lib/playersWomen';
-import { subscribePlayersYouth, type YouthPlayer } from '@/lib/playersYouth';
 import { matchingRequestsForPlayer, type ClubRequest } from '@/lib/requestMatcher';
 import { resolveTemplate, getInstagramDmUrl } from '@/lib/outreach';
 import { openWhatsAppShare } from '@/lib/whatsapp';
@@ -27,7 +26,6 @@ import {
 } from '@/lib/shortlistIntelligence';
 import AppLayout from '@/components/AppLayout';
 import MenShortlist from '@/components/MenShortlist';
-import YouthShortlist from '@/components/YouthShortlist';
 import BritLoader from '@/components/BritLoader';
 import Link from 'next/link';
 import { useEuCountries, isEuNational } from '@/hooks/useEuCountries';
@@ -99,19 +97,6 @@ function womanToRosterPlayer(w: WomanPlayer): RosterPlayer {
   };
 }
 
-function youthToRosterPlayer(y: YouthPlayer): RosterPlayer {
-  return {
-    id: y.id,
-    fullName: y.fullName,
-    profileImage: y.profileImage,
-    positions: y.positions ?? [],
-    marketValue: y.marketValue,
-    currentClub: y.currentClub,
-    age: y.age,
-    tmProfile: y.ifaUrl ?? undefined,
-  };
-}
-
 export default function ShortlistPage() {
   const { user, loading } = useAuth();
   const { t, isRtl, lang } = useLanguage();
@@ -120,7 +105,6 @@ export default function ShortlistPage() {
   const searchParams = useSearchParams();
   const shortlistsCollection = SHORTLISTS_COLLECTIONS[platform];
   const isWomen = platform === 'women';
-  const isYouth = platform === 'youth';
   const euCountries = useEuCountries();
   const shortlistCacheKey = user ? `shortlist_${platform}_${user.uid}` : undefined;
   const filtersCacheKey = shortlistCacheKey ? `${shortlistCacheKey}_filters` : undefined;
@@ -431,12 +415,6 @@ export default function ShortlistPage() {
 
   // Load roster players for teammates matching
   useEffect(() => {
-    if (platform === 'youth') {
-      const unsub = subscribePlayersYouth((list) => {
-        setRosterPlayers(list.map(youthToRosterPlayer));
-      });
-      return unsub;
-    }
     if (platform === 'women') {
       const unsub = subscribePlayersWomen((list) => {
         setRosterPlayers(list.map(womanToRosterPlayer));
@@ -834,21 +812,18 @@ export default function ShortlistPage() {
     );
   }
 
-  // ── Men & Youth platforms: "Light Management Room" full-bleed shortlist ──
+  // ── Men platform: "Light Management Room" full-bleed shortlist ──
   if (platform === 'men') {
     return <MenShortlist />;
   }
-  if (platform === 'youth') {
-    return <YouthShortlist />;
-  }
 
-  // From here on the platform is narrowed to 'women' | 'youth'; alias keeps the
+  // From here on the platform is narrowed to 'women'; alias keeps the
   // residual men-only branches below well-typed without runtime change.
   const platformStr: string = platform;
 
   const showingCount = sorted.length;
   const totalCount = entries.length;
-  const isFiltered = (platformStr === 'men' || platformStr === 'youth') && (filterBy !== 'all' || positionFilter !== null || specificPositionFilter !== null || withNotesOnly || agentFilter !== null || searchQuery.trim() !== '') && showingCount < totalCount;
+  const isFiltered = platformStr === 'men' && (filterBy !== 'all' || positionFilter !== null || specificPositionFilter !== null || withNotesOnly || agentFilter !== null || searchQuery.trim() !== '') && showingCount < totalCount;
 
   return (
     <AppLayout>
@@ -886,15 +861,13 @@ export default function ShortlistPage() {
             <Link
               href="/players/add?shortlist=1"
               className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold transition-all hover:scale-[1.02] ${
-                isYouth
-                  ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white shadow-[0_0_20px_rgba(0,212,255,0.2)] hover:opacity-90'
-                  : isWomen
+                isWomen
                     ? 'bg-[var(--women-gradient)] text-white shadow-[var(--women-glow)] hover:opacity-90'
                     : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:bg-[var(--mgsr-accent)]/90'
               }`}
             >
               <span>+</span>
-              {isYouth ? t('shortlist_add_youth_player') : t(isWomen ? 'shortlist_add_from_soccerdonna' : 'shortlist_add_from_tm')}
+              {t(isWomen ? 'shortlist_add_from_soccerdonna' : 'shortlist_add_from_tm')}
             </Link>
             </div>
           </div>
@@ -902,58 +875,13 @@ export default function ShortlistPage() {
 
         {loadingList ? (
           <div className="flex items-center justify-center py-20">
-            <div className={`flex items-center gap-3 ${isYouth ? 'text-[var(--youth-cyan)]/70' : isWomen ? 'text-[var(--women-rose)]/70' : 'text-mgsr-muted'}`}>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${isYouth ? 'bg-[var(--youth-cyan)]/50' : isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-[var(--mgsr-accent)]/50'}`} />
+            <div className={`flex items-center gap-3 ${isWomen ? 'text-[var(--women-rose)]/70' : 'text-mgsr-muted'}`}>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${isWomen ? 'bg-[var(--women-rose)]/50' : 'bg-[var(--mgsr-accent)]/50'}`} />
               {isWomen ? t('shortlist_loading_women') : t('shortlist_loading')}
             </div>
           </div>
         ) : (
           <>
-            {/* Sort & Filter bar — youth, search + with-notes filter */}
-            {platformStr === 'youth' && entries.length > 0 && (
-              <div className="flex flex-col gap-3 mb-4 sm:mb-6 p-3 sm:p-4 rounded-2xl youth-glass-card">
-                {/* Search bar */}
-                <div className="relative">
-                  <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mgsr-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={isRtl ? 'חפש שחקן לפי שם…' : 'Search player by name…'}
-                    className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-sm youth-glass-input text-mgsr-text placeholder:text-mgsr-muted/50 focus:outline-none focus:ring-2 focus:ring-[var(--youth-cyan)]/40 focus:border-[var(--youth-cyan)]/50 transition"
-                  />
-                  {searchQuery && (
-                    <button type="button" onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-mgsr-muted hover:text-mgsr-text transition">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                  )}
-                </div>
-                {/* Filter chips */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setWithNotesOnly((prev) => !prev)}
-                    className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-medium transition-all ${
-                      withNotesOnly
-                        ? 'bg-[var(--youth-cyan)]/20 text-[var(--youth-cyan)] border border-[var(--youth-cyan)]/40 shadow-[0_0_12px_rgba(0,212,255,0.15)]'
-                        : 'bg-white/5 border border-white/10 text-mgsr-muted hover:text-mgsr-text hover:border-[var(--youth-cyan)]/30'
-                    }`}
-                  >
-                    {t('shortlist_filter_with_notes')}
-                  </button>
-                  {(withNotesOnly || searchQuery.trim()) && (
-                    <button
-                      type="button"
-                      onClick={() => { setWithNotesOnly(false); setSearchQuery(''); }}
-                      className="shrink-0 px-3 py-2 rounded-2xl text-xs sm:text-sm font-medium text-mgsr-muted hover:text-mgsr-red border border-white/10 hover:border-mgsr-red/50 transition-all"
-                    >
-                      {t('players_filter_clear')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Sort & Filter bar — men only, always visible when we have entries */}
             {platformStr === 'men' && entries.length > 0 && (
               <div className="brit-filter-tray flex flex-col gap-3 sm:gap-4 mb-4 sm:mb-6 p-3 sm:p-4 rounded-2xl">
@@ -1106,19 +1034,16 @@ export default function ShortlistPage() {
             )}
 
             {sorted.length === 0 ? (
-              entries.length > 0 && (platformStr === 'men' || platformStr === 'youth') && (filterBy !== 'all' || agentFilter || positionFilter || specificPositionFilter || withNotesOnly || searchQuery.trim()) ? (
-            <div className={`py-20 px-6 rounded-2xl bg-mgsr-card/50 border border-mgsr-border text-center ${isYouth ? 'youth-glass-card' : ''}`}>
+              entries.length > 0 && platformStr === 'men' && (filterBy !== 'all' || agentFilter || positionFilter || specificPositionFilter || withNotesOnly || searchQuery.trim()) ? (
+            <div className={`py-20 px-6 rounded-2xl bg-mgsr-card/50 border border-mgsr-border text-center `}>
               <p className="text-mgsr-text text-lg font-medium mb-2">{t('shortlist_filter_empty')}</p>
               <p className="text-mgsr-muted text-sm mb-6 max-w-sm mx-auto">{t('shortlist_filter_empty_hint').replace('{n}', String(entries.length))}</p>
               <button
                 type="button"
                 onClick={() => { setFilterBy('all'); setAgentFilter(null); setPositionFilter(null); setSpecificPositionFilter(null); setWithNotesOnly(false); setSearchQuery(''); }}
                 className={`px-6 py-3 rounded-xl font-semibold transition shadow-lg ${
-                  isYouth
-                    ? 'text-white hover:opacity-90 shadow-[0_0_20px_rgba(0,212,255,0.2)]'
-                    : 'bg-[var(--mgsr-accent)] text-mgsr-dark hover:bg-[var(--mgsr-accent)]/90 shadow-[var(--mgsr-accent)]/20'
+                  'bg-[var(--mgsr-accent)] text-mgsr-dark hover:bg-[var(--mgsr-accent)]/90 shadow-[var(--mgsr-accent)]/20'
                 }`}
-                style={isYouth ? { background: 'linear-gradient(135deg, var(--youth-cyan), var(--youth-violet))' } : undefined}
               >
                 {t('shortlist_filter_clear')}
               </button>
@@ -1127,7 +1052,7 @@ export default function ShortlistPage() {
             /* Truly empty shortlist */
                 <div className={`py-20 px-6 rounded-2xl bg-mgsr-card/50 border border-mgsr-border text-center`}>
               <p className="text-mgsr-text text-xl font-semibold mb-2">{isWomen ? t('shortlist_empty_women') : t('shortlist_empty')}</p>
-              <p className="text-mgsr-muted text-sm mb-8">{isYouth ? t('shortlist_empty_hint_youth') : isWomen ? t('shortlist_empty_hint_women') : t('shortlist_empty_hint')}</p>
+              <p className="text-mgsr-muted text-sm mb-8">{isWomen ? t('shortlist_empty_hint_women') : t('shortlist_empty_hint')}</p>
               <div className="flex flex-wrap justify-center gap-3 relative">
                 {platformStr === 'men' && (
                   <>
@@ -1149,14 +1074,12 @@ export default function ShortlistPage() {
                 <Link
                   href="/players/add?shortlist=1"
                   className={`inline-block px-5 py-2.5 rounded-xl font-semibold transition ${
-                    isYouth
-                      ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)] text-white hover:opacity-90'
-                      : isWomen
+                    isWomen
                         ? 'bg-[var(--women-gradient)] text-white hover:opacity-90'
                         : 'border border-[var(--mgsr-accent)] text-[var(--mgsr-accent)] hover:bg-[var(--mgsr-accent)]/10'
                   }`}
                 >
-                  {isYouth ? t('shortlist_add_youth_player') : t(isWomen ? 'shortlist_add_from_soccerdonna' : 'shortlist_add_from_tm')}
+                  {t(isWomen ? 'shortlist_add_from_soccerdonna' : 'shortlist_add_from_tm')}
                 </Link>
               </div>
             </div>
@@ -1203,9 +1126,7 @@ export default function ShortlistPage() {
                 className={`group overflow-visible transition-all duration-300 animate-fade-in ${
                   isHighlighted ? 'shortlist-entry-highlight' : ''
                 } ${
-                  isYouth
-                    ? 'rounded-2xl border border-[var(--youth-cyan)]/25 bg-mgsr-card shadow-[0_0_30px_rgba(0,212,255,0.06)] hover:border-[var(--youth-cyan)]/40 hover:shadow-[0_0_30px_rgba(0,212,255,0.12)]'
-                    : isWomen
+                  isWomen
                       ? 'rounded-2xl border border-[var(--women-rose)]/25 bg-mgsr-card shadow-[0_0_30px_rgba(232,160,191,0.06)] hover:border-[var(--women-rose)]/40 hover:shadow-[0_0_30px_rgba(232,160,191,0.12)]'
                       : `rounded-2xl border bg-mgsr-card transition-all ${
                           isHot ? 'border-amber-500/30 shadow-lg shadow-amber-500/5' : 'border-mgsr-border/60 hover:border-[var(--mgsr-accent)]/30'
@@ -1213,95 +1134,10 @@ export default function ShortlistPage() {
                 }`}
                 style={{ animationDelay: `${i * 40}ms` }}
               >
-                {isYouth && (
-                  <div className="h-1 bg-gradient-to-r from-[var(--youth-cyan)] via-[var(--youth-violet)] to-[var(--youth-cyan)]/60" />
-                )}
                 {isWomen && (
                   <div className="h-1 bg-gradient-to-r from-[var(--women-rose)] via-[var(--women-blush)] to-[var(--women-rose)]/60" />
                 )}
-                {isYouth ? (
-                  /* Youth: glassmorphism card — cyan/violet accent */
-                  <div className="p-4 space-y-4">
-                    <Link
-                      href={`/players/add?url=${encodeURIComponent(entry.tmProfileUrl)}&from=shortlist${entry.playerName ? `&name=${encodeURIComponent(entry.playerName)}` : ''}${entry.playerPosition ? `&position=${encodeURIComponent(entry.playerPosition)}` : ''}${entry.playerNationality ? `&nationality=${encodeURIComponent(entry.playerNationality)}` : ''}${entry.clubJoinedName ? `&club=${encodeURIComponent(entry.clubJoinedName)}` : ''}${entry.playerImage ? `&image=${encodeURIComponent(entry.playerImage)}` : ''}${entry.playerAge ? `&age=${encodeURIComponent(entry.playerAge)}` : ''}${entry.marketValue ? `&value=${encodeURIComponent(entry.marketValue)}` : ''}`}
-                      className="block group/link"
-                    >
-                      <div className="flex gap-4">
-                        <img
-                          src={entry.playerImage || 'https://placehold.co/64x64/1A2736/00D4FF?text=?'}
-                          alt=""
-                          className="w-16 h-16 rounded-2xl object-cover bg-mgsr-dark ring-2 ring-[var(--youth-cyan)]/20 group-hover/link:ring-[var(--youth-cyan)]/50 transition shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://placehold.co/64x64/1A2736/00D4FF?text=?';
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-lg font-bold text-mgsr-text truncate group-hover/link:text-[var(--youth-cyan)] transition">
-                            {entry.playerName || t('shortlist_unknown_player')}
-                          </h3>
-                          <p className="text-sm text-mgsr-muted mt-0.5 line-clamp-2">
-                            {infoParts.length > 0 ? infoParts.join(' • ') : t('shortlist_no_info')}
-                          </p>
-                          <p className="text-xs text-mgsr-muted/80 mt-2">
-                            {entry.addedAt
-                              ? t('shortlist_added_by_date')
-                                .replace('{agent}', getAgentDisplayName(entry))
-                                .replace('{date}', formatAddedDateShort(entry.addedAt))
-                              : `${t('shortlist_added_by')} ${getAgentDisplayName(entry)}`}
-                          </p>
-                        </div>
-                      </div>
-                    </Link>
-                    {/* Notes accordion */}
-                    <div className="border-t border-[var(--youth-cyan)]/10 pt-2">
-                      <button
-                        type="button"
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setExpandedNotesUrl(isNotesExpanded ? null : entry.tmProfileUrl); }}
-                        className="w-full flex items-center justify-between text-left rtl:text-right py-0.5"
-                      >
-                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--youth-cyan)]/60">
-                          {notes.length === 0 ? t('shortlist_notes_title') : t('shortlist_notes_count').replace('{n}', String(notes.length))}
-                        </span>
-                        <svg className={`w-4 h-4 text-mgsr-muted/50 transition-transform ${isNotesExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-                      {isNotesExpanded && (
-                        <div className="mt-2 space-y-2">
-                          {notes.map((note, ni) => (
-                            <div key={ni} className="p-2.5 rounded-lg bg-mgsr-dark/30 border border-[var(--youth-cyan)]/10">
-                              <p className="text-[13px] text-mgsr-text whitespace-pre-wrap">{note.text}</p>
-                              <div className="flex items-center justify-between mt-1.5">
-                                <span className="text-[11px] text-mgsr-muted/50">{getNoteAuthor(note)} · {formatNoteDate(note.createdAt)}</span>
-                                <div className="flex gap-2">
-                                  <button type="button" onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setNoteModalEntry(entry); setNoteModalMode('edit'); setNoteModalText(note.text); setNoteModalEditIndex(ni); }} className="text-[11px] text-mgsr-muted/60 hover:text-mgsr-text">{t('shortlist_notes_edit')}</button>
-                                  <button type="button" onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteNoteFromEntry(entry, ni); }} disabled={deletingNoteKey === `${entry.tmProfileUrl}_${ni}`} className="text-[11px] text-mgsr-red/50 hover:text-mgsr-red disabled:opacity-40">{deletingNoteKey === `${entry.tmProfileUrl}_${ni}` ? '...' : t('shortlist_notes_delete')}</button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--youth-cyan)]/10">
-                      <button
-                        type="button"
-                        onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setNoteModalEntry(entry); setNoteModalMode('add'); setNoteModalText(''); setNoteModalEditIndex(-1); }}
-                        className="flex items-center gap-1.5 px-3.5 py-[7px] rounded-full text-[13px] font-semibold bg-[var(--youth-cyan)]/[0.12] text-[var(--youth-cyan)] border border-[var(--youth-cyan)]/20 hover:bg-[var(--youth-cyan)]/20 hover:border-[var(--youth-cyan)]/35 active:scale-[0.97] transition-all duration-150"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                        {t('shortlist_notes_add')}
-                      </button>
-                      <button
-                        onClick={() => removeFromShortlist(entry)}
-                        disabled={removingUrl === entry.tmProfileUrl}
-                        className="px-4 py-2 rounded-xl text-sm font-medium text-mgsr-red hover:bg-mgsr-red/15 disabled:opacity-50 transition"
-                      >
-                        {removingUrl === entry.tmProfileUrl ? '...' : t('shortlist_remove')}
-                      </button>
-                    </div>
-                  </div>
-                ) : isWomen ? (
+                {isWomen ? (
                   /* Women: editorial card — clear hierarchy, no cramping */
                   <div className="p-4 space-y-4">
                     <Link
@@ -1771,9 +1607,7 @@ export default function ShortlistPage() {
           <div
             onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${
-              isYouth
-                ? 'bg-mgsr-card border-[var(--youth-cyan)]/30'
-                : isWomen
+              isWomen
                   ? 'bg-mgsr-card border-[var(--women-rose)]/30'
                   : 'bg-mgsr-card border-mgsr-border'
             }`}
@@ -1817,9 +1651,7 @@ export default function ShortlistPage() {
               rows={4}
               autoFocus
               className={`w-full rounded-xl border p-3 text-sm text-mgsr-text bg-mgsr-dark/60 placeholder:text-mgsr-muted/60 resize-none focus:outline-none transition ${
-                isYouth
-                  ? 'border-[var(--youth-cyan)]/30 focus:border-[var(--youth-cyan)]/60'
-                  : isWomen
+                isWomen
                     ? 'border-[var(--women-rose)]/30 focus:border-[var(--women-rose)]/60'
                     : 'border-mgsr-border focus:border-orange-400/60'
               }`}
@@ -1838,9 +1670,7 @@ export default function ShortlistPage() {
                 onClick={handleSaveNote}
                 disabled={!noteModalText.trim() || savingNote}
                 className={`px-5 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-40 transition ${
-                  isYouth
-                    ? 'bg-gradient-to-r from-[var(--youth-cyan)] to-[var(--youth-violet)]'
-                    : isWomen
+                  isWomen
                       ? 'bg-[var(--women-rose)]'
                       : 'bg-orange-500 hover:bg-orange-600'
                 }`}

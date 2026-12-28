@@ -43,7 +43,6 @@ interface BritRailProps {
 export default function BritRail({ active }: BritRailProps) {
   const { t } = useLanguage();
   const { platform } = usePlatform();
-  const isYouth = platform === 'youth';
   const pathname = usePathname();
   const playersActive = active === 'players' || active === 'shortlist';
   const [playersOpen, setPlayersOpen] = useState(playersActive);
@@ -123,7 +122,7 @@ export default function BritRail({ active }: BritRailProps) {
           aria-expanded={playersOpen}
           onClick={(e) => { e.stopPropagation(); setPlayersOpen((v) => !v); }}
         >
-          <span>{isYouth ? t('nav_players_youth') : t('nav_players')}</span>
+          <span>{t('nav_players')}</span>
           <em>{playersOpen ? '−' : '+'}</em>
         </button>
         {playersOpen && (
@@ -137,49 +136,45 @@ export default function BritRail({ active }: BritRailProps) {
           </div>
         )}
 
-        {/* Club requests — not used on the youth platform */}
-        {!isYouth && (
-          <Link href="/requests" className={active === 'requests' ? 'active' : ''}>
-            <span>{t('nav_requests')}</span>
-          </Link>
-        )}
+        {/* Club requests */}
+        <Link href="/requests" className={active === 'requests' ? 'active' : ''}>
+          <span>{t('nav_requests')}</span>
+        </Link>
         <Link href="/contacts" className={active === 'contacts' ? 'active' : ''}>
           <span>{t('nav_contacts')}</span>
         </Link>
 
-        {/* Signals group — expandable (men-only; youth has no market signals) */}
-        {!isYouth && (
-          <>
-            <button
-              type="button"
-              className={`brit-nav-group${signalsActive ? ' active' : ''}`}
-              aria-expanded={signalsOpen}
-              onClick={(e) => { e.stopPropagation(); setSignalsOpen((v) => !v); }}
-            >
-              <span>{t('nav_signals')}</span>
-              <em>{signalsOpen ? '−' : '+'}</em>
-            </button>
-            {signalsOpen && (
-              <div className="brit-nav-sub">
-                <Link href="/release-notifications" className={active === 'release' || isRelease ? 'active' : ''}>
-                  <span>{t('nav_release_notifications')}</span>
-                </Link>
-                <Link href="/club-change-notifications" className={active === 'club-change' || isClubChange ? 'active' : ''}>
-                  <span>{t('nav_club_change_notifications')}</span>
-                </Link>
-                <Link href="/returnees" className={active === 'returnees' || isReturnees ? 'active' : ''}>
-                  <span>{t('nav_returnee')}</span>
-                </Link>
-                <Link href="/contract-finisher" className={active === 'contract-finisher' || isContractFinisher ? 'active' : ''}>
-                  <span>{t('nav_contract_finisher')}</span>
-                </Link>
-                <Link href="/no-agent" className={active === 'no-agent' || isNoAgent ? 'active' : ''}>
-                  <span>{t('nav_no_agent')}</span>
-                </Link>
-              </div>
-            )}
-          </>
-        )}
+        {/* Signals group — expandable */}
+        <>
+          <button
+            type="button"
+            className={`brit-nav-group${signalsActive ? ' active' : ''}`}
+            aria-expanded={signalsOpen}
+            onClick={(e) => { e.stopPropagation(); setSignalsOpen((v) => !v); }}
+          >
+            <span>{t('nav_signals')}</span>
+            <em>{signalsOpen ? '−' : '+'}</em>
+          </button>
+          {signalsOpen && (
+            <div className="brit-nav-sub">
+              <Link href="/release-notifications" className={active === 'release' || isRelease ? 'active' : ''}>
+                <span>{t('nav_release_notifications')}</span>
+              </Link>
+              <Link href="/club-change-notifications" className={active === 'club-change' || isClubChange ? 'active' : ''}>
+                <span>{t('nav_club_change_notifications')}</span>
+              </Link>
+              <Link href="/returnees" className={active === 'returnees' || isReturnees ? 'active' : ''}>
+                <span>{t('nav_returnee')}</span>
+              </Link>
+              <Link href="/contract-finisher" className={active === 'contract-finisher' || isContractFinisher ? 'active' : ''}>
+                <span>{t('nav_contract_finisher')}</span>
+              </Link>
+              <Link href="/no-agent" className={active === 'no-agent' || isNoAgent ? 'active' : ''}>
+                <span>{t('nav_no_agent')}</span>
+              </Link>
+            </div>
+          )}
+        </>
 
         {/* Transfermarkt direct search — men platform only */}
         {platform === 'men' && (
@@ -189,51 +184,47 @@ export default function BritRail({ active }: BritRailProps) {
         )}
 
         {/* War Room group — expandable (men-only) */}
-        {!isYouth && (
-          <>
-            <button
-              type="button"
-              className={`brit-nav-group${warRoomActive ? ' active' : ''}`}
-              aria-expanded={warRoomOpen}
-              onClick={(e) => { e.stopPropagation(); setWarRoomOpen((v) => !v); }}
-            >
-              <span>{t('nav_war_room')}</span>
-              <em>{warRoomOpen ? '−' : '+'}</em>
-            </button>
-            {warRoomOpen && (
-              <div className="brit-nav-sub">
-                <Link href="/war-room/alpha-board" className={active === 'war-room-alpha' || active === 'war-room' || isWarAlpha ? 'active' : ''}>
-                  <span>{t('nav_war_room_alpha')}</span>
-                </Link>
-                {/* Scout Agents screen dropped for now — hidden from nav until re-enabled.
-                <Link href="/war-room/scout-agents" className={active === 'war-room-agents' || isWarAgents ? 'active' : ''}>
-                  <span>{t('nav_war_room_agents')}</span>
-                </Link>
-                */}
-                <Link href="/war-room/ask" className={active === 'war-room-ask' || isWarAsk ? 'active' : ''}>
-                  <span>{t('nav_war_room_ask')}</span>
-                </Link>
-                <Link href="/war-room/successors" className={active === 'war-room-successors' || isWarSucc ? 'active' : ''}>
-                  <span>{t('nav_war_room_successors')}</span>
-                </Link>
-              </div>
-            )}
-          </>
-        )}
+        <>
+          <button
+            type="button"
+            className={`brit-nav-group${warRoomActive ? ' active' : ''}`}
+            aria-expanded={warRoomOpen}
+            onClick={(e) => { e.stopPropagation(); setWarRoomOpen((v) => !v); }}
+          >
+            <span>{t('nav_war_room')}</span>
+            <em>{warRoomOpen ? '−' : '+'}</em>
+          </button>
+          {warRoomOpen && (
+            <div className="brit-nav-sub">
+              <Link href="/war-room/alpha-board" className={active === 'war-room-alpha' || active === 'war-room' || isWarAlpha ? 'active' : ''}>
+                <span>{t('nav_war_room_alpha')}</span>
+              </Link>
+              {/* Scout Agents screen dropped for now — hidden from nav until re-enabled.
+              <Link href="/war-room/scout-agents" className={active === 'war-room-agents' || isWarAgents ? 'active' : ''}>
+                <span>{t('nav_war_room_agents')}</span>
+              </Link>
+              */}
+              <Link href="/war-room/ask" className={active === 'war-room-ask' || isWarAsk ? 'active' : ''}>
+                <span>{t('nav_war_room_ask')}</span>
+              </Link>
+              <Link href="/war-room/successors" className={active === 'war-room-successors' || isWarSucc ? 'active' : ''}>
+                <span>{t('nav_war_room_successors')}</span>
+              </Link>
+            </div>
+          )}
+        </>
 
         {/* Press Room (formerly Transfer Radar) — its own top-level entry below War Room (men-only) */}
-        {!isYouth && TRANSFER_RADAR_ENABLED && (
+        {TRANSFER_RADAR_ENABLED && (
           <Link href="/transfer-radar" className={active === 'transfer-radar' || active === 'transfer-radar-sources' || isRadar ? 'active' : ''}>
             <span>{t('nav_transfer_radar')}</span>
           </Link>
         )}
 
         {/* Window Focus — players we push hard this transfer window (men-only), below Press Room */}
-        {!isYouth && (
-          <Link href="/window-focus" className={active === 'window-focus' || isWindowFocus ? 'active' : ''}>
-            <span>{t('nav_window_focus')}</span>
-          </Link>
-        )}
+        <Link href="/window-focus" className={active === 'window-focus' || isWindowFocus ? 'active' : ''}>
+          <span>{t('nav_window_focus')}</span>
+        </Link>
       </nav>
     </aside>
   );

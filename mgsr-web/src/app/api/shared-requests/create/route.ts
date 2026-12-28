@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       allowedCountries?: string[];
     };
 
-    const validPlatform = ['men', 'women', 'youth'].includes(platform || '') ? platform : 'men';
+    const validPlatform = ['men', 'women'].includes(platform || '') ? platform : 'men';
 
     const normalizedCountries = Array.isArray(allowedCountries)
       ? Array.from(

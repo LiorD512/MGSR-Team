@@ -24,7 +24,7 @@ export interface PlayerOffer {
 export interface MatchingRequestUiState {
   request: ClubRequest & { clubName?: string; clubLogo?: string; clubCountry?: string; contactPhoneNumber?: string };
   offer?: PlayerOffer;
-  /** Men platform: matching-engine fit score + reasons (women / youth don't pass it). */
+  /** Men platform: matching-engine fit score + reasons (women don't pass it). */
   match?: { score: number; bucket: Bucket; reasons: ReasonCode[]; warnings: ReasonCode[] };
 }
 

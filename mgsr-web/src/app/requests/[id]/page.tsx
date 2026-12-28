@@ -25,7 +25,6 @@ import { formatEurShort } from '@/lib/matching/level';
 import { formatHeight, requestMinHeight } from '@/lib/matching/height';
 import BritLoader from '@/components/BritLoader';
 import BritRail from '@/components/BritRail';
-import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 
 type Req = MatchRequest & { clubLogo?: string };
 
@@ -57,8 +56,8 @@ export default function RequestMatchesPage() {
   const [ai, setAi] = useState<{ state: 'idle' | 'running' | 'done' | 'budget' | 'error'; results: Record<string, { verdict: 'realistic' | 'unlikely'; note: string }> }>({ state: 'idle', results: {} });
 
   useEffect(() => { if (!loading && !user) router.replace('/login'); }, [loading, user, router]);
-  // the matches page is men-only (women / youth keep the standard requests screen)
-  useEffect(() => { if (platform === 'women' || platform === 'youth') router.replace('/requests'); }, [platform, router]);
+  // the matches page is men-only (women keeps the standard requests screen)
+  useEffect(() => { if (platform === 'women') router.replace('/requests'); }, [platform, router]);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -223,7 +222,6 @@ export default function RequestMatchesPage() {
           <header className="brit-topbar">
             <div>BRIT / <strong>{t('nav_requests')}</strong> / {dateStr}</div>
             <div className="brit-actions">
-              <BritPlatformSwitch />
               <button onClick={() => setLang(lang === 'en' ? 'he' : 'en')}>{lang === 'en' ? 'HE / EN' : 'EN / HE'}</button>
             </div>
           </header>

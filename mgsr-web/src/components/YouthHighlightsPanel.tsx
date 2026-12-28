@@ -118,7 +118,7 @@ interface YouthHighlightsPanelProps {
   playerId: string;
   pinnedHighlights?: HighlightVideo[];
   isRtl?: boolean;
-  playerCollection?: 'Players' | 'PlayersWomen' | 'PlayersYouth';
+  playerCollection?: 'Players' | 'PlayersWomen';
   /** 'editorial' renders the Light Management Room reel grid (men/women profile) */
   variant?: 'default' | 'editorial';
 }
@@ -127,7 +127,7 @@ export default function YouthHighlightsPanel({
   playerId,
   pinnedHighlights,
   isRtl: isRtlProp,
-  playerCollection = 'PlayersYouth',
+  playerCollection = 'Players',
   variant = 'default',
 }: YouthHighlightsPanelProps) {
   const { t, isRtl: contextRtl } = useLanguage();
