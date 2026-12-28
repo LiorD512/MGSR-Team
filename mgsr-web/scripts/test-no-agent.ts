@@ -10,6 +10,7 @@ import { readProfileFacts } from '../src/lib/noAgent/agentStatus';
 import { toMatchPlayer } from '../src/lib/noAgent/matchPlayer';
 import { evaluateMatch, resolveWeights, type MatchContext, type MatchRequest } from '../src/lib/matching/engine';
 import type { NoAgentPlayer } from '../src/lib/noAgent/types';
+import { attrOf, compare, matches, positionGroup, type Filters, type FilterRow } from '../src/lib/noAgent/filters';
 import { makeProxyTransport } from '../src/lib/noAgent/transport';
 import { isAllowedProxyTarget } from '../src/lib/tmProxyPolicy';
 import { dayNumber, memoryStore, statusCode } from '../src/lib/noAgent/store';
@@ -413,6 +414,62 @@ const AGENT_ROW = (inner: string) =>
     assert.equal(breaker.status, 503);
     const gone = await makeProxyTransport(proxy, reply(502, '{"error":"HTTP 404"}'))('https://www.transfermarkt.com/x');
     assert.equal(gone.status, 404);
+  });
+
+  // ── side-panel filters ──
+  const fr = (o: Partial<FilterRow> = {}): FilterRow => ({ ...naPlayer(), ...o });
+  const none = (): Filters => ({ search: '', status: new Set(), contract: new Set(), position: new Set(), value: new Set(), showDismissed: false, matchIds: null });
+
+  await test('filters: several ticks in one group are OR, different groups are AND', () => {
+    const gk = fr({ position: 'GK', agentStatus: 'blank' });
+    const cb = fr({ position: 'CB', agentStatus: 'family' });
+    const cf = fr({ position: 'CF', agentStatus: 'blank' });
+    const f = { ...none(), position: new Set(['GK', 'DEF']) };
+    assert.deepEqual([gk, cb, cf].map((r) => matches(r, f)), [true, true, false]);
+    const g = { ...f, status: new Set(['blank']) };
+    assert.deepEqual([gk, cb, cf].map((r) => matches(r, g)), [true, false, false]);
+  });
+  await test('filters: dismissed players are hidden until asked for, contacted ones stay', () => {
+    const dismissed = fr({ triage: { status: 'dismissed', at: NOW } });
+    const contacted = fr({ triage: { status: 'contacted', at: NOW } });
+    assert.equal(matches(dismissed, none()), false);
+    assert.equal(matches(contacted, none()), true);
+    assert.equal(matches(dismissed, { ...none(), showDismissed: true }), true);
+  });
+  await test('filters: an option count ignores its own group but respects the others', () => {
+    const rows = [fr({ position: 'GK', agentStatus: 'blank' }), fr({ position: 'CB', agentStatus: 'blank' }), fr({ position: 'CF', agentStatus: 'family' })];
+    const f = { ...none(), position: new Set(['GK']), status: new Set(['blank']) };
+    const count = (skip: 'status' | 'position', key: string) => rows.filter((r) => matches(r, f, skip) && attrOf[skip](r, key)).length;
+    assert.equal(count('position', 'DEF'), 1, 'ticking DEF would add the blank centre-back');
+    assert.equal(count('status', 'family'), 0, 'no family player is a GK');
+    assert.equal(count('status', 'blank'), 1);
+  });
+  await test('filters: value bands cut at 150K / 500K / 1M / 2M and position groups', () => {
+    const band = (eur: number) => ['100k_150k', '150k_500k', '500k_1m', '1m_2m', '2m_6m'].filter((k) => attrOf.value(fr({ marketValueEur: eur }), k));
+    assert.deepEqual(band(100_000), ['100k_150k']);
+    assert.deepEqual(band(150_000), ['150k_500k']);
+    assert.deepEqual(band(999_999), ['500k_1m']);
+    assert.deepEqual(band(1_000_000), ['1m_2m']);
+    assert.deepEqual(band(5_000_000), ['2m_6m']);
+    assert.deepEqual(['GK', 'RB', 'DM', 'AM', 'CF', 'LW', 'ST', undefined].map((p) => positionGroup(p)), ['GK', 'DEF', 'MID', 'MID', 'FWD', 'FWD', 'FWD', null]);
+  });
+  await test('filters: a request keeps only the players that fit it; search looks at name, club and nationality', () => {
+    const a = fr({ tmId: '1', name: 'Ali Test', club: 'Alba FC', nationality: 'Spain' });
+    const b = fr({ tmId: '2', name: 'Bo Test', club: null, nationality: 'Peru' });
+    assert.equal(matches(a, { ...none(), matchIds: new Set(['2']) }), false);
+    assert.equal(matches(b, { ...none(), matchIds: new Set(['2']) }), true);
+    assert.deepEqual([a, b].map((r) => matches(r, { ...none(), search: 'alba' })), [true, false]);
+    assert.deepEqual([a, b].map((r) => matches(r, { ...none(), search: 'peru' })), [false, true]);
+  });
+  await test('sort: opportunity puts free agents first, then the soonest contract end, then value', () => {
+    const free = fr({ tmId: 'f', isFreeAgent: true, marketValueEur: 100_000 });
+    const soon = fr({ tmId: 's', isFreeAgent: false, contractEndsAt: NOW + 30 * 86_400_000, marketValueEur: 100_000 });
+    const late = fr({ tmId: 'l', isFreeAgent: false, contractEndsAt: NOW + 900 * 86_400_000, marketValueEur: 5_000_000 });
+    assert.deepEqual([late, soon, free].sort(compare('opportunity')).map((r) => r.tmId), ['f', 's', 'l']);
+    assert.equal([free, soon, late].sort(compare('value'))[0].tmId, 'l');
+    const m1 = fr({ tmId: 'a', match: { score: 70, confidence: 0.5 } });
+    const m2 = fr({ tmId: 'b', match: { score: 90, confidence: 0.5 } });
+    assert.deepEqual([m1, m2].sort(compare('match')).map((r) => r.tmId), ['b', 'a']);
   });
 
   console.log(`\n${passed} passed`);

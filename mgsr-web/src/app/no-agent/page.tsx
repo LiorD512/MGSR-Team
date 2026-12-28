@@ -9,101 +9,17 @@ import { db } from '@/lib/firebase';
 import { callShortlistAdd } from '@/lib/callables';
 import { getCurrentAccountForShortlist } from '@/lib/accounts';
 import { enrichShortlistInstagram } from '@/lib/outreach';
-import MenNoAgent, { type NoAgentRow, type RequestOption, type SortKey, type StateFilter } from '@/components/MenNoAgent';
+import MenNoAgent, { type FilterGroup, type NoAgentRow, type RequestOption, type SortKey } from '@/components/MenNoAgent';
 import BritLoader from '@/components/BritLoader';
 import { COLLECTIONS } from '@/lib/noAgent/config';
-import { contractBucket, type ContractBucket } from '@/lib/noAgent/view';
+import { CONTRACT_ORDER, POSITION_GROUPS, STATUS_ORDER, VALUE_BANDS, attrOf, compare, matches, type Filters, type GroupKey } from '@/lib/noAgent/filters';
 import { toMatchPlayer } from '@/lib/noAgent/matchPlayer';
 import { evaluateMatch, isVisibleMatch, type MatchRequest, type MatchResult } from '@/lib/matching/engine';
 import { useMatchingContext } from '@/hooks/useMatchingContext';
 import { CLUB_REQUESTS_COLLECTIONS } from '@/lib/platformCollections';
-import {
-  POOL_IDS,
-  type AgentStatus,
-  type NoAgentPlayer,
-  type NoAgentRunSummary,
-  type NoAgentTriage,
-  type PoolId,
-} from '@/lib/noAgent/types';
+import { type NoAgentPlayer, type NoAgentRunSummary, type NoAgentTriage } from '@/lib/noAgent/types';
 
 const DAY = 86_400_000;
-const STATUS_ORDER: AgentStatus[] = ['blank', 'no_agent', 'family'];
-const CONTRACT_ORDER: ContractBucket[] = ['free', '6m', '12m', 'long'];
-const POSITION_GROUPS = ['GK', 'DEF', 'MID', 'FWD'] as const;
-const POSITION_CODES: Record<string, Set<string>> = {
-  GK: new Set(['GK']),
-  DEF: new Set(['CB', 'RB', 'LB']),
-  MID: new Set(['CM', 'DM', 'AM', 'LM', 'RM']),
-  FWD: new Set(['ST', 'CF', 'LW', 'RW', 'SS']),
-};
-const VALUE_BANDS = [
-  { key: 'all', min: null as number | null, max: null as number | null },
-  { key: '100k_150k', min: 100_000, max: 150_000 },
-  { key: '150k_500k', min: 150_000, max: 500_000 },
-  { key: '500k_1m', min: 500_000, max: 1_000_000 },
-  { key: '1m_2m', min: 1_000_000, max: 2_000_000 },
-  { key: '2m_3m', min: 2_000_000, max: 3_000_000 },
-  { key: '3m_4m', min: 3_000_000, max: 4_000_000 },
-  { key: '4m_6m', min: 4_000_000, max: 6_000_000 },
-];
-
-const positionGroup = (pos?: string): string | null => {
-  const up = (pos ?? '').toUpperCase();
-  return POSITION_GROUPS.find((g) => POSITION_CODES[g].has(up)) ?? null;
-};
-
-interface Filters {
-  search: string;
-  status: AgentStatus | 'all';
-  contract: ContractBucket | 'all';
-  pool: PoolId | 'all';
-  position: string | null;
-  value: string;
-  state: StateFilter;
-  /** Players that fit the selected request (null = no request selected). */
-  matchIds: Set<string> | null;
-}
-
-const stateOf = (r: NoAgentRow): StateFilter => (r.triage?.status === 'contacted' ? 'contacted' : r.triage?.status === 'dismissed' ? 'dismissed' : 'open');
-
-/** `skip` leaves one dimension out, so each chip can show how many players it would add. */
-function matches(r: NoAgentRow, f: Filters, skip?: keyof Filters): boolean {
-  if (skip !== 'search' && f.search.trim()) {
-    const q = f.search.trim().toLowerCase();
-    const hay = `${r.name} ${r.club ?? ''} ${r.nationality ?? ''} ${r.position ?? ''}`.toLowerCase();
-    if (!hay.includes(q)) return false;
-  }
-  if (skip !== 'status' && f.status !== 'all' && r.agentStatus !== f.status) return false;
-  if (skip !== 'contract' && f.contract !== 'all' && contractBucket(r) !== f.contract) return false;
-  if (skip !== 'pool' && f.pool !== 'all' && !r.pools.includes(f.pool)) return false;
-  if (skip !== 'position' && f.position && positionGroup(r.position) !== f.position) return false;
-  if (skip !== 'value' && f.value !== 'all') {
-    const band = VALUE_BANDS.find((b) => b.key === f.value);
-    if (band && ((band.min != null && r.marketValueEur < band.min) || (band.max != null && r.marketValueEur >= band.max))) return false;
-  }
-  if (skip !== 'state' && f.state !== 'all' && stateOf(r) !== f.state) return false;
-  if (f.matchIds && !f.matchIds.has(r.tmId)) return false;
-  return true;
-}
-
-function compare(sort: SortKey): (a: NoAgentRow, b: NoAgentRow) => number {
-  const byValue = (a: NoAgentRow, b: NoAgentRow) => b.marketValueEur - a.marketValueEur;
-  const end = (r: NoAgentRow) => (r.isFreeAgent ? -Infinity : r.contractEndsAt ?? Infinity);
-  switch (sort) {
-    case 'match':
-      return (a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0) || (b.match?.confidence ?? 0) - (a.match?.confidence ?? 0) || byValue(a, b);
-    case 'newest':
-      return (a, b) => b.firstSeenAt - a.firstSeenAt || byValue(a, b);
-    case 'value':
-      return byValue;
-    case 'contract':
-      return (a, b) => (end(a) === end(b) ? byValue(a, b) : end(a) < end(b) ? -1 : 1);
-    default:
-      // Free agents first, then the soonest contract end, then the higher value.
-      return (a, b) => (end(a) === end(b) ? byValue(a, b) : end(a) < end(b) ? -1 : 1);
-  }
-}
-
 type RequestDoc = MatchRequest & { clubLogo?: string; createdAt?: number; quantity?: number; contactName?: string };
 
 /**
@@ -144,12 +60,11 @@ export default function NoAgentPage() {
   const [addingUrl, setAddingUrl] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<AgentStatus | 'all'>('all');
-  const [contract, setContract] = useState<ContractBucket | 'all'>('all');
-  const [pool, setPool] = useState<PoolId | 'all'>('all');
-  const [position, setPosition] = useState<string | null>(null);
-  const [value, setValue] = useState('all');
-  const [state, setState] = useState<StateFilter>('open');
+  const [status, setStatus] = useState<Set<string>>(new Set());
+  const [contract, setContract] = useState<Set<string>>(new Set());
+  const [position, setPosition] = useState<Set<string>>(new Set());
+  const [value, setValue] = useState<Set<string>>(new Set());
+  const [showDismissed, setShowDismissed] = useState(false);
   const [sort, setSort] = useState<SortKey>('opportunity');
 
   // Request filter: pick a pending club request and keep only the players that fit it.
@@ -222,16 +137,16 @@ export default function NoAgentPage() {
     return ids;
   }, [selectedRequest, matchState, includeStretch]);
 
-  const filters: Filters = { search, status, contract, pool, position, value, state, matchIds };
+  const filters: Filters = { search, status, contract, position, value, showDismissed, matchIds };
 
   const rows = useMemo(() => all.filter((r) => matches(r, filters)).sort(compare(sort)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, search, status, contract, pool, position, value, state, sort, matchIds]);
+    [all, search, status, contract, position, value, showDismissed, sort, matchIds]);
 
   const countWhere = useCallback(
-    (skip: keyof Filters, pred: (r: NoAgentRow) => boolean) => all.filter((r) => matches(r, filters, skip) && pred(r)).length,
+    (skip: GroupKey, key: string) => all.filter((r) => matches(r, filters, skip) && attrOf[skip](r, key)).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, search, status, contract, pool, position, value, state, matchIds]
+    [all, search, status, contract, position, value, showDismissed, matchIds]
   );
 
   const pickRequest = useCallback((id: string | null) => {
@@ -264,13 +179,15 @@ export default function NoAgentPage() {
     };
   }, [all]);
 
-  const activeFilterCount =
-    (status !== 'all' ? 1 : 0) + (contract !== 'all' ? 1 : 0) + (pool !== 'all' ? 1 : 0) + (position ? 1 : 0) +
-    (value !== 'all' ? 1 : 0) + (state !== 'open' ? 1 : 0) + (requestId ? 1 : 0) + (sort !== 'opportunity' && sort !== 'match' ? 1 : 0);
-
   const clearFilters = () => {
-    setStatus('all'); setContract('all'); setPool('all'); setPosition(null); setValue('all'); setState('open'); setSort('opportunity');
+    setStatus(new Set()); setContract(new Set()); setPosition(new Set()); setValue(new Set());
     if (requestId) pickRequest(null);
+  };
+
+  const toggleIn = (set: Set<string>, setter: (v: Set<string>) => void) => (key: string) => {
+    const next = new Set(set);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setter(next);
   };
 
   const onAddToShortlist = useCallback(async (row: NoAgentRow) => {
@@ -335,6 +252,21 @@ export default function NoAgentPage() {
     euOnly: r.euOnly, minHeight: r.minHeight, notes: r.notes, clubCountry: r.clubCountry,
   }));
 
+  const group = (id: GroupKey, label: string, keys: { key: string; label: string }[], sel: Set<string>, setter: (v: Set<string>) => void): FilterGroup => ({
+    id,
+    label,
+    options: keys.map((k) => ({ ...k, count: countWhere(id, k.key) })),
+    selected: sel,
+    toggle: toggleIn(sel, setter),
+    clear: () => setter(new Set()),
+  });
+  const groups: FilterGroup[] = [
+    group('status', t('no_agent_f_status'), STATUS_ORDER.map((k) => ({ key: k, label: t(`no_agent_status_${k}`) })), status, setStatus),
+    group('contract', t('no_agent_f_contract'), CONTRACT_ORDER.map((k) => ({ key: k, label: t(`no_agent_contract_${k}`) })), contract, setContract),
+    group('position', t('releases_position'), POSITION_GROUPS.map((k) => ({ key: k, label: k })), position, setPosition),
+    group('value', t('returnee_room_value'), VALUE_BANDS.map((b) => ({ key: b.key, label: t(b.label) })), value, setValue),
+  ];
+
   return (
     <>
     {selectedRequest && <RequestMatcher request={selectedRequest} players={players} onResult={setMatchState} />}
@@ -354,30 +286,12 @@ export default function NoAgentPage() {
       totalCount={all.length}
       search={search}
       setSearch={setSearch}
-      statusOptions={STATUS_ORDER.map((k) => ({ key: k, count: countWhere('status', (r) => r.agentStatus === k) }))}
-      statusFilter={status}
-      setStatusFilter={setStatus}
-      contractOptions={CONTRACT_ORDER.map((k) => ({ key: k, count: countWhere('contract', (r) => contractBucket(r) === k) }))}
-      contractFilter={contract}
-      setContractFilter={setContract}
-      poolOptions={POOL_IDS.map((k) => ({ key: k, count: countWhere('pool', (r) => r.pools.includes(k)) }))}
-      poolFilter={pool}
-      setPoolFilter={setPool}
-      positionOptions={POSITION_GROUPS.map((k) => ({ key: k as string, count: countWhere('position', (r) => positionGroup(r.position) === k) }))}
-      positionFilter={position}
-      setPositionFilter={setPosition}
-      valueOptions={VALUE_BANDS.map((b) => ({
-        key: b.key,
-        count: b.key === 'all' ? all.length : countWhere('value', (r) => r.marketValueEur >= (b.min ?? 0) && r.marketValueEur < (b.max ?? Infinity)),
-      }))}
-      valueFilter={value}
-      setValueFilter={setValue}
-      stateOptions={(['open', 'contacted', 'dismissed', 'all'] as StateFilter[]).map((k) => ({ key: k, count: countWhere('state', (r) => k === 'all' || stateOf(r) === k) }))}
-      stateFilter={state}
-      setStateFilter={setState}
+      groups={groups}
       sort={sort}
       setSort={setSort}
-      activeFilterCount={activeFilterCount}
+      dismissedCount={all.filter((r) => r.triage?.status === 'dismissed' && matches(r, { ...filters, showDismissed: true })).length}
+      showDismissed={showDismissed}
+      setShowDismissed={setShowDismissed}
       clearFilters={clearFilters}
       shortlistUrls={shortlistUrls}
       addingUrl={addingUrl}
