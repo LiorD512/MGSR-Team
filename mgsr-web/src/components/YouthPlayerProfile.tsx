@@ -273,12 +273,8 @@ export default function YouthPlayerProfile(props: YouthPlayerProfileProps) {
                   </section>
 
                   {/* Highlights (passed-in panel) */}
-                  {highlightsPanel && (
-                    <section className="bp-module">
-                      <div className="bp-mod-head"><h2>{t('youth_detail_highlights')}</h2></div>
-                      {highlightsPanel}
-                    </section>
-                  )}
+                  {/* Highlights — the editorial panel renders its own module + heading */}
+                  {highlightsPanel}
 
                   {/* Tasks (passed-in block) */}
                   {tasksEnabled && tasksBlock && (

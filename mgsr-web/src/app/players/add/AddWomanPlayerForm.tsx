@@ -542,7 +542,7 @@ export default function AddWomanPlayerForm() {
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder={t('add_woman_player_url_placeholder')}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-mgsr-card border border-mgsr-border text-mgsr-text placeholder-mgsr-muted text-sm focus:outline-none focus:border-[var(--women-rose)]/50"
+                  className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-mgsr-card border border-mgsr-border text-mgsr-text placeholder-mgsr-muted text-sm focus:outline-none focus:border-[var(--women-rose)]/50"
                 />
                 <button
                   type="button"
@@ -682,7 +682,7 @@ export default function AddWomanPlayerForm() {
                       value={profileImage}
                       onChange={(e) => setProfileImage(e.target.value)}
                       placeholder="https://..."
-                      className="flex-1 px-4 py-3 rounded-2xl bg-mgsr-card border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none focus:border-[var(--women-rose)]/50 focus:ring-2 focus:ring-[var(--women-rose)]/20 transition"
+                      className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-mgsr-card border border-mgsr-border text-mgsr-text placeholder-mgsr-muted focus:outline-none focus:border-[var(--women-rose)]/50 focus:ring-2 focus:ring-[var(--women-rose)]/20 transition"
                     />
                     <button
                       type="button"
@@ -762,7 +762,7 @@ export default function AddWomanPlayerForm() {
             <button
               type="submit"
               disabled={saving || !fullName.trim()}
-              className="w-full py-3.5 rounded-2xl font-semibold hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed transition-colors bg-[var(--women-gradient)] text-white shadow-[0_0_30px_rgba(232,160,191,0.2)]"
+              className="w-full py-3.5 rounded-2xl font-semibold hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed transition-colors bg-[image:var(--women-gradient)] text-white shadow-[0_0_30px_rgba(232,160,191,0.2)]"
             >
               {saving
                 ? t('add_woman_player_saving')

@@ -917,6 +917,7 @@ export default function YouthPlayerPage() {
               playerId={id}
               pinnedHighlights={player.pinnedHighlights as any}
               isRtl={isRtl}
+              variant="editorial"
             />
           ) : null
         }

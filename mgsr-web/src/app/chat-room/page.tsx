@@ -625,7 +625,7 @@ export default function ChatRoomPage() {
         href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
         rel="stylesheet"
       />
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         .chat-noir-shell {
           --noir-bg: #06070a;
           --noir-surface: #0c0d12;
@@ -652,11 +652,11 @@ export default function ChatRoomPage() {
         .chat-noir-msg-anim { animation: chat-noir-msg-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
         .chat-noir-search-enter { animation: chat-noir-search-slide 0.2s ease both; }
         @keyframes chat-noir-search-slide { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 60px; } }
-      `}</style>
+      ` }} />
 
       <div
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="chat-noir-shell flex h-[calc(100dvh-108px)] lg:h-[calc(100vh-64px)] flex-col -mx-4 lg:mx-0"
+        className="chat-noir-shell flex h-[calc(100dvh-8rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] lg:h-[calc(100vh-64px)] flex-col -mx-4 -my-3 lg:my-0 lg:mx-0"
         style={{ background: 'var(--noir-bg)' }}
       >
         {/* ═══ HEADER ═══ */}
@@ -753,7 +753,7 @@ export default function ChatRoomPage() {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t('chat_room_search_placeholder')}
-              className="flex-1 bg-transparent text-sm outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm outline-none"
               style={{ color: 'var(--noir-text)', fontFamily: "'DM Sans', sans-serif" }}
             />
             {searchQuery && (

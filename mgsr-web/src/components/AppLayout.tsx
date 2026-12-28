@@ -273,7 +273,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <MobileHeader />
 
         {/* Main content — scroll area between header and tab bar */}
-        <main className="flex-1 overflow-auto pt-14 pb-[calc(52px+env(safe-area-inset-bottom,0px))] px-4 min-w-0">
+        <main className="flex-1 overflow-auto pt-[calc(4rem+env(safe-area-inset-top,0px)+0.75rem)] pb-[calc(4rem+env(safe-area-inset-bottom,0px)+0.75rem)] px-4 min-w-0">
           {children}
         </main>
 

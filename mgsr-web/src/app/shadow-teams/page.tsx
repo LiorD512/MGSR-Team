@@ -542,7 +542,7 @@ export default function ShadowTeamsPage() {
 
         {/* Pitch — unchanged */}
         <div className="shadow-teams-pitch rounded-xl sm:rounded-2xl overflow-hidden bg-mgsr-card border border-mgsr-teal/10 shadow-[0_4px_24px_rgba(0,0,0,0.2)] relative">
-          <style>{`.shadow-teams-pitch [class*="c1ae8d3x"] { visibility: hidden; }`}</style>
+          <style dangerouslySetInnerHTML={{ __html: '.shadow-teams-pitch [class*="c1ae8d3x"] { visibility: hidden; }' }} />
           <SoccerLineUp
             size="responsive"
             color="#2e7d32"

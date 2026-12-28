@@ -400,7 +400,7 @@ export default function AddPlayerPage() {
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                     placeholder={t('add_player_placeholder_url')}
-                    className="flex-1 px-4 py-3.5 rounded-xl bg-mgsr-card/80 border border-mgsr-border text-mgsr-text placeholder-mgsr-muted/70 focus:outline-none focus:border-mgsr-teal/50 focus:ring-2 focus:ring-mgsr-teal/20 transition"
+                    className="flex-1 min-w-0 px-4 py-3.5 rounded-xl bg-mgsr-card/80 border border-mgsr-border text-mgsr-text placeholder-mgsr-muted/70 focus:outline-none focus:border-mgsr-teal/50 focus:ring-2 focus:ring-mgsr-teal/20 transition"
                   />
                   <button
                     onClick={handleLoadByUrl}
