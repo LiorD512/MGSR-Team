@@ -17,6 +17,7 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useScrollRestore } from '@/hooks/useScrollRestore';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { getAllAccounts, getCurrentAccountForShortlist } from '@/lib/accounts';
 import { callRequestsDelete } from '@/lib/callables';
 import { toWhatsAppUrl } from '@/lib/whatsapp';
@@ -30,6 +31,7 @@ import { useMatchingContext } from '@/hooks/useMatchingContext';
 import { getScreenCache, setScreenCache } from '@/lib/screenCache';
 import BritRail from '@/components/BritRail';
 import BritPlatformSwitch from '@/components/BritPlatformSwitch';
+import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
 import MenAddRequestDrawer from '@/components/MenAddRequestDrawer';
 import MenManageSharedLinks from '@/components/MenManageSharedLinks';
 
@@ -113,6 +115,12 @@ export default function MenRequests() {
   const [search, setSearch] = useState(cached?.search ?? '');
   const [positionFilter, setPositionFilter] = useState<string>(cached?.positionFilter ?? 'all');
   const [countryFilter, setCountryFilter] = useState<string>(cached?.countryFilter ?? 'all');
+
+  // Mobile: the filter tray becomes a bottom sheet (portaled to <body>, see BritFilterSheetPortal).
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const isMobileSheet = useMediaQuery('(max-width: 900px)');
+  const activeFilterCount = (positionFilter !== 'all' ? 1 : 0) + (countryFilter !== 'all' ? 1 : 0);
+  const clearFilters = () => { setPositionFilter('all'); setCountryFilter('all'); };
 
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [editingRequest, setEditingRequest] = useState<Request | null>(null);
@@ -306,8 +314,28 @@ export default function MenRequests() {
               </div>
             </section>
 
-            {/* Filter tray */}
-            <section className="brit-tray">
+            {/* Mobile filter bar — search + Filter button (opens tray as sheet) */}
+            <div className="brit-mfilter">
+              <label className="brit-search brit-mfilter-search">
+                <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('requests_search_placeholder')} aria-label={t('requests_search_placeholder')} />
+                {search && <button type="button" className="brit-search-clear" onClick={() => setSearch('')} aria-label={t('players_clear_filters')}>×</button>}
+              </label>
+              <button type="button" className="brit-mfilter-btn" onClick={() => setFilterSheetOpen(true)} aria-expanded={filterSheetOpen}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h18M6 12h12M10 20h4" /></svg>
+                <span>{t('filters')}</span>
+                {activeFilterCount > 0 && <span className="brit-mfilter-count">{activeFilterCount}</span>}
+              </button>
+            </div>
+
+            {/* Filter tray — inline on desktop; bottom sheet on mobile */}
+            <BritFilterSheetPortal active={isMobileSheet} isRtl={isRtl}>
+            <div className={`brit-tray-scrim${filterSheetOpen ? ' open' : ''}`} onClick={() => setFilterSheetOpen(false)} aria-hidden />
+            <section className="brit-tray" aria-label={t('filters')} data-sheet-open={filterSheetOpen ? 'true' : 'false'}>
+              <div className="brit-tray-sheet-head">
+                <h3>{t('filters')}</h3>
+                <button type="button" onClick={() => setFilterSheetOpen(false)} aria-label={t('common_close') || 'Close'}>×</button>
+              </div>
               <label className="brit-search">
                 <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('requests_search_placeholder')} />
@@ -336,7 +364,18 @@ export default function MenRequests() {
                   </div>
                 </div>
               )}
+
+              {/* Sticky sheet footer (mobile only) */}
+              <div className="brit-tray-sheet-foot">
+                {activeFilterCount > 0 && (
+                  <button type="button" className="reset" onClick={clearFilters}>{t('players_clear_filters')}</button>
+                )}
+                <button type="button" className="apply" onClick={() => setFilterSheetOpen(false)}>
+                  {t('requests_room_showing').replace('{n}', String(filtered.length)).replace('{total}', String(pending.length))}
+                </button>
+              </div>
             </section>
+            </BritFilterSheetPortal>
 
             <p className="brit-result-count">
               {t('requests_room_showing').replace('{n}', String(filtered.length)).replace('{total}', String(pending.length))}

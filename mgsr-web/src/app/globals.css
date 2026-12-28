@@ -4186,6 +4186,8 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
 .brit-room .brit-ct-tp-phone{color:var(--ink);font:11px/1 var(--mono)}
 .brit-room .brit-ct-tp-phone.empty{color:var(--muted);font-family:var(--body);font-style:italic}
 .brit-room .brit-ct-tp-ops{display:flex;gap:2px;padding:8px 10px}
+.brit-room .brit-ct-tp-wa{display:none;width:26px;height:26px;place-items:center;color:var(--muted)}
+.brit-room .brit-ct-tp-wa svg{width:14px;height:14px}
 .brit-room .brit-ct-tp-ops button{width:26px;height:26px;display:grid;place-items:center;color:var(--muted)}
 .brit-room .brit-ct-tp-ops button svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7}
 .brit-room .brit-ct-tp-ops button:hover{color:var(--gold)}
@@ -4195,7 +4197,8 @@ body[data-platform='youth'] .brit-room tr.brit-row-highlight > td {
   .brit-room .brit-signals.brit-signals-3{grid-template-columns:1fr}
   .brit-room .brit-ct-grid{grid-template-columns:1fr}
   .brit-room .brit-ct-table{overflow-x:auto}
-  .brit-room .brit-ct-thead,.brit-room .brit-ct-trow{grid-template-columns:2.2fr 1.4fr 1fr 70px}
+  .brit-room .brit-ct-thead,.brit-room .brit-ct-trow{grid-template-columns:2.2fr 1.4fr 1fr 100px}
+  .brit-room .brit-ct-tp-wa{display:grid}
   .brit-room .brit-ct-thead .h-phone,.brit-room .brit-ct-tp-phone{display:none}
   .brit-room .brit-ct-mast-actions{margin-top:16px}
 }
