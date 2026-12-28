@@ -4,6 +4,8 @@
  * Men platform "No Agent" signal: players whose Transfermarkt agent row is empty, says "no agent"
  * or says "Relatives". PRESENTATIONAL ONLY: loading, filtering, sorting, shortlist and triage writes
  * live in app/no-agent/page.tsx; this renders the BRIT room layout and calls the handlers it gets.
+ *
+ * Layout: filters live in a fixed side panel (a bottom sheet on phones) so they never push the list down.
  */
 
 import { useState } from 'react';
@@ -13,10 +15,9 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import BritRail from '@/components/BritRail';
 import BritPlatformSwitch from '@/components/BritPlatformSwitch';
 import BritFilterSheetPortal from '@/components/BritFilterSheetPortal';
-import type { ContractBucket } from '@/lib/noAgent/view';
+import type { NoAgentPlayer, NoAgentRunSummary, NoAgentTriage } from '@/lib/noAgent/types';
 import { bucketLabel, reasonLabel } from '@/lib/matching/i18n';
 import type { MatchResult } from '@/lib/matching/engine';
-import type { AgentStatus, NoAgentPlayer, NoAgentRunSummary, NoAgentTriage, PoolId } from '@/lib/noAgent/types';
 
 export interface NoAgentRow extends NoAgentPlayer {
   triage?: NoAgentTriage;
@@ -43,10 +44,17 @@ export interface RequestOption {
   notes?: string;
 }
 
-export type StateFilter = 'open' | 'contacted' | 'dismissed' | 'all';
 export type SortKey = 'match' | 'opportunity' | 'newest' | 'value' | 'contract';
 
-interface Counted<K extends string> { key: K; count: number }
+/** One checkbox group of the side panel (several options can be ticked). */
+export interface FilterGroup {
+  id: string;
+  label: string;
+  options: { key: string; label: string; count: number }[];
+  selected: Set<string>;
+  toggle: (key: string) => void;
+  clear: () => void;
+}
 
 export interface MenNoAgentProps {
   requests: RequestOption[];
@@ -55,6 +63,7 @@ export interface MenNoAgentProps {
   includeStretch: boolean;
   setIncludeStretch: (v: boolean) => void;
   matchLoading: boolean;
+
   stats: { open: number; free: number; newThisWeek: number; contacted: number };
   lastRun: NoAgentRunSummary | null;
   loading: boolean;
@@ -65,27 +74,13 @@ export interface MenNoAgentProps {
 
   search: string;
   setSearch: (v: string) => void;
-  statusOptions: Counted<AgentStatus>[];
-  statusFilter: AgentStatus | 'all';
-  setStatusFilter: (v: AgentStatus | 'all') => void;
-  contractOptions: Counted<ContractBucket>[];
-  contractFilter: ContractBucket | 'all';
-  setContractFilter: (v: ContractBucket | 'all') => void;
-  poolOptions: Counted<PoolId>[];
-  poolFilter: PoolId | 'all';
-  setPoolFilter: (v: PoolId | 'all') => void;
-  positionOptions: Counted<string>[];
-  positionFilter: string | null;
-  setPositionFilter: (v: string | null) => void;
-  valueOptions: Counted<string>[];
-  valueFilter: string;
-  setValueFilter: (v: string) => void;
-  stateOptions: Counted<StateFilter>[];
-  stateFilter: StateFilter;
-  setStateFilter: (v: StateFilter) => void;
+  groups: FilterGroup[];
   sort: SortKey;
   setSort: (v: SortKey) => void;
-  activeFilterCount: number;
+  /** Dismissed players are hidden unless asked for. */
+  dismissedCount: number;
+  showDismissed: boolean;
+  setShowDismissed: (v: boolean) => void;
   clearFilters: () => void;
 
   shortlistUrls: Set<string>;
@@ -95,20 +90,9 @@ export interface MenNoAgentProps {
   onClearTriage: (row: NoAgentRow) => void;
 }
 
-const VALUE_LABELS: Record<string, string> = {
-  all: 'contract_finisher_filter_value_all',
-  '100k_150k': 'no_agent_value_100k_150k',
-  '150k_500k': 'contract_finisher_filter_value_150k_500k',
-  '500k_1m': 'contract_finisher_filter_value_500k_1m',
-  '1m_2m': 'contract_finisher_filter_value_1m_2m',
-  '2m_3m': 'contract_finisher_filter_value_2m_3m',
-  '3m_4m': 'contract_finisher_filter_value_3m_4m',
-  '4m_6m': 'contract_finisher_filter_value_4m_6m',
-};
-const POSITION_LABELS = ['GK', 'DEF', 'MID', 'FWD'];
 const SORTS: SortKey[] = ['opportunity', 'newest', 'value', 'contract'];
 
-const requestLine = (r: RequestOption, t: (k: string) => string) => {
+const requestLine = (r: RequestOption) => {
   const age = r.ageDoesntMatter || (!r.minAge && !r.maxAge) ? '' : ` · ${r.minAge || '…'}-${r.maxAge || '…'}`;
   return `${r.clubName || '—'} · ${r.position || '—'}${age}`;
 };
@@ -125,27 +109,66 @@ export default function MenNoAgent(props: MenNoAgentProps) {
   const {
     requests, requestId, setRequestId, includeStretch, setIncludeStretch, matchLoading,
     stats, lastRun, loading, error, rows, filteredCount, totalCount,
-    search, setSearch, statusOptions, statusFilter, setStatusFilter, contractOptions, contractFilter, setContractFilter,
-    poolOptions, poolFilter, setPoolFilter, positionOptions, positionFilter, setPositionFilter, valueOptions, valueFilter,
-    setValueFilter, stateOptions, stateFilter, setStateFilter, sort, setSort, activeFilterCount, clearFilters,
+    search, setSearch, groups, sort, setSort, dismissedCount, showDismissed, setShowDismissed, clearFilters,
     shortlistUrls, addingUrl, onAddToShortlist, onSetTriage, onClearTriage,
   } = props;
 
   const { t, lang, setLang, isRtl } = useLanguage();
   const when = useWhen();
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-  const isMobileSheet = useMediaQuery('(max-width: 900px)');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const isMobile = useMediaQuery('(max-width: 900px)');
   const dateStr = new Date().toLocaleDateString(isRtl ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   const timeStr = new Date().toLocaleTimeString(isRtl ? 'he-IL' : 'en-US', { hour: '2-digit', minute: '2-digit' });
   const selectedRequest = requests.find((r) => r.id === requestId) ?? null;
   const showing = t('no_agent_showing').replace('{n}', String(filteredCount)).replace('{total}', String(totalCount));
 
-  const chips = <K extends string>(opts: Counted<K>[], value: K | null, set: (v: K) => void, label: (k: K) => string) =>
-    opts.map((o) => (
-      <button key={o.key} className={value === o.key ? 'on' : ''} disabled={o.count === 0 && value !== o.key} onClick={() => set(o.key)}>
-        <span className="brit-ln-chip">{label(o.key)}{o.count > 0 ? <span className="c">{o.count}</span> : null}</span>
-      </button>
-    ));
+  const chips = groups.flatMap((g) =>
+    Array.from(g.selected).map((k) => ({ id: `${g.id}:${k}`, text: `${g.label}: ${g.options.find((o) => o.key === k)?.label ?? k}`, remove: () => g.toggle(k) }))
+  );
+  const activeCount = chips.length + (requestId ? 1 : 0);
+  const sortKeys = requestId ? (['match', ...SORTS] as SortKey[]) : SORTS;
+
+  const panel = (
+    <>
+      <div className={`na-scrim${sheetOpen ? ' open' : ''}`} onClick={() => setSheetOpen(false)} aria-hidden />
+      <aside className={`na-side${sheetOpen ? ' open' : ''}`} aria-label={t('filters')}>
+        <div className="na-side-head">
+          <b>{t('filters')}</b>
+          <span>
+            {activeCount > 0 && <button type="button" onClick={clearFilters}>{t('players_clear_filters')}</button>}
+            <button type="button" className="na-side-close" onClick={() => setSheetOpen(false)} aria-label={t('common_close') || 'Close'}>×</button>
+          </span>
+        </div>
+        {groups.map((g) => (
+          <div className="na-acc" key={g.id}>
+            <button type="button" className="na-acc-h" onClick={() => setFolded((p) => ({ ...p, [g.id]: !p[g.id] }))} aria-expanded={!folded[g.id]}>
+              <span>{g.label}</span>
+              {g.selected.size > 0 && <b className="na-n">{g.selected.size}</b>}
+              <em>{folded[g.id] ? '+' : '−'}</em>
+            </button>
+            {!folded[g.id] && (
+              <div className="na-acc-b">
+                {g.options.map((o) => {
+                  const on = g.selected.has(o.key);
+                  return (
+                    <button key={o.key} type="button" className="na-opt" role="checkbox" aria-checked={on} disabled={o.count === 0 && !on} onClick={() => g.toggle(o.key)}>
+                      <span className={`na-box${on ? ' on' : ''}`}>{on ? '✓' : ''}</span>
+                      <span className="l">{o.label}</span>
+                      <span className="c">{o.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ))}
+        <div className="na-side-foot">
+          <button type="button" onClick={() => setSheetOpen(false)}>{showing}</button>
+        </div>
+      </aside>
+    </>
+  );
 
   return (
     <div className="brit-room" dir={isRtl ? 'rtl' : 'ltr'} lang={isRtl ? 'he' : 'en'}>
@@ -192,161 +215,107 @@ export default function MenNoAgent(props: MenNoAgentProps) {
               <div className="brit-signal"><label>{t('no_agent_stat_contacted')}</label><strong>{String(stats.contacted).padStart(2, '0')}</strong><small>{t('no_agent_stat_contacted_note')}</small></div>
             </section>
 
-            <div className="brit-mfilter">
-              <label className="brit-search brit-mfilter-search">
-                <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('no_agent_search')} aria-label={t('no_agent_search')} />
-                {search && <button type="button" className="brit-search-clear" onClick={() => setSearch('')} aria-label={t('players_clear_filters')}>×</button>}
-              </label>
-              <button type="button" className="brit-mfilter-btn" onClick={() => setFilterSheetOpen(true)} aria-expanded={filterSheetOpen}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h18M6 12h12M10 20h4" /></svg>
-                <span>{t('filters')}</span>
-                {activeFilterCount > 0 && <span className="brit-mfilter-count">{activeFilterCount}</span>}
-              </button>
-            </div>
+            <div className="na-split">
+              <BritFilterSheetPortal active={isMobile} isRtl={isRtl}>{panel}</BritFilterSheetPortal>
 
-            <BritFilterSheetPortal active={isMobileSheet} isRtl={isRtl}>
-              <div className={`brit-tray-scrim${filterSheetOpen ? ' open' : ''}`} onClick={() => setFilterSheetOpen(false)} aria-hidden />
-              <section className="brit-tray" aria-label={t('filters')} data-sheet-open={filterSheetOpen ? 'true' : 'false'}>
-                <div className="brit-tray-sheet-head">
-                  <h3>{t('filters')}</h3>
-                  <button type="button" onClick={() => setFilterSheetOpen(false)} aria-label={t('common_close') || 'Close'}>×</button>
-                </div>
-                <div className="brit-req-filterrow brit-na-reqrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_request')}</span>
-                  <select
-                    className="brit-na-select"
-                    value={requestId ?? ''}
-                    onChange={(e) => setRequestId(e.target.value || null)}
-                    aria-label={t('no_agent_f_request')}
-                  >
-                    <option value="">{requests.length ? t('no_agent_request_none') : t('no_agent_request_empty')}</option>
-                    {requests.map((r) => <option key={r.id} value={r.id}>{requestLine(r, t)}</option>)}
-                  </select>
-                </div>
-                <label className="brit-search brit-na-deskSearch">
-                  <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('no_agent_search')} />
-                  {search && <button type="button" className="brit-search-clear" onClick={() => setSearch('')} aria-label={t('players_clear_filters')}>×</button>}
-                </label>
-
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_status')}</span>
-                  <div className="brit-req-chipset">
-                    <button className={statusFilter === 'all' ? 'on' : ''} onClick={() => setStatusFilter('all')}>
-                      <span className="brit-ln-chip">{t('no_agent_status_all')}</span>
-                    </button>
-                    {chips(statusOptions, statusFilter === 'all' ? null : statusFilter, (k) => setStatusFilter(statusFilter === k ? 'all' : k), (k) => t(`no_agent_status_${k}`))}
-                  </div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_contract')}</span>
-                  <div className="brit-req-chipset">
-                    <button className={contractFilter === 'all' ? 'on' : ''} onClick={() => setContractFilter('all')}>
-                      <span className="brit-ln-chip">{t('releases_all')}</span>
-                    </button>
-                    {chips(contractOptions, contractFilter === 'all' ? null : contractFilter, (k) => setContractFilter(contractFilter === k ? 'all' : k), (k) => t(`no_agent_contract_${k}`))}
-                  </div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('releases_position')}</span>
-                  <div className="brit-req-chipset">
-                    <button className={!positionFilter ? 'on' : ''} onClick={() => setPositionFilter(null)}><span className="brit-ln-chip">{t('releases_all')}</span></button>
-                    {chips(positionOptions.filter((o) => POSITION_LABELS.includes(o.key)), positionFilter, (k) => setPositionFilter(positionFilter === k ? null : k), (k) => k)}
-                  </div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('returnee_room_value')}</span>
-                  <div className="brit-req-chipset">
-                    {valueOptions.map((v) => (
-                      <button key={v.key} className={valueFilter === v.key ? 'on' : ''} disabled={v.key !== 'all' && v.count === 0 && valueFilter !== v.key} onClick={() => setValueFilter(valueFilter === v.key ? 'all' : v.key)}>
-                        <span className="brit-ln-chip">{t(VALUE_LABELS[v.key] ?? v.key)}{v.key !== 'all' && v.count > 0 ? <span className="c">{v.count}</span> : null}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_pool')}</span>
-                  <div className="brit-req-chipset">
-                    <button className={poolFilter === 'all' ? 'on' : ''} onClick={() => setPoolFilter('all')}><span className="brit-ln-chip">{t('releases_all')}</span></button>
-                    {chips(poolOptions, poolFilter === 'all' ? null : poolFilter, (k) => setPoolFilter(poolFilter === k ? 'all' : k), (k) => t(`no_agent_pool_${k}`))}
-                  </div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_state')}</span>
-                  <div className="brit-req-chipset">{chips(stateOptions, stateFilter, setStateFilter, (k) => t(`no_agent_state_${k}`))}</div>
-                </div>
-                <div className="brit-req-filterrow">
-                  <span className="brit-req-flabel">{t('no_agent_f_sort')}</span>
-                  <div className="brit-req-chipset">
-                    {(requestId ? (['match', ...SORTS] as SortKey[]) : SORTS).map((s) => (
-                      <button key={s} className={sort === s ? 'on' : ''} onClick={() => setSort(s)}><span className="brit-ln-chip">{t(`no_agent_sort_${s}`)}</span></button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="brit-tray-sheet-foot">
-                  {activeFilterCount > 0 && <button type="button" className="reset" onClick={clearFilters}>{t('players_clear_filters')}</button>}
-                  <button type="button" className="apply" onClick={() => setFilterSheetOpen(false)}>{showing}</button>
-                </div>
-              </section>
-            </BritFilterSheetPortal>
-
-            {selectedRequest && (
-              <section className="brit-na-req" aria-label={t('no_agent_f_request')}>
-                <div className="brit-na-req-head">
-                  {selectedRequest.clubLogo && <img src={selectedRequest.clubLogo} alt="" />}
-                  <div>
-                    <b>{selectedRequest.clubName || '—'}</b>
-                    <small>{[selectedRequest.clubCountry, selectedRequest.position].filter(Boolean).join(' · ')}</small>
-                  </div>
-                  <div className="brit-na-req-actions">
-                    <label className="brit-na-check">
-                      <input type="checkbox" checked={includeStretch} onChange={(e) => setIncludeStretch(e.target.checked)} />
-                      <span>{t('no_agent_match_include_stretch')}</span>
+              <div className="na-main">
+                <section className="na-bar">
+                  <div className="na-row">
+                    <label className="na-search">
+                      <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('no_agent_search')} aria-label={t('no_agent_search')} />
+                      {search && <button type="button" onClick={() => setSearch('')} aria-label={t('players_clear_filters')}>×</button>}
                     </label>
-                    <button type="button" onClick={() => setRequestId(null)}>{t('no_agent_request_clear')}</button>
+                    <select className="na-select" value={requestId ?? ''} onChange={(e) => setRequestId(e.target.value || null)} aria-label={t('no_agent_f_request')}>
+                      <option value="">{requests.length ? t('no_agent_request_none') : t('no_agent_request_empty')}</option>
+                      {requests.map((r) => <option key={r.id} value={r.id}>{requestLine(r)}</option>)}
+                    </select>
                   </div>
-                </div>
-                <div className="brit-na-req-facts">
-                  {!selectedRequest.ageDoesntMatter && (selectedRequest.minAge || selectedRequest.maxAge) ? <span>{t('no_agent_f_age')}: {selectedRequest.minAge || '…'}-{selectedRequest.maxAge || '…'}</span> : null}
-                  {selectedRequest.foot && selectedRequest.foot.toLowerCase() !== 'any' ? <span>{selectedRequest.foot}</span> : null}
-                  {selectedRequest.transferFee ? <span>{selectedRequest.transferFee}</span> : null}
-                  {selectedRequest.salaryRange ? <span>{selectedRequest.salaryRange}</span> : null}
-                  {selectedRequest.euOnly ? <span>EU</span> : null}
-                  {selectedRequest.minHeight ? <span>{selectedRequest.minHeight}+ cm</span> : null}
-                </div>
-                {selectedRequest.notes && <p className="brit-na-req-notes">{selectedRequest.notes}</p>}
-                <p className="brit-na-req-count">
-                  {matchLoading ? t('no_agent_request_loading') : t('no_agent_request_count').replace('{n}', String(filteredCount))}
+                  <div className="na-row">
+                    <button type="button" className="na-mfilter" onClick={() => setSheetOpen(true)} aria-expanded={sheetOpen}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h18M6 12h12M10 20h4" /></svg>
+                      <span>{t('filters')}</span>
+                      {activeCount > 0 && <b className="na-n">{activeCount}</b>}
+                    </button>
+                    <span className="na-grow" />
+                    <label className="na-sort">
+                      <span>{t('no_agent_f_sort')}</span>
+                      <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                        {sortKeys.map((k) => <option key={k} value={k}>{t(`no_agent_sort_${k}`)}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  {(chips.length > 0 || requestId) && (
+                    <div className="na-chips">
+                      {chips.map((c) => <button key={c.id} type="button" className="na-chip" onClick={c.remove}>{c.text} <i>×</i></button>)}
+                    </div>
+                  )}
+                </section>
+
+                {selectedRequest && (
+                  <section className="brit-na-req" aria-label={t('no_agent_f_request')}>
+                    <div className="brit-na-req-head">
+                      {selectedRequest.clubLogo && <img src={selectedRequest.clubLogo} alt="" />}
+                      <div>
+                        <b>{selectedRequest.clubName || '—'}</b>
+                        <small>{[selectedRequest.clubCountry, selectedRequest.position].filter(Boolean).join(' · ')}</small>
+                      </div>
+                      <div className="brit-na-req-actions">
+                        <label className="brit-na-check">
+                          <input type="checkbox" checked={includeStretch} onChange={(e) => setIncludeStretch(e.target.checked)} />
+                          <span>{t('no_agent_match_include_stretch')}</span>
+                        </label>
+                        <button type="button" onClick={() => setRequestId(null)}>{t('no_agent_request_clear')}</button>
+                      </div>
+                    </div>
+                    <div className="brit-na-req-facts">
+                      {!selectedRequest.ageDoesntMatter && (selectedRequest.minAge || selectedRequest.maxAge) ? <span>{t('no_agent_f_age')}: {selectedRequest.minAge || '…'}-{selectedRequest.maxAge || '…'}</span> : null}
+                      {selectedRequest.foot && selectedRequest.foot.toLowerCase() !== 'any' ? <span>{selectedRequest.foot}</span> : null}
+                      {selectedRequest.transferFee ? <span>{selectedRequest.transferFee}</span> : null}
+                      {selectedRequest.salaryRange ? <span>{selectedRequest.salaryRange}</span> : null}
+                      {selectedRequest.euOnly ? <span>EU</span> : null}
+                      {selectedRequest.minHeight ? <span>{selectedRequest.minHeight}+ cm</span> : null}
+                    </div>
+                    {selectedRequest.notes && <p className="brit-na-req-notes">{selectedRequest.notes}</p>}
+                    <p className="brit-na-req-count">
+                      {matchLoading ? t('no_agent_request_loading') : t('no_agent_request_count').replace('{n}', String(filteredCount))}
+                    </p>
+                  </section>
+                )}
+
+                <p className="brit-result-count na-count">
+                  <span>{showing}</span>
+                  {(dismissedCount > 0 || showDismissed) && (
+                    <button type="button" onClick={() => setShowDismissed(!showDismissed)}>
+                      {showDismissed ? t('no_agent_hide_dismissed') : t('no_agent_show_dismissed').replace('{n}', String(dismissedCount))}
+                    </button>
+                  )}
                 </p>
-              </section>
-            )}
+                <p className="brit-na-caveat">{t('no_agent_caveat')}</p>
 
-            <p className="brit-result-count">{showing}</p>
-            <p className="brit-na-caveat">{t('no_agent_caveat')}</p>
-
-            {error ? (
-              <div className="brit-empty">{error}</div>
-            ) : rows.length === 0 && loading ? (
-              <div className="brit-empty">{t('no_agent_loading')}</div>
-            ) : rows.length === 0 ? (
-              <div className="brit-empty">{totalCount === 0 ? t('no_agent_empty') : selectedRequest && !matchLoading ? t('no_agent_match_none') : t('no_agent_empty_filters')}</div>
-            ) : (
-              <div className="brit-ln-feed">
-                {rows.map((r) => (
-                  <NoAgentCard
-                    key={r.tmId}
-                    row={r}
-                    isInShortlist={shortlistUrls.has(r.tmUrl)}
-                    isAdding={addingUrl === r.tmUrl}
-                    onAddToShortlist={onAddToShortlist}
-                    onSetTriage={onSetTriage}
-                    onClearTriage={onClearTriage}
-                  />
-                ))}
+                {error ? (
+                  <div className="brit-empty">{error}</div>
+                ) : rows.length === 0 && loading ? (
+                  <div className="brit-empty">{t('no_agent_loading')}</div>
+                ) : rows.length === 0 ? (
+                  <div className="brit-empty">{totalCount === 0 ? t('no_agent_empty') : selectedRequest && !matchLoading ? t('no_agent_match_none') : t('no_agent_empty_filters')}</div>
+                ) : (
+                  <div className="brit-ln-feed">
+                    {rows.map((r) => (
+                      <NoAgentCard
+                        key={r.tmId}
+                        row={r}
+                        isInShortlist={shortlistUrls.has(r.tmUrl)}
+                        isAdding={addingUrl === r.tmUrl}
+                        onAddToShortlist={onAddToShortlist}
+                        onSetTriage={onSetTriage}
+                        onClearTriage={onClearTriage}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </main>
         </div>
       </div>
